@@ -98,7 +98,6 @@ type AccountRow = Row & {
   readonly city: string | null;
   readonly sector: string | null;
   readonly source: string | null;
-  readonly notes: string | null;
   readonly owner: string | null;
   readonly owner_name: string | null;
   readonly tags: readonly string[];

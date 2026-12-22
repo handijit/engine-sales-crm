@@ -45,7 +45,6 @@ const INVOICE_FIELDS = [
   "address",
   "district",
   "city",
-  "notes",
 ] as const;
 
 /** Yetkililer of one customer. */
@@ -221,9 +220,6 @@ const AccountPage = ({
                   {[account.address, account.district, account.city]
                     .filter(Boolean)
                     .join(", ")}
-                </Fact>
-                <Fact label="Not" isWide>
-                  {account.notes}
                 </Fact>
               </Facts>
             ),

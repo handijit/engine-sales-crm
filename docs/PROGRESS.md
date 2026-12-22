@@ -5,7 +5,8 @@ and `program-docs/ux/sales-crm.md`.
 
 Done: schema, records, rules and operations, outputs, reports, sample, undo, screens, tours; unit tests
 at 100 % with the acceptance scenarios, 200 random worlds and the volume scenario; host suites for the
-shell, the read-only program, the sample, the backup, the tasks, the tours and the imports.
+shell, the read-only program, the sample, the backup, the tasks, the tours, the imports and what is taken
+back.
 
 Left:
 
