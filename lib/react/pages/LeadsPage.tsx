@@ -103,6 +103,15 @@ const LeadsPage = ({
         onTab={(next) => navigation.replace({ view: "leads", tab: next })}
         tabs={[
           { id: "new", label: "Yeni", filters: { status: ["new"] } },
+          { id: "late", label: "İlk temas gecikti", filters: { late: true } },
+          {
+            id: "unowned",
+            label: "Sorumlusuz",
+            filters: {
+              unowned: true,
+              status: ["new", "contacted", "qualified"],
+            },
+          },
           {
             id: "contacted",
             label: "Temas kuruldu",

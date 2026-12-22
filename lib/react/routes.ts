@@ -3,6 +3,8 @@ import type { SettingsSectionId } from "@handijitcom/app-kit/react";
 type AgendaTab = "today" | "week" | "late" | "all" | "plans";
 type LeadsTab =
   | "new"
+  | "late"
+  | "unowned"
   | "contacted"
   | "qualified"
   | "disqualified"
@@ -59,6 +61,7 @@ type Route =
   | { readonly view: "reports" }
   | { readonly view: "report"; readonly id: string }
   | { readonly view: "import" }
+  | { readonly view: "import-cards" }
   | { readonly view: "settings"; readonly section?: SettingsSectionId };
 
 export type {

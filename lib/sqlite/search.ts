@@ -54,7 +54,11 @@ const searchSources = (world: CrmWorld): readonly SearchSource[] =>
         })
         .rows.map((row) => ({
           kind: definition.id,
-          id: row.id,
+          // A person opens their customer's page.
+          id:
+            definition === (CONTACT_PERSON as unknown)
+              ? String(row["account"])
+              : row.id,
           title: String(row[definition.title as string] ?? "Taslak teklif"),
           subtitle: subtitle(row).filter(Boolean).join(" · "),
         })),

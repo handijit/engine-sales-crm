@@ -5,18 +5,30 @@ import {
   ImportSettings,
   LICENSE_SECTION,
   LicenseSettingsSection,
+  RecordListSettings,
   SampleSettings,
   useCompanySettings,
   useMessageTextSettings,
 } from "@handijitcom/app-kit/program-react";
-import { SettingsPage, useNavigation } from "@handijitcom/app-kit/react";
+import {
+  SettingsGroup,
+  SettingsPage,
+  SettingsRow,
+  useNavigation,
+  WriteButton,
+} from "@handijitcom/app-kit/react";
 import type { SettingsSectionId } from "@handijitcom/app-kit/react";
 import {
   ALL_RECORDS,
   isImported,
+  labelOf,
   MESSAGE_TEXTS,
+  NUMBERED_DOCUMENTS,
 } from "@handijitcom/engine-sales-crm";
-import type { FC } from "react";
+import { UIVariant } from "@handijitcom/ui";
+import type { FC, ReactElement } from "react";
+
+import type { Named } from "../kit";
 
 import type { Route } from "../routes";
 
@@ -26,6 +38,50 @@ type SettingsScreenProps = {
 };
 
 const HAS_IMPORT = ALL_RECORDS.some(isImported);
+
+const SAMPLE_WORDS = {
+  answer:
+    "Yalnız örnek kayıtlar silinir. Sizin girdikleriniz kalır; bir kaydınız örnek bir müşteriye, personele ya da ürüne bağlıysa o da kalır.",
+};
+
+/** Belge serileri: the letters a quote's and an order summary's number starts with. */
+const SeriesList = (): ReactElement => (
+  <RecordListSettings<
+    Named & {
+      readonly prefix: string;
+      readonly document_type: string;
+      readonly is_default: boolean;
+      readonly is_active: boolean;
+    }
+  >
+    record="series"
+    label="Belge serileri"
+    addLabel="Yeni belge serisi"
+    emptyMessage="Henüz belge serisi yok."
+    columns={[
+      {
+        key: "prefix",
+        label: "Seri",
+        isAlwaysVisible: true,
+        render: ({ prefix }) => prefix,
+      },
+      { key: "name", label: "Ad", render: ({ name }) => name },
+      {
+        key: "type",
+        label: "Belge türü",
+        render: (row) => labelOf(NUMBERED_DOCUMENTS, row.document_type),
+      },
+      {
+        key: "use",
+        label: "Kullanımı",
+        render: (row) => {
+          if (!row.is_active) return "Kullanımda değil";
+          return row.is_default ? "Kendiliğinden seçilir" : "–";
+        },
+      },
+    ]}
+  />
+);
 
 /**
  * Ayarlar: the program itself, a closed list of sections (TASARIM section 2). A record of the engine
@@ -43,14 +99,8 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
     <SettingsPage
       sections={[
         { id: "company", ...company },
-        ...(MESSAGE_TEXTS.length === 0
-          ? []
-          : [
-              {
-                id: "messages" as const,
-                ...messages,
-              },
-            ]),
+        { id: "messages", ...messages },
+        { id: "series", content: <SeriesList /> },
         {
           id: "transfer",
           content: (
@@ -60,11 +110,27 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
                   onStart={() => navigation.navigate({ view: "import" })}
                 />
               )}
+              <SettingsGroup>
+                <SettingsRow
+                  label="Rehberden aktar"
+                  hint="Telefonunuzun ya da e-posta programınızın kişilerini .vcf dosyasından müşteri olarak alın."
+                >
+                  <WriteButton
+                    type="button"
+                    variant={UIVariant.SECONDARY}
+                    onClick={() =>
+                      navigation.navigate({ view: "import-cards" })
+                    }
+                  >
+                    Rehber dosyası seç
+                  </WriteButton>
+                </SettingsRow>
+              </SettingsGroup>
               <ExportSettings />
             </>
           ),
         },
-        { id: "sample", content: <SampleSettings /> },
+        { id: "sample", content: <SampleSettings texts={SAMPLE_WORDS} /> },
         {
           id: "backup",
           content: <BackupSettings bridge={bridge} />,

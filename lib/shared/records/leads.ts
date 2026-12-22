@@ -92,6 +92,7 @@ const LEAD = defineRecord({
     },
     first_contact_at: { kind: "instant", label: "İlk temas", readOnly: true },
     is_late: { kind: "boolean", label: "Süresi geçti", readOnly: true },
+    is_unowned: { kind: "boolean", label: "Sorumlusuz", readOnly: true },
     status: {
       kind: "choice",
       label: "Durum",
@@ -126,6 +127,12 @@ const LEAD = defineRecord({
       { id: "source", label: "Kaynak", field: "source", kind: "ref" },
       OWNER_FILTER,
       { id: "late", label: "Süresi geçen", field: "is_late", kind: "boolean" },
+      {
+        id: "unowned",
+        label: "Sorumlusuz",
+        field: "is_unowned",
+        kind: "boolean",
+      },
     ],
   },
   import: {

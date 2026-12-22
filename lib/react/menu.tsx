@@ -89,7 +89,7 @@ const MENU: Readonly<Record<MenuItemId, MenuItem>> = {
 const SETTINGS_ITEM = {
   id: "settings",
   route: { view: "settings" } as Route,
-  matches: ["import"] as const,
+  matches: ["import", "import-cards"] as const,
   icon: <Gear />,
 };
 

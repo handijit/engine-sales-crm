@@ -5,3 +5,82 @@
 @import "@handijitcom/app-kit/program.css";
 @import "@handijitcom/ui/calendar.css";
 @import "@handijitcom/report/styles.css";
+@import "@handijitcom/domain-attachment/styles.css";
+@import "@handijitcom/domain-commercial-document/styles.css";
+
+/* The parts of a page, a tab or a drawer, one under the other. */
+.crm-stack {
+  display: grid;
+  gap: var(--hd-space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+/* A list's filters and views: each as wide as what it says. */
+.crm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.crm-tools > * {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+/* The buttons at the end of a drawer or a row. */
+.crm-actions {
+  display: flex;
+  flex-grow: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--hd-space-2);
+}
+
+/* A row's act stays on one line. */
+.crm-row-act {
+  white-space: nowrap;
+}
+
+/* The facts of a card or a drawer. */
+.crm-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--hd-space-4);
+  margin: 0;
+}
+
+.crm-facts__fact {
+  min-width: 0;
+}
+
+.crm-facts__fact--wide {
+  grid-column: 1 / -1;
+}
+
+.crm-facts dt {
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  line-height: var(--hd-type-small-line-height);
+}
+
+.crm-facts dd {
+  margin: var(--hd-space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.crm-hint {
+  margin: 0;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  line-height: var(--hd-type-small-line-height);
+}
+
+/* The people of a customer to tick, the customers a lead may already be. */
+.crm-ticks,
+.crm-choices {
+  display: grid;
+  gap: var(--hd-space-2);
+}
