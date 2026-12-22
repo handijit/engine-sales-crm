@@ -7,6 +7,7 @@ import {
   FOLLOWUP_STATUSES,
   LEAD_STATUSES,
   STAGE_STATES,
+  TALKED_SQL,
   VISIT_FREQUENCIES,
 } from "@handijitcom/engine-sales-crm";
 import { column, defineSchema } from "@handijitcom/engine-kit/sqlite";
@@ -152,7 +153,7 @@ const TABLES = {
     search: ["subject", "outcome"],
     index: [
       ["owner_id", "status", "due_at"],
-      ["account_id", "done_at"],
+      ["account_id"],
       ["related_type", "related_id"],
       ["status", "due_at"],
     ],
@@ -162,6 +163,11 @@ const TABLES = {
     ],
     raw: [
       "CREATE UNIQUE INDEX $_origin_idx ON $ (origin_key) WHERE origin_key IS NOT NULL",
+      // The agenda's order both ways, the report's day and a customer's last talk, each read by itself.
+      "CREATE INDEX $_moment_idx ON $ (coalesce(due_at, done_at), id)",
+      "CREATE INDEX $_latest_idx ON $ (coalesce(due_at, done_at) DESC, id)",
+      "CREATE INDEX $_day_idx ON $ (substr(coalesce(done_at, due_at), 1, 10))",
+      `CREATE INDEX $_talk_idx ON $ (account_id, done_at) WHERE ${TALKED_SQL}`,
     ],
   },
   // sales

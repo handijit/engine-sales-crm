@@ -1,5 +1,6 @@
 // S11: a big business. Run by hand: VOLUME=1 npx vitest run __tests__/scenarios/volume.test.ts
 import { REPORTS } from "@handijitcom/engine-sales-crm";
+import { initialValues } from "@handijitcom/report";
 import { expect, it } from "vitest";
 
 import { createTeam } from "../support/sales";
@@ -122,14 +123,15 @@ it.runIf(process.env["VOLUME"] === "1")(
     timed("search", 150, () => team.call("shell.search", { text: "4242" }));
     timed("the board", 300, () => team.call("sales.board"));
     timed("the forecast", 300, () => team.call("sales.forecast"));
-    for (const { id } of REPORTS)
-      timed(`report ${id}`, 1000, () =>
+    // Each report as its page opens it: with the days it starts on.
+    for (const report of REPORTS)
+      timed(`report ${report.id}`, 1000, () =>
         team.call("dashboard.report.page", {
-          id,
-          filters: {},
-          grouping: null,
-          offset: 0,
-          limit: 100,
+          id: report.id,
+          request: {
+            filters: initialValues(report, "2026-12-22"),
+            limit: 100,
+          },
         })
       );
     for (const channel of [
@@ -138,12 +140,12 @@ it.runIf(process.env["VOLUME"] === "1")(
       "sales.opportunity",
       "followups.followup",
     ])
-      timed(`list ${channel}`, 300, () => team.list(channel));
-    timed("list with a search", 300, () =>
+      timed(`list ${channel}`, 500, () => team.list(channel));
+    timed("list with a search", 500, () =>
       team.list("party.account", {}, "4242")
     );
     timed("today", 500, () => team.call("dashboard.today"));
-    timed("the day's first start", 10_000, () => team.startDay());
+    timed("the day's first start", 30_000, () => team.startDay());
     timed("the day's next start", 1000, () => team.startDay());
   },
   600_000

@@ -18,6 +18,7 @@ import {
   labelSql,
   LAST_CONTACT_SQL,
   QUOTE_STATE_SQL,
+  TODAY_SQL,
 } from "./sql";
 
 /** Raporlar's headings by the module their reports come with, in order. */
@@ -361,10 +362,10 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     description: "Sözleşmelerin bitiş günü, tutarı ve sorumlusu.",
     keywords: "sözleşme bitiş yenileme",
     source: `SELECT t.id AS id, t.ends_on AS ends_on, ${ACCOUNT_SQL}, t.title AS title,
-        ${OWNER_SQL}, CAST(julianday(t.ends_on) - julianday(crm_today()) AS INTEGER) AS days_left,
+        ${OWNER_SQL}, CAST(julianday(t.ends_on) - julianday(${TODAY_SQL}) AS INTEGER) AS days_left,
         coalesce(t.amount, 0) AS amount
       FROM crm_contract_term t JOIN party_account a ON a.id = t.account_id ${RESPONSIBLE}
-      WHERE t.deleted_at IS NULL AND t.ends_on >= crm_today()`,
+      WHERE t.deleted_at IS NULL AND t.ends_on >= ${TODAY_SQL}`,
     rowKey: "id",
     columns: [
       date("ends_on", "Bitiş"),
@@ -384,12 +385,12 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     description: "Uzun süredir görüşülmeyen müşteriler, son temas günüyle.",
     keywords: "aranmayan müşteri son temas",
     source: (values) => ({
-      sql: `SELECT x.*, CAST(julianday(crm_today()) - julianday(x.last_contact) AS INTEGER) AS days
+      sql: `SELECT x.*, CAST(julianday(${TODAY_SQL}) - julianday(x.last_contact) AS INTEGER) AS days
         FROM (SELECT a.id AS id, ${ACCOUNT_SQL}, ${OWNER_SQL},
             coalesce(NULLIF(c.phone_e164, ''), '–') AS phone, ${LAST_CONTACT_SQL} AS last_contact
           FROM party_account a ${RESPONSIBLE} WHERE a.deleted_at IS NULL) x
         WHERE x.last_contact IS NOT NULL
-          AND julianday(crm_today()) - julianday(x.last_contact) >= ?`,
+          AND julianday(${TODAY_SQL}) - julianday(x.last_contact) >= ?`,
       params: [Number(values["days"] ?? 90)],
     }),
     rowKey: "id",

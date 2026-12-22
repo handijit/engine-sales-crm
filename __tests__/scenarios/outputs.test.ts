@@ -163,3 +163,19 @@ it("finds everything by its name, a person at their customer", () => {
     subtitle: "Kaya Makina · Hava hattı",
   });
 });
+
+it.each([
+  ["the phone as it is typed", "0224 111", ["account"]],
+  ["the phone's last digits", "2233", ["account"]],
+  ["what the customer is in", "konveyör", ["account"]],
+  ["words of the customer and the opportunity", "kaya hava", ["opportunity"]],
+  ["signs alone", "...", []],
+])("finds a customer or an opportunity by %s", (_name, text, kinds) => {
+  const team = createPrinted();
+  team.customer("Demir Ltd.", { sector: "Konveyör bant" });
+  expect(
+    team
+      .call<{ kind: string }[]>("shell.search", { text })
+      .map(({ kind }) => kind)
+  ).toEqual(kinds);
+});

@@ -3,6 +3,7 @@ import {
   periodName,
   REPORT_GROUPS,
   REPORTS,
+  TODAY_SQL,
 } from "@handijitcom/engine-sales-crm";
 import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
@@ -19,7 +20,7 @@ import type { CrmWorld } from "../world";
 /** Bugün's counts, each over one person's work or everybody's (`?1`); `?2` is the moment. */
 const COUNTS = {
   today: `SELECT count(*) AS n FROM crm_activity t WHERE t.deleted_at IS NULL
-    AND t.status = 'planned' AND substr(t.due_at, 1, 10) = crm_today()
+    AND t.status = 'planned' AND substr(t.due_at, 1, 10) = ${TODAY_SQL}
     AND t.due_at >= ?2 AND (?1 IS NULL OR t.owner_id = ?1)`,
   late: `SELECT count(*) AS n FROM crm_activity t WHERE t.deleted_at IS NULL
     AND t.status = 'planned' AND t.due_at < ?2 AND (?1 IS NULL OR t.owner_id = ?1)`,

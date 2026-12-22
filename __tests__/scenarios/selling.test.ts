@@ -23,10 +23,7 @@ const report = (
   team
     .call<Report>("dashboard.report.page", {
       id,
-      filters: {},
-      grouping: null,
-      offset: 0,
-      limit: 100,
+      request: { limit: 100 },
     })
     .rows.map(({ values }) => values);
 

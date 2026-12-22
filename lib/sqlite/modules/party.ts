@@ -56,7 +56,7 @@ const accountRecord = ({
         LEFT JOIN employee_staff r ON r.contact_id = a.responsible_id AND r.deleted_at IS NULL`,
       select: `NULLIF(s.sector, '') AS sector, r.id AS owner, r.name AS owner_name,
         ${OPEN_OPPORTUNITIES} AS open_opportunities, ${LAST_CONTACT_SQL} AS last_contact`,
-      search: "crm_search(COALESCE(s.sector, ''))",
+      search: "CASE WHEN s.sector <> '' THEN crm_search(s.sector) ELSE '' END",
       save: ({ accountId }, { values }) => {
         if (Object.hasOwn(values, "sector")) {
           const sector = values["sector"] ?? "";

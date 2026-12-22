@@ -14,6 +14,7 @@ import {
   crmError,
   FOLLOWUP,
   nextOrderOn,
+  TALKED_SQL,
 } from "@handijitcom/engine-sales-crm";
 import type { FollowupReason } from "@handijitcom/engine-sales-crm";
 import { z } from "zod";
@@ -117,7 +118,7 @@ const dueInactive = (
          FROM (
            SELECT account_id AS id, max(day) AS last FROM (
              SELECT account_id, substr(done_at, 1, 10) AS day FROM crm_activity
-               WHERE status = 'done' AND kind NOT IN ('task', 'note') AND deleted_at IS NULL
+               WHERE ${TALKED_SQL}
              UNION ALL
              SELECT account_id, date FROM commercialdocument_document
                WHERE finalized_at IS NOT NULL AND deleted_at IS NULL

@@ -86,7 +86,8 @@ const activityRecord = ({
           : { sql: "", params: [] },
     },
     sorts: { due_at: "coalesce(t.due_at, t.done_at)" },
-    name: "t.created_at DESC",
+    // The order the indexes hold; another key would sort the whole agenda for one page.
+    name: "t.id",
     search:
       "(t.search || ' ' || coalesce(c.search, '') || ' ' || coalesce(l.search, ''))",
     write: ({ previous, value }) => {
