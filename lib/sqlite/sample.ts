@@ -412,7 +412,7 @@ const TALKS = [
   ["meeting", "Fiyat görüşmesi", "Ödeme koşulu konuşuldu"],
   ["call", "Memnuniyet araması", "Memnun, yeni ihtiyacı yok"],
 ] as const;
-const HISTORY = 96;
+const HISTORY = 78;
 /** The customer nobody has spoken with for longer than the rule allows. */
 const SILENT = 36;
 
@@ -621,6 +621,30 @@ const crmSample: SampleScript = (call, { on, today }) => {
       const stage = stages[Math.min(place, stages.length - 1)];
       call("sales.opportunity.move", { id: opportunity, stage: stage?.id });
     };
+    // The first talk on it: what its "Son aktivite" shows.
+    const spoken = (days: number): void => {
+      const moment = `${ago(days)}T10:30`;
+      on(
+        ago(days),
+        () => {
+          const id = save("activities.activity", {
+            kind: "call",
+            subject: "İhtiyaç görüşmesi",
+            account: customers[deal.firm],
+            contact: people[deal.firm],
+            opportunity,
+            owner: seller(deal.owner),
+            due_at: moment,
+          });
+          call("activities.activity.complete", {
+            id,
+            outcome: "İhtiyacı dinlendi, teklif istiyor.",
+          });
+        },
+        "17:00"
+      );
+    };
+    if (index % 5 !== 4) spoken(Math.max(1, began - 1));
     if (end === "talked") return void on(ago(began - 2), () => move(1));
     if (end === "deferred")
       return void on(ago(began - 10), () => {

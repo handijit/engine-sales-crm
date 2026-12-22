@@ -1,4 +1,4 @@
-import { formatDay, formatKurus } from "@handijitcom/app-kit";
+import { formatDay, formatMoney } from "@handijitcom/app-kit";
 import {
   sayError,
   useEngine,
@@ -66,7 +66,7 @@ const useNew = (run: (() => void) | null): void => {
 const dayText = (day: string | null | undefined): string =>
   day === null || day === undefined ? "–" : formatDay(day);
 const moneyText = (kurus: number | null | undefined): string =>
-  kurus === null || kurus === undefined ? "–" : formatKurus(kurus as never);
+  kurus === null || kurus === undefined ? "–" : formatMoney(kurus as never);
 /** A wall-clock moment (`YYYY-MM-DDTHH:MM`): "23.12.2026 10:00". */
 const momentText = (moment: string | null | undefined): string =>
   moment === null || moment === undefined

@@ -54,7 +54,9 @@ const activityColumns = ({
     label: "Zaman",
     isAlwaysVisible: true,
     isSortable: !isOfRecord,
-    render: (row) => momentText(row.due_at ?? row.done_at),
+    render: (row) => (
+      <span className="crm-line">{momentText(row.due_at ?? row.done_at)}</span>
+    ),
   },
   {
     key: "kind",

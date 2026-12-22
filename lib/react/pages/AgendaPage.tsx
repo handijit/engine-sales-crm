@@ -41,6 +41,36 @@ const later = (moment: string, minutes: number): string =>
     .toISOString()
     .slice(0, 16);
 
+/** More than this many at one hour are unreadable slivers in a week's narrow column. */
+const SIDE_BY_SIDE = 3;
+const CROWD = "crowd:";
+
+type Slot = {
+  readonly start: string;
+  readonly rows: readonly AgendaRow[];
+  readonly isCrowd: boolean;
+};
+/** The rows by the moment they start; a week draws a crowded moment as one event. */
+const slotsOf = (
+  rows: readonly AgendaRow[],
+  view: CalendarRangeView
+): readonly Slot[] => {
+  const starts = new Map<string, AgendaRow[]>();
+  for (const row of rows) {
+    const start = row.due_at as string;
+    starts.set(start, [...(starts.get(start) ?? []), row]);
+  }
+  return [...starts].flatMap(([start, at]): readonly Slot[] =>
+    view === "week" && at.length > SIDE_BY_SIDE
+      ? [{ start, rows: at, isCrowd: true }]
+      : at.map((row) => ({ start, rows: [row], isCrowd: false }))
+  );
+};
+const toneOf = (row: AgendaRow): "danger" | "info" | "success" => {
+  if (row.is_late) return "danger";
+  return row.status === "done" ? "success" : "info";
+};
+
 /** The agenda as a calendar: an activity dragged to another hour moves there. */
 const AgendaCalendar = ({
   onChanged,
@@ -84,23 +114,33 @@ const AgendaCalendar = ({
       showConflicts={false}
       startTime={`${["08", ...hours].sort()[0] ?? "08"}:00`}
       endTime={`${String(Math.min(24, Math.max(19, ...hours.map((hour) => Number(hour) + 1)))).padStart(2, "0")}:00`}
-      events={rows.map((row) => {
-        const start = row.due_at as string;
-        return {
-          id: row.id,
-          title: [
-            labelOf(ACTIVITY_KINDS, row.kind),
-            row.account_name ?? row.lead_name ?? row.subject,
-          ].join(": "),
-          start,
-          end: later(start, HALF_HOUR),
-          tone: row.is_late
-            ? ("danger" as const)
-            : row.status === "done"
-              ? ("success" as const)
-              : ("info" as const),
-          isLocked: row.status === "done",
-        };
+      events={slotsOf(rows, view).map(({ isCrowd, rows: at, start }) => {
+        const [row] = at as readonly [AgendaRow];
+        const end = later(start, HALF_HOUR);
+        return isCrowd
+          ? {
+              id: `${CROWD}${start}`,
+              title: `${String(at.length)} aktivite`,
+              start,
+              end,
+              tone: at.some(({ is_late }) => is_late)
+                ? ("danger" as const)
+                : ("info" as const),
+              isTimeInBody: true,
+              isLocked: true,
+            }
+          : {
+              id: row.id,
+              title: [
+                row.account_name ?? row.lead_name ?? row.subject,
+                labelOf(ACTIVITY_KINDS, row.kind),
+              ].join(", "),
+              start,
+              end,
+              isTimeInBody: true,
+              tone: toneOf(row),
+              isLocked: row.status === "done",
+            };
       })}
       {...(isReadOnly
         ? {}
@@ -113,7 +153,13 @@ const AgendaCalendar = ({
               ).then(onChanged),
             onSlotSelect: ({ start }) => onNew(start),
           })}
-      onEventOpen={onOpen}
+      // Only the start is known: a half hour's end would be made up, and take the name's room.
+      renderEvent={({ start, title }) => `${start.slice(11)} ${title}`}
+      onEventOpen={(id) => {
+        if (!id.startsWith(CROWD)) return onOpen(id);
+        setDay(id.slice(CROWD.length, CROWD.length + 10));
+        setView("day");
+      }}
       isLoading={load.isLoading && load.data === null}
       error={load.error}
       onRetry={load.reload}

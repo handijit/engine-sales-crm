@@ -190,6 +190,6 @@ const DiffDialog = ({
 };
 
 /** "%15": a rate kept in hundredths of a percent. */
-const rateText = (rate: number): string => `%${formatPct(rate as never)}`;
+const rateText = (rate: number): string => formatPct(rate as never);
 
 export { DecideDialog, DiffDialog, NewQuoteDialog, rateText };

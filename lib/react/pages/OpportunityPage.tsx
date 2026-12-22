@@ -256,7 +256,7 @@ const OpportunityPage = ({
                   {moneyText(opportunity.amount)}
                 </Fact>
                 <Fact label="Olasılık">
-                  {`%${formatPct(opportunity.probability as never)}`}
+                  {formatPct(opportunity.probability as never)}
                 </Fact>
                 <Fact label="Karar tarihi">
                   {dayText(opportunity.decision_date)}

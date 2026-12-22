@@ -44,10 +44,21 @@
   white-space: nowrap;
 }
 
+.crm-row-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--hd-space-2);
+}
+
+/* A moment is read whole: its day and its hour on one line. */
+.crm-line {
+  white-space: nowrap;
+}
+
 /* The facts of a card or a drawer. */
 .crm-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: var(--hd-space-4);
   margin: 0;
 }

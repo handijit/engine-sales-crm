@@ -304,7 +304,7 @@ const FollowupsPage = ({
                 </WriteButton>
               );
               return (
-                <div className="crm-actions">
+                <div className="crm-row-acts">
                   {act("called", "Arandı")}
                   {row.reason === "renewal" && act("message", "WhatsApp'ı aç")}
                   {act("dismiss", "Vazgeç")}

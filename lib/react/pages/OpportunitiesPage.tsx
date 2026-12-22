@@ -49,9 +49,9 @@ const FunnelBoard = ({
   return (
     <KanbanBoard
       label="Satış hunisi"
-      columns={stages.map(({ amount, count, id, name }) => ({
+      columns={stages.map(({ amount, id, name }) => ({
         id,
-        title: `${name}: ${String(count)}, ${moneyText(amount)}`,
+        title: `${name}: ${moneyText(amount)}`,
         emptyText: "Bu aşamada fırsat yok",
       }))}
       cards={stages.flatMap((stage) =>
@@ -125,7 +125,7 @@ const Stages = (): ReactElement => (
         key: "probability",
         label: "Olasılık",
         isNumeric: true,
-        render: ({ probability }) => `%${formatPct(probability as never)}`,
+        render: ({ probability }) => formatPct(probability as never),
       },
       {
         key: "quote",
