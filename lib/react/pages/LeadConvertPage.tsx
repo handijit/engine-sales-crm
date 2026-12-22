@@ -58,7 +58,7 @@ const ConvertSteps = ({
     account: null,
     kind: lead.company_name === null ? "person" : "company",
     name: lead.name,
-    phone: lead.phone ?? "",
+    phone: lead.phone === null ? "" : formatPhone(lead.phone),
     email: lead.email ?? "",
     hasOpportunity: true,
     title: (lead.interest ?? "").split("\n")[0]?.slice(0, 200) ?? "",

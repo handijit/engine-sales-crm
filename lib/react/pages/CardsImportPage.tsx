@@ -4,6 +4,7 @@ import {
   createRecordClient,
   ImportWizard,
   recordTerms,
+  RecordTextsProvider,
 } from "@handijitcom/app-kit/records";
 import type { ImportSheet } from "@handijitcom/app-kit/records";
 import {
@@ -11,7 +12,6 @@ import {
   VCARD_HEADERS,
   vcardRows,
 } from "@handijitcom/engine-sales-crm";
-import { Alert } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -53,22 +53,25 @@ const CardsImportPage = (): ReactElement => {
     else setRound((count) => count + 1);
   };
   return (
-    <ImportWizard
-      key={round}
-      definition={definition}
-      terms={recordTerms(definition, terms)}
-      client={createRecordClient(definition, client.answer)}
-      pickImport={pickCards}
-      onDone={end}
-      onCancel={() => end("cancelled")}
-      intro={
-        <Alert tone="info" variant="inline">
-          Telefonunuzun ya da e-posta programınızın rehberini .vcf dosyası
-          olarak dışa aktarın, burada seçin. Firması yazan kart firma, yazmayan
-          kişi olarak gelir.
-        </Alert>
-      }
-    />
+    <RecordTextsProvider
+      texts={{
+        importing: {
+          title: () => "Rehberden aktar",
+          fileDescription:
+            "Telefonunuzun ya da e-posta programınızın rehberini .vcf dosyası olarak dışa aktarın, burada seçin. Firması yazan kart firma, yazmayan kişi olarak gelir.",
+        },
+      }}
+    >
+      <ImportWizard
+        key={round}
+        definition={definition}
+        terms={recordTerms(definition, terms)}
+        client={createRecordClient(definition, client.answer)}
+        pickImport={pickCards}
+        onDone={end}
+        onCancel={() => end("cancelled")}
+      />
+    </RecordTextsProvider>
   );
 };
 

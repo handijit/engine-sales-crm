@@ -481,7 +481,13 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
       words("kind", "Tür"),
       GROUP,
       words("unit", "Birim"),
-      { key: "price", label: "Fiyat (KDV hariç)", kind: "price", sort: true },
+      {
+        key: "price",
+        label: "Fiyat (KDV hariç)",
+        kind: "price",
+        currency: "TRY",
+        sort: true,
+      },
       { key: "vat_rate", label: "KDV", kind: "pct" },
     ],
     filters: [

@@ -4,7 +4,7 @@ import {
   BarChart,
   Bell,
   Box,
-  Buildings,
+  Building,
   Calendar3,
   FileText,
   Funnel,
@@ -42,7 +42,7 @@ const MENU: Readonly<Record<MenuItemId, MenuItem>> = {
     label: "Müşteriler",
     route: { view: "accounts" },
     matches: ["account"],
-    icon: <Buildings />,
+    icon: <Building />,
   },
   opportunities: {
     term: "opportunity.plural",

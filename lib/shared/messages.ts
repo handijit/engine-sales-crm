@@ -40,7 +40,7 @@ const SETTING_DEFAULTS: Readonly<Record<string, JsonValue>> = Object.freeze({
   "messaging.text.quote":
     "Merhaba {yetkili}, {teklif} numaralı teklifimizi hazırladık; {geçerlilik} gününe kadar geçerlidir. {firma} {telefon}",
   "messaging.text.renewal":
-    "Merhaba, {sözleşme} sözleşmeniz {tarih} günü bitiyor. Yenilemeyi görüşmek isteriz. {firma} {telefon}",
+    "Merhaba, {sözleşme} {tarih} günü bitiyor. Yenilemeyi görüşmek isteriz. {firma} {telefon}",
   // Kurallar: every one a suggestion the user changes on its list's last tab.
   "leads.firstContactHours": 4,
   "leads.workStart": "09:00",

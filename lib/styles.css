@@ -30,6 +30,11 @@
   max-width: 100%;
 }
 
+/* What is said across a form's whole width. */
+.crm-wide {
+  grid-column: 1 / -1;
+}
+
 /* The buttons at the end of a drawer or a row. */
 .crm-actions {
   display: flex;

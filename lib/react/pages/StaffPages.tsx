@@ -222,7 +222,7 @@ const LeaveDialog = ({
             onChange={setLeftOn}
           />
           {waiting !== "" && (
-            <Alert tone="warning" variant="inline">
+            <Alert tone="warning" variant="inline" className="crm-wide">
               {`Üzerinde ${waiting} açık. Bunlar onun adıyla kalır; sorumlusunu kendi sayfalarında değiştirin.`}
             </Alert>
           )}

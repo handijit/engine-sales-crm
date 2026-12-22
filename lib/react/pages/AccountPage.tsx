@@ -36,7 +36,6 @@ const CARD_FIELDS = [
   "email",
   "owner",
   "sector",
-  "source",
   "tags",
 ] as const;
 const INVOICE_FIELDS = [
@@ -149,7 +148,6 @@ const AccountPage = ({
         meta={[
           account.phone === null ? null : formatPhone(account.phone),
           account.email,
-          account.sector,
           account.owner_name === null
             ? null
             : `sorumlusu ${account.owner_name}`,
