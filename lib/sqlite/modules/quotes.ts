@@ -1,0 +1,524 @@
+import { createStore } from "@handijitcom/data/sqlite";
+import { addDays } from "@handijitcom/date";
+import type {
+  CommercialDocument,
+  DocumentLine,
+  LineInput,
+} from "@handijitcom/domain-commercial-document";
+import {
+  COMMERCIAL_DOCUMENT_TABLES,
+  seriesRecordService,
+} from "@handijitcom/domain-commercial-document/sqlite";
+import type { Opportunity } from "@handijitcom/domain-opportunity";
+import type { RecordService } from "@handijitcom/engine-kit";
+import {
+  operation,
+  operationTable,
+  tableView,
+} from "@handijitcom/engine-kit/sqlite";
+import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
+import {
+  crmError,
+  NUMBER_SERIES,
+  NUMBERED_DOCUMENTS,
+  PRODUCT_TYPE,
+  QUOTE,
+  QUOTE_STATE_SQL,
+  QUOTE_UNITS,
+  RELATED_TYPES,
+} from "@handijitcom/engine-sales-crm";
+import type { QuoteLine, QuoteState } from "@handijitcom/engine-sales-crm";
+import { z } from "zod";
+
+import { day, id, reason } from "../input";
+import { CRM_TABLE } from "../schema";
+import { MORNING, writeScanned } from "../tasks";
+import type { CrmWorld } from "../world";
+
+/** domain-commercial-document's types: the quote, and the order summary an accepted one becomes. */
+const QUOTE_DOCUMENT = "quote";
+const ORDER_DOCUMENT = "sales_order";
+
+const stateOf = (
+  quote: Pick<CommercialDocument, "finalizedAt" | "outcome" | "validUntil">,
+  today: string
+): QuoteState => {
+  if (quote.finalizedAt === null) return "draft";
+  if (quote.outcome === "superseded") return "superseded";
+  if (quote.outcome === "accepted" || quote.outcome === "converted")
+    return "accepted";
+  if (quote.outcome === "rejected") return "rejected";
+  return (quote.validUntil as string) < today ? "expired" : "sent";
+};
+
+const lineOf = (line: DocumentLine): QuoteLine => ({
+  id: line.id,
+  product: line.item?.id ?? null,
+  description: line.description,
+  quantity: line.quantity,
+  unit: line.unitCode as string,
+  unitPrice: line.unitPrice,
+  discount: line.discountRates[0] ?? 0,
+  vatRate: line.vatRate,
+  amount: line.baseAmount,
+});
+
+const lineInput = z.object({
+  /** A line of the draft keeps its id; none: a new line. */
+  id: id.nullish(),
+  product: id.nullish(),
+  description: z.string().trim().min(1, "Açıklama yazın.").max(500),
+  quantity: z.number().int().positive("Miktar yazın."),
+  unit: z.enum(QUOTE_UNITS.map(({ value }) => value)).default("C62"),
+  /** KDV hariç. */
+  unitPrice: z.number().int().min(0),
+  discount: z.number().int().min(0).max(10_000).default(0),
+  vatRate: z.number().int().min(0).max(10_000),
+});
+
+/** The quotes sent whose last day is over while their opportunity still waits: one task each. */
+const remindExpired = ({
+  clock,
+  data,
+}: Pick<CrmWorld, "clock" | "data">): number => {
+  const today = clock.today();
+  const rows = data.db
+    .prepare(
+      `SELECT t.id AS id, t.number AS number, t.account_id AS account, f.title AS name,
+         f.owner_user_id AS owner
+       FROM commercialdocument_document t
+       JOIN opportunity_opportunity o ON o.id = t.origin_id AND o.deleted_at IS NULL
+       JOIN casefile_file f ON f.id = o.file_id AND f.state = 'open'
+       WHERE t.type = '${QUOTE_DOCUMENT}' AND t.origin_type = '${RELATED_TYPES.opportunity}'
+         AND t.deleted_at IS NULL AND ${QUOTE_STATE_SQL} = 'expired'`
+    )
+    .all() as unknown as {
+    readonly id: string;
+    readonly number: string;
+    readonly account: string;
+    readonly name: string;
+    readonly owner: string | null;
+  }[];
+  return rows.filter(
+    (row) =>
+      writeScanned(data, {
+        key: `quote-expired:${row.id}`,
+        kind: "task",
+        subject: `Süresi dolan teklif: ${row.number}, ${row.name}`,
+        ownerId: row.owner,
+        accountId: row.account,
+        related: { type: RELATED_TYPES.quote, id: row.id },
+        dueAt: `${today}T${MORNING}`,
+      }) !== null
+  ).length;
+};
+
+/**
+ * `quotes`: the quote is domain-commercial-document's, made for an opportunity. A draft changes as
+ * a whole; a sent one only by a new version; an accepted one becomes the order summary and wins its
+ * opportunity.
+ */
+const quotesModule = (world: CrmWorld): OperationTable => {
+  const { bridge, call, clock, data, operations, services, settings } = world;
+  const { documents } = services;
+  const { opportunities } = services.opportunities;
+  const reasons = createStore(data, CRM_TABLE.discount_reason);
+  for (const [type, prefix, name] of [
+    [QUOTE_DOCUMENT, "TKL", "Teklif"],
+    [ORDER_DOCUMENT, "SIP", "Sipariş özeti"],
+  ] as const)
+    if (documents.series.list({ documentType: type }).length === 0)
+      documents.series.create({
+        prefix,
+        name,
+        documentType: type,
+        isDefault: true,
+      });
+
+  const need = (quoteId: string): CommercialDocument => {
+    const quote = documents.get(quoteId);
+    if (quote?.type !== QUOTE_DOCUMENT)
+      throw crmError("NOT_FOUND", "Teklif bulunamadı; silinmiş olabilir.");
+    return quote;
+  };
+  const draftOf = (quoteId: string): CommercialDocument => {
+    const quote = need(quoteId);
+    if (quote.finalizedAt !== null)
+      throw crmError(
+        "WRONG_STATUS",
+        "Gönderilen teklif değişmez; “Yeni sürüm” çıkarın."
+      );
+    return quote;
+  };
+  /** A sent quote still waiting for its answer; one whose days are over may still get it. */
+  const waitingOf = (quoteId: string): CommercialDocument => {
+    const quote = need(quoteId);
+    const state = stateOf(quote, clock.today());
+    if (state !== "sent" && state !== "expired")
+      throw crmError(
+        "WRONG_STATUS",
+        state === "draft"
+          ? "Önce teklifi gönderin."
+          : "Bu teklif zaten sonuçlandı."
+      );
+    return quote;
+  };
+  const opportunityOf = (quote: CommercialDocument): Opportunity =>
+    opportunities.get((quote.origin as { id: string }).id) as Opportunity;
+  const openOpportunity = (card: Opportunity | null): Opportunity => {
+    if (card === null)
+      throw crmError(
+        "NOT_FOUND",
+        "Fırsat bulunamadı; silinmiş olabilir.",
+        "opportunity"
+      );
+    if (card.state !== "open")
+      throw crmError(
+        "WRONG_STATUS",
+        "Yalnız açık fırsata teklif verilir; önce “Yeniden aç” deyin.",
+        "opportunity"
+      );
+    return card;
+  };
+  /** An opportunity has one quote that is written or waits for its answer. */
+  const requireNoOther = (opportunityId: string, quoteId: string): void => {
+    const other = data.db
+      .prepare(
+        `SELECT t.number AS number FROM commercialdocument_document t
+         WHERE t.type = '${QUOTE_DOCUMENT}' AND t.origin_type = '${RELATED_TYPES.opportunity}'
+           AND t.origin_id = ?1 AND t.deleted_at IS NULL AND t.id <> ?2
+           AND t.id <> coalesce((SELECT d.revision_of FROM commercialdocument_document d
+             WHERE d.id = ?2), '')
+           AND ${QUOTE_STATE_SQL} IN ('draft','sent','expired') LIMIT 1`
+      )
+      .get(opportunityId, quoteId) as { number: string | null } | undefined;
+    if (other !== undefined)
+      throw crmError(
+        "CONFLICT",
+        other.number === null
+          ? "Bu fırsatın hazırlanan bir teklifi var; onu açın."
+          : `Bu fırsatın ${other.number} numaralı teklifi yanıt bekliyor; onun yeni sürümünü çıkarın.`,
+        "opportunity"
+      );
+  };
+
+  const today = clock.today;
+  const view = tableView(data, {
+    table: COMMERCIAL_DOCUMENT_TABLES.document,
+    joins: `LEFT JOIN opportunity_opportunity o ON o.id = t.origin_id
+      LEFT JOIN casefile_file f ON f.id = o.file_id
+      LEFT JOIN party_account a ON a.id = t.account_id
+      LEFT JOIN party_contact c ON c.id = a.contact_id
+      LEFT JOIN employee_staff s ON s.id = f.owner_user_id`,
+    select:
+      () => `t.number AS number, t.revision_no + 1 AS revision, t.origin_id AS opportunity,
+      f.title AS opportunity_name, t.account_id AS account, c.name AS account_name,
+      f.owner_user_id AS owner, s.name AS owner_name, t.date AS date,
+      t.valid_until AS valid_until, t.subtotal AS subtotal, t.grand_total AS grand_total,
+      ${QUOTE_STATE_SQL} AS state`,
+    where: `t.type = '${QUOTE_DOCUMENT}' AND t.origin_type = '${RELATED_TYPES.opportunity}'`,
+    filters: {
+      state: (value) => {
+        const wanted = [value].flat().map(String);
+        return {
+          sql: `${QUOTE_STATE_SQL} IN (${wanted.map(() => "?").join(", ")})`,
+          params: wanted,
+        };
+      },
+      owner: "f.owner_user_id",
+      account: "t.account_id",
+      opportunity: "t.origin_id",
+    },
+    sorts: { date: "t.date", valid_until: "t.valid_until" },
+    name: "t.created_at DESC",
+    search:
+      "(coalesce(t.search, '') || ' ' || coalesce(c.search, '') || ' ' || coalesce(f.search, ''))",
+  });
+
+  const record: RecordService = {
+    ...view,
+    save: ({ values }, previous) => {
+      if (previous !== null)
+        throw crmError("WRONG_STATUS", "Teklif kendi sayfasından değişir.");
+      const card = openOpportunity(
+        opportunities.get(values["opportunity"] as string)
+      );
+      requireNoOther(card.id, "");
+      const date = today();
+      return documents.createDraft({
+        type: QUOTE_DOCUMENT,
+        date,
+        validUntil: addDays(date, Number(settings.read("quotes.validDays"))),
+        accountId: (card.party as { id: string }).id,
+        pricesIncludeVat: false,
+        origin: { type: RELATED_TYPES.opportunity, id: card.id },
+        lines: [],
+      }).id;
+    },
+    remove: ({ id: quoteId, version }) => {
+      draftOf(quoteId);
+      documents.removeDraft(quoteId, version);
+    },
+    restore: ({ id: quoteId, version }) => {
+      const quote = documents.restoreDraft(quoteId, version);
+      requireNoOther((quote.origin as { id: string }).id, quoteId);
+      return view.get(quoteId) as never;
+    },
+  };
+
+  /** The versions of a quote, the first first. */
+  const chainOf = (quote: CommercialDocument): CommercialDocument[] => {
+    let first = quote;
+    while (first.revisionOf !== null) first = need(first.revisionOf);
+    const chain = [first];
+    const next = data.db.prepare(
+      `SELECT id FROM commercialdocument_document WHERE revision_of = ? AND deleted_at IS NULL`
+    );
+    for (;;) {
+      const found = next.get((chain.at(-1) as CommercialDocument).id) as
+        { id: string } | undefined;
+      if (found === undefined) return chain;
+      chain.push(need(found.id));
+    }
+  };
+  const highest = (quote: CommercialDocument): number =>
+    Math.max(0, ...quote.lines.map((line) => line.discountRates[0] ?? 0));
+
+  const pageOf = (quote: CommercialDocument) => {
+    const chain = chainOf(quote);
+    const card = opportunityOf(quote);
+    const customer = data.db
+      .prepare(
+        `SELECT a.id AS id, c.name AS name, NULLIF(c.phone_e164, '') AS phone
+         FROM party_account a JOIN party_contact c ON c.id = a.contact_id WHERE a.id = ?`
+      )
+      .get(quote.accountId) as {
+      readonly id: string;
+      readonly name: string;
+      readonly phone: string | null;
+    };
+    const [why] = reasons.list({
+      where: "document_id = ?",
+      params: [quote.id],
+    });
+    const order = data.db
+      .prepare(
+        `SELECT d.id AS id, d.number AS number FROM commercialdocument_link k
+         JOIN commercialdocument_document d ON d.id = k.target_id AND d.deleted_at IS NULL
+         WHERE k.source_id = ? AND k.kind = 'conversion' LIMIT 1`
+      )
+      .get(quote.id) as { id: string; number: string } | undefined;
+    return {
+      id: quote.id,
+      version: quote.version,
+      number: quote.number,
+      revision: quote.revisionNo + 1,
+      date: quote.date,
+      validUntil: quote.validUntil as string,
+      paymentTerms: quote.paymentMethod ?? "",
+      deliveryTerms: quote.deliveryTerms ?? "",
+      note: quote.note ?? "",
+      state: stateOf(quote, today()),
+      rejectReason: quote.decisionReason,
+      opportunity: { id: card.id, name: card.title, state: card.state },
+      customer,
+      person:
+        services.opportunities.contacts.list(card.id)[0]?.contact.name ?? null,
+      lines: quote.lines.map(lineOf),
+      totals: {
+        discount: quote.totals.discountTotal,
+        subtotal: quote.totals.subtotal,
+        vat: quote.totals.vatTotal,
+        grand: quote.totals.grandTotal,
+      },
+      discount: {
+        limit: Number(settings.read("quotes.discountLimit")),
+        highest: highest(quote),
+        reason: (why?.["reason"] as string | undefined) ?? null,
+      },
+      order: order === undefined ? null : { ...order },
+      revisions: chain.map((each) => ({
+        id: each.id,
+        revision: each.revisionNo + 1,
+        date: each.date,
+        grand: each.totals.grandTotal,
+        state: stateOf(each, today()),
+      })),
+    };
+  };
+
+  return {
+    ...bridge(
+      NUMBER_SERIES,
+      seriesRecordService(documents, {
+        types: NUMBERED_DOCUMENTS.map(({ value }) => value),
+      })
+    ),
+    ...bridge(QUOTE, record),
+    ...operationTable(operations, "quotes", {
+      "quotes.quote.open": operation({
+        input: z.object({ id }),
+        run: ({ id: quoteId }) => pageOf(need(quoteId)),
+      }),
+      "quotes.quote.write": operation({
+        input: z.object({
+          id,
+          version: z.number().int(),
+          validUntil: day,
+          paymentTerms: z.string().trim().max(300).default(""),
+          deliveryTerms: z.string().trim().max(300).default(""),
+          note: z.string().trim().max(2000).default(""),
+          lines: z.array(lineInput).max(500),
+        }),
+        undo: "Teklif değişti",
+        run: ({ id: quoteId, version, lines, ...head }) => {
+          const quote = draftOf(quoteId);
+          if (head.validUntil < quote.date)
+            throw crmError(
+              "INVALID",
+              "Geçerlilik günü teklif gününden önce olamaz.",
+              "validUntil"
+            );
+          const own = new Set(quote.lines.map((line) => line.id));
+          const saved = documents.updateDraft(quoteId, version, {
+            validUntil: head.validUntil,
+            paymentMethod: head.paymentTerms || null,
+            deliveryTerms: head.deliveryTerms || null,
+            note: head.note || null,
+            lines: lines.map((line): LineInput => {
+              const card = line.product
+                ? services.products.products.get(line.product as never)
+                : null;
+              return {
+                ...(line.id && own.has(line.id) ? { id: line.id } : {}),
+                item:
+                  card === null ? null : { type: PRODUCT_TYPE, id: card.id },
+                itemCode: card?.code ?? null,
+                description: line.description,
+                quantity: line.quantity as never,
+                unitCode: line.unit,
+                unitPrice: line.unitPrice as never,
+                discountRates:
+                  line.discount === 0 ? [] : [line.discount as never],
+                vatRate: line.vatRate as never,
+              };
+            }),
+          });
+          return pageOf(saved);
+        },
+      }),
+      "quotes.quote.newRevision": operation({
+        input: z.object({ id }),
+        undo: "Teklifin yeni sürümü çıkarıldı",
+        run: ({ id: quoteId }) => {
+          const quote = waitingOf(quoteId);
+          openOpportunity(opportunityOf(quote));
+          const [started] = chainOf(quote).filter(
+            (each) => each.finalizedAt === null
+          );
+          // The version somebody began is the one to go on with.
+          if (started !== undefined) return { id: started.id };
+          const draft = documents.revise(quoteId);
+          const date = today();
+          return {
+            id: documents.updateDraft(draft.id, draft.version, {
+              date,
+              validUntil: addDays(
+                date,
+                Number(settings.read("quotes.validDays"))
+              ),
+            }).id,
+          };
+        },
+      }),
+      "quotes.quote.diff": operation({
+        input: z.object({ before: id, after: id }),
+        run: ({ after, before }) => {
+          need(before);
+          need(after);
+          return documents.compareRevisions(before, after);
+        },
+      }),
+      "quotes.quote.send": operation({
+        input: z.object({
+          id,
+          version: z.number().int().nullish(),
+          reason: reason.nullish(),
+        }),
+        undo: "Teklif gönderildi",
+        run: ({ id: quoteId, reason: why, version }) => {
+          const quote = draftOf(quoteId);
+          const card = openOpportunity(opportunityOf(quote));
+          requireNoOther(card.id, quoteId);
+          if (quote.lines.length === 0)
+            throw crmError("INVALID", "Teklife en az bir satır ekleyin.");
+          if ((quote.validUntil as string) < today())
+            throw crmError(
+              "INVALID",
+              "Geçerlilik günü geçmiş; yeni bir gün yazın.",
+              "validUntil"
+            );
+          const limit = Number(settings.read("quotes.discountLimit"));
+          const most = highest(quote);
+          if (most > limit) {
+            if (!why)
+              throw crmError(
+                "INVALID",
+                "İskonto sınırı aşılıyor; gerekçesini yazın.",
+                "reason",
+                { reason: "discountReason", limit, highest: most }
+              );
+            reasons.insert({
+              document_id: quoteId,
+              max_discount_pct: most,
+              limit_pct: limit,
+              reason: why,
+            });
+          }
+          documents.finalize(quoteId, version ?? quote.version);
+          return pageOf(
+            documents.recordSent(quoteId, { channel: "manual", date: today() })
+          );
+        },
+      }),
+      "quotes.quote.decide": operation({
+        input: z
+          .object({
+            id,
+            accepted: z.boolean(),
+            reason: z.string().trim().max(300).default(""),
+          })
+          .refine(({ accepted, reason: why }) => accepted || why.length >= 3, {
+            message: "Ret nedenini yazın.",
+            path: ["reason"],
+          }),
+        undo: "Teklifin sonucu yazıldı",
+        run: ({ accepted, id: quoteId, reason: why }) => {
+          const quote = waitingOf(quoteId);
+          // A version begun after this one says nothing once the customer has answered.
+          for (const each of chainOf(quote))
+            if (each.finalizedAt === null)
+              documents.removeDraft(each.id, each.version);
+          if (!accepted) {
+            documents.setOutcome(quoteId, "rejected", why);
+            return pageOf(need(quoteId));
+          }
+          const card = opportunityOf(quote);
+          documents.setOutcome(quoteId, "accepted");
+          const order = documents.convert([quoteId], ORDER_DOCUMENT, {
+            date: today(),
+          });
+          documents.finalize(order.id, order.version);
+          call("sales.opportunity.win", {
+            id: card.id,
+            amount: quote.totals.subtotal,
+            order: quoteId,
+          });
+          return pageOf(need(quoteId));
+        },
+      }),
+    }),
+  };
+};
+
+export { ORDER_DOCUMENT, QUOTE_DOCUMENT, quotesModule, remindExpired };

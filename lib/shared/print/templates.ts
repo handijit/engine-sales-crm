@@ -1,0 +1,176 @@
+import type { TemplateDefinition } from "@handijitcom/doc-template";
+
+import { OUTPUT_NAMES } from "../outputs";
+import type { OutputCode } from "../outputs";
+
+const template = (
+  code: OutputCode,
+  source: string,
+  more: Partial<TemplateDefinition> = {}
+): TemplateDefinition => ({
+  key: `crm.${code}`,
+  name: OUTPUT_NAMES[code],
+  kind: "report",
+  paper: "A4",
+  source: `{{> letterhead}}\n${source}\n{{> footer}}`,
+  ...more,
+});
+
+const box = (label: string, value: string, look = ""): string =>
+  `<div class="hd-field${look}"><div class="hd-field__label">${label}</div><div class="hd-field__value">${value}</div></div>`;
+const section = (title: string): string =>
+  `<div class="hd-section">${title}</div>`;
+const orNone = (field: string, format = ""): string =>
+  `{{${field}${format} | default:"–"}}`;
+
+const PARTY = `<div class="hd-boxes">
+${box("NO", "{{document.number}}", " hd-field--key")}
+${box("SÜRÜM", "{{document.revision}}")}
+${box("TARİH", "{{document.date | day}}")}
+${box("GEÇERLİLİK", "{{document.validUntil | day}}")}
+${box("MÜŞTERİ", "{{customer.name}}", " hd-field--2")}
+${box("YETKİLİ", orNone("customer.person"), " hd-field--2")}
+${box("TELEFON", orNone("customer.phone", " | phone"))}
+${box("VERGİ NO", orNone("customer.taxNumber"))}
+${box("ADRES", orNone("customer.address"), " hd-field--2")}
+${box("KONU", "{{document.subject}}", " hd-field--4")}
+</div>`;
+
+const LINES = `<table class="hd-table">
+<thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th class="num">KDV</th><th class="num">Tutar</th></tr></thead>
+<tbody>
+{{#each lines as line}}
+<tr><td>{{line.position}}</td><td>{{line.description}}</td><td class="num">{{line.quantity | scaled:4}} {{line.unit}}</td><td class="num">{{line.unitPrice | price}}</td><td class="num">{{#if line.discount}}{{line.discount | pct}}{{else}}–{{/if}}</td><td class="num">{{line.vatRate | pct}}</td><td class="num">{{line.amount | money}}</td></tr>
+{{/each}}
+</tbody>
+</table>
+<table class="hd-totals">
+{{#if totals.discount}}<tr><td>İskonto</td><td class="num">{{totals.discount | money}}</td></tr>{{/if}}
+<tr><td>Toplam (KDV hariç)</td><td class="num">{{totals.subtotal | money}}</td></tr>
+<tr><td>KDV</td><td class="num">{{totals.vat | money}}</td></tr>
+<tr><td>Genel toplam</td><td class="num">{{totals.grand | money}}</td></tr>
+</table>`;
+
+const TERMS = `{{#if document.deliveryTerms}}<li>Teslim: {{document.deliveryTerms}}</li>{{/if}}
+{{#if document.paymentTerms}}<li>Ödeme: {{document.paymentTerms}}</li>{{/if}}`;
+
+/** Teklif: until its day the offer binds the business (TBK art. 3), so the paper says the day. */
+const QUOTE_PRINT = template(
+  "quote",
+  `${PARTY}
+${section("KALEMLER")}
+${LINES}
+${section("KOŞULLAR")}
+<ul>
+<li>Bu teklif {{document.validUntil | day}} gününe kadar geçerlidir; bu tarihe kadar fiyat ve koşullar değiştirilmez.</li>
+<li>Birim fiyatlara ve satır tutarlarına KDV dahil değildir.</li>
+${TERMS}
+<li>Teklifte yazmayan iş ve ürün bedele dahil değildir.</li>
+<li>Teklifi kabul ediyorsanız imzalayıp bize iletiniz.</li>
+</ul>
+{{#if document.note}}<p class="hd-text">{{document.note}}</p>{{/if}}
+<div class="hd-signs">
+<div><span class="hd-sign__title">TEKLİFİ VEREN</span>{{owner}}</div>
+<div><span class="hd-sign__title">KABUL EDEN (AD, UNVAN, İMZA)</span></div>
+<div><span class="hd-sign__title">TARİH</span></div>
+</div>`,
+  { kind: "offer" }
+);
+
+/** Sipariş özeti: what the customer accepted; the program writes no invoice. */
+const ORDER_SUMMARY = template(
+  "order-summary",
+  `${PARTY}
+${section("KABUL EDİLEN KALEMLER")}
+${LINES}
+<ul>
+<li>{{order.date | day}} günü kabul edilen teklifin özetidir. Sipariş no: {{order.number}}.</li>
+${TERMS}
+<li>Bu belge fatura değildir.</li>
+</ul>
+{{#if document.note}}<p class="hd-text">{{document.note}}</p>{{/if}}`,
+  { kind: "offer" }
+);
+
+const table = (
+  list: string,
+  columns: readonly (readonly [title: string, cell: string])[],
+  empty: string
+): string => `{{#if ${list}}}<table class="hd-table">
+<thead><tr>${columns.map(([title]) => `<th>${title}</th>`).join("")}</tr></thead>
+<tbody>
+{{#each ${list} as row}}
+<tr>${columns.map(([, cell]) => `<td>${cell}</td>`).join("")}</tr>
+{{/each}}
+</tbody>
+</table>{{else}}<p class="hd-note">${empty}</p>{{/if}}`;
+
+/** Müşteri kartı: the customer on one paper, before a visit. */
+const ACCOUNT_CARD = template(
+  "account-card",
+  `<div class="hd-boxes">
+${box("MÜŞTERİ", "{{customer.name}}", " hd-field--key hd-field--2")}
+${box("SORUMLU", orNone("customer.owner"), " hd-field--2")}
+${box("TELEFON", orNone("customer.phone", " | phone"))}
+${box("E-POSTA", orNone("customer.email"), " hd-field--2")}
+${box("VERGİ NO", orNone("customer.taxNumber"))}
+${box("ADRES", orNone("customer.address"), " hd-field--4")}
+</div>
+${section("YETKİLİLER")}
+${table(
+  "people",
+  [
+    ["Ad soyad", "{{row.name}}"],
+    ["Görev", orNone("row.title")],
+    ["Rol", orNone("row.role")],
+    ["Telefon", orNone("row.phone", " | phone")],
+    ["E-posta", orNone("row.email")],
+  ],
+  "Kayıtlı yetkili yok."
+)}
+${section("AÇIK FIRSATLAR")}
+${table(
+  "opportunities",
+  [
+    ["Fırsat", "{{row.name}}"],
+    ["Aşama", "{{row.stage}}"],
+    ["Karar tarihi", orNone("row.decisionDate", " | day")],
+    ["Tutar", orNone("row.amount", " | money")],
+  ],
+  "Açık fırsat yok."
+)}
+${section("SON AKTİVİTELER")}
+${table(
+  "activities",
+  [
+    ["Gün", "{{row.day | day}}"],
+    ["Tür", "{{row.kind}}"],
+    ["Konu", "{{row.subject}}"],
+    ["Sonuç", orNone("row.outcome")],
+    ["Sorumlu", orNone("row.owner")],
+  ],
+  "Yapılmış aktivite yok."
+)}`
+);
+
+/** Ajanda: a day's or a week's work and whom to call, with a place to write. */
+const AGENDA_PRINT = template(
+  "agenda",
+  table(
+    "rows",
+    [
+      ["Gün", "{{row.day | day}}"],
+      ["Saat", "{{row.time}}"],
+      ["Tür", "{{row.kind}}"],
+      ["Konu", "{{row.subject}}"],
+      ["Müşteri", orNone("row.account")],
+      ["Telefon", orNone("row.phone", " | phone")],
+      ["Sorumlu", orNone("row.owner")],
+      ["Not", "{{row.blank}}"],
+    ],
+    "Bu günlerde planlı iş yok."
+  ),
+  { paper: "A4-landscape" }
+);
+
+export { ACCOUNT_CARD, AGENDA_PRINT, ORDER_SUMMARY, QUOTE_PRINT };

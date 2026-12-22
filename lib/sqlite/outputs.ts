@@ -1,0 +1,245 @@
+import type { CommercialDocument } from "@handijitcom/domain-commercial-document";
+import {
+  ACCOUNT,
+  ACCOUNT_CARD,
+  ACTIVITY_KINDS,
+  AGENDA_PRINT,
+  CONTACT_PERSON,
+  CONTACT_ROLES,
+  crmError,
+  labelOf,
+  ORDER_SUMMARY,
+  OUTPUT_NAMES,
+  QUOTE_PRINT,
+  QUOTE_UNITS,
+} from "@handijitcom/engine-sales-crm";
+import type { RecordServiceRow } from "@handijitcom/engine-kit";
+import { z } from "zod";
+
+import { day, id } from "./input";
+import type { CrmWorld } from "./world";
+
+const agendaChoices = z.object({ to: day.optional(), owner: id.nullish() });
+
+const dayText = (iso: string): string => iso.split("-").reverse().join(".");
+
+/** The engine's printed outputs (engine document section 6.3). */
+const registerOutputs = (world: CrmWorld): void => {
+  const { call, data, outputs, record, services } = world;
+
+  const need = (recordId: string, kept: string): RecordServiceRow => {
+    const row = record(kept).get(recordId);
+    if (row === null)
+      throw crmError("NOT_FOUND", "Kayıt bulunamadı; silinmiş olabilir.");
+    return row;
+  };
+  const quoteOf = (quoteId: string): CommercialDocument => {
+    const quote = services.documents.get(quoteId);
+    if (quote?.type !== "quote")
+      throw crmError("NOT_FOUND", "Teklif bulunamadı; silinmiş olabilir.");
+    return quote;
+  };
+  const addressOf = (parts: readonly (string | null | undefined)[]): string =>
+    parts.filter(Boolean).join(", ");
+
+  /** What the quote and its order summary print alike. */
+  const offerOf = (quote: CommercialDocument) => {
+    const card = data.db
+      .prepare(
+        `SELECT f.title AS name, s.name AS owner, o.id AS id FROM opportunity_opportunity o
+         JOIN casefile_file f ON f.id = o.file_id
+         LEFT JOIN employee_staff s ON s.id = f.owner_user_id WHERE o.id = ?`
+      )
+      .get((quote.origin as { id: string }).id) as {
+      readonly id: string;
+      readonly name: string;
+      readonly owner: string | null;
+    };
+    const { party } = quote;
+    return {
+      document: {
+        number: quote.number ?? "Taslak",
+        revision: quote.revisionNo + 1,
+        date: quote.date,
+        validUntil: quote.validUntil,
+        subject: card.name,
+        paymentTerms: quote.paymentMethod ?? "",
+        deliveryTerms: quote.deliveryTerms ?? "",
+        note: quote.note ?? "",
+      },
+      owner: card.owner ?? "",
+      customer: {
+        name: party?.name,
+        phone: party?.phone,
+        taxNumber: party?.taxNumber,
+        address: addressOf([party?.address, party?.district, party?.city]),
+        person:
+          services.opportunities.contacts.list(card.id)[0]?.contact.name ??
+          null,
+      },
+      lines: quote.lines.map((line) => ({
+        position: line.position,
+        description: line.description,
+        quantity: line.quantity,
+        unit: labelOf(QUOTE_UNITS, line.unitCode as string).toLocaleLowerCase(
+          "tr"
+        ),
+        unitPrice: line.unitPrice,
+        discount: line.discountRates[0] ?? 0,
+        vatRate: line.vatRate,
+        amount: line.baseAmount,
+      })),
+      totals: {
+        discount: quote.totals.discountTotal,
+        subtotal: quote.totals.subtotal,
+        vat: quote.totals.vatTotal,
+        grand: quote.totals.grandTotal,
+      },
+    };
+  };
+  const nameOf = (code: string, quote: CommercialDocument): string =>
+    [OUTPUT_NAMES[code], quote.number ?? "taslak", quote.party?.name]
+      .filter(Boolean)
+      .join(" · ");
+
+  outputs.register({
+    code: "quote",
+    layouts: { A4: QUOTE_PRINT },
+    title: (quoteId) => nameOf("quote", quoteOf(quoteId)),
+    // A sent quote is what the customer has: every later printout is the first one.
+    frozen: (quoteId) => quoteOf(quoteId).finalizedAt !== null,
+    data: (quoteId, company) => ({ company, ...offerOf(quoteOf(quoteId)) }),
+  });
+  outputs.register({
+    code: "order-summary",
+    layouts: { A4: ORDER_SUMMARY },
+    title: (quoteId) => nameOf("order-summary", quoteOf(quoteId)),
+    frozen: () => true,
+    data: (quoteId, company) => {
+      const quote = quoteOf(quoteId);
+      const order = data.db
+        .prepare(
+          `SELECT d.number AS number, d.date AS date FROM commercialdocument_link k
+           JOIN commercialdocument_document d ON d.id = k.target_id
+           WHERE k.source_id = ? AND k.kind = 'conversion' AND d.finalized_at IS NOT NULL`
+        )
+        .get(quoteId);
+      if (order === undefined)
+        throw crmError(
+          "WRONG_STATUS",
+          "Sipariş özeti teklif kabul edilince oluşur."
+        );
+      return { company, ...offerOf(quote), order };
+    },
+  });
+  outputs.register({
+    code: "account-card",
+    layouts: { A4: ACCOUNT_CARD },
+    title: (accountId) =>
+      `${OUTPUT_NAMES["account-card"]} · ${String(need(accountId, ACCOUNT.id)["name"])}`,
+    data: (accountId, company) => {
+      const row = need(accountId, ACCOUNT.id);
+      return {
+        company,
+        customer: {
+          name: row["name"],
+          owner: row["owner_name"],
+          phone: row["phone"],
+          email: row["email"],
+          taxNumber: row["tax_number"],
+          address: addressOf([
+            row["address"] as string | null,
+            row["district"] as string | null,
+            row["city"] as string | null,
+          ]),
+        },
+        people: record(CONTACT_PERSON.id)
+          .list({
+            search: "",
+            filters: { account: [accountId] },
+            sort: { field: "name", direction: "asc" },
+            offset: 0,
+            limit: 100,
+          })
+          .rows.map((person) => ({
+            name: person["name"],
+            title: person["title"],
+            role:
+              person["role"] === null
+                ? null
+                : labelOf(CONTACT_ROLES, person["role"] as string),
+            phone: person["phone"],
+            email: person["email"],
+          })),
+        opportunities: data.db
+          .prepare(
+            `SELECT f.title AS name, g.name AS stage, o.decision_date AS decisionDate,
+               o.expected_amount AS amount FROM casefile_file f
+             JOIN opportunity_opportunity o ON o.file_id = f.id AND o.deleted_at IS NULL
+             JOIN crm_stage g ON g.stage_key = f.stage AND g.deleted_at IS NULL
+             WHERE f.party_id = ? AND f.deleted_at IS NULL AND f.state IN ('open', 'on_hold')
+             ORDER BY o.decision_date, f.title`
+          )
+          .all(accountId),
+        activities: (
+          data.db
+            .prepare(
+              `SELECT substr(v.done_at, 1, 10) AS day, v.kind AS kind, v.subject AS subject,
+                 v.outcome AS outcome, s.name AS owner FROM crm_activity v
+               LEFT JOIN employee_staff s ON s.id = v.owner_id
+               WHERE v.account_id = ? AND v.status = 'done' AND v.deleted_at IS NULL
+               ORDER BY v.done_at DESC, v.id DESC LIMIT 15`
+            )
+            .all(accountId) as { kind: string }[]
+        ).map((activity) => ({
+          ...activity,
+          kind: labelOf(ACTIVITY_KINDS, activity.kind),
+        })),
+      };
+    },
+  });
+  outputs.register({
+    code: "agenda",
+    layouts: { "A4-landscape": AGENDA_PRINT },
+    // The record is the first day; the last day and the person are its choices.
+    title: (from, params) => {
+      const { to = from } = agendaChoices.parse(params);
+      return [
+        OUTPUT_NAMES.agenda,
+        from === to ? dayText(from) : `${dayText(from)} – ${dayText(to)}`,
+      ].join(" · ");
+    },
+    data: (from, company, params) => {
+      const { owner, to = from } = agendaChoices.parse(params);
+      const rows = call<
+        readonly {
+          readonly account_name: string | null;
+          readonly due_at: string;
+          readonly kind: string;
+          readonly lead_name: string | null;
+          readonly owner_name: string | null;
+          readonly phone: string | null;
+          readonly status: string;
+          readonly subject: string;
+        }[]
+      >("activities.agenda", { from: day.parse(from), to, owner, late: true });
+      return {
+        company,
+        rows: rows
+          .filter(({ status }) => status === "planned")
+          .map((row) => ({
+            day: row.due_at.slice(0, 10),
+            time: row.due_at.slice(11),
+            kind: labelOf(ACTIVITY_KINDS, row.kind),
+            subject: row.subject,
+            account: row.account_name ?? row.lead_name,
+            phone: row.phone,
+            owner: row.owner_name,
+            blank: "",
+          })),
+      };
+    },
+  });
+};
+
+export { registerOutputs };

@@ -1,0 +1,208 @@
+import {
+  loadTiles,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
+import { ListPage } from "@handijitcom/app-kit/react";
+import { DataTable } from "@handijitcom/ui";
+import type { DataTableColumn } from "@handijitcom/ui";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
+import { useState } from "react";
+
+import { OwnerSelect } from "../fields";
+import { countText, LIST_LIMIT, useNew, useSettled } from "../kit";
+import type { Page } from "../kit";
+
+type ListTab<Id extends string> = {
+  readonly id: Id;
+  readonly label: string;
+  readonly filters: Readonly<Record<string, unknown>>;
+};
+type PanelTab<Id extends string> = {
+  readonly id: Id;
+  readonly label: string;
+  readonly panel: ReactNode;
+  /** The tab's own "Yeni …"; a `RecordListSettings` brings its own. */
+  readonly add?: Add;
+};
+type Add = { readonly label: string; readonly onClick: () => void };
+type Sort = {
+  readonly field: string;
+  readonly direction: "asc" | "desc";
+};
+
+type RecordListProps<Row extends { readonly id: string }, Id extends string> = {
+  readonly title: string;
+  /** The channels' base ("leads.lead"). */
+  readonly record: string;
+  /** What is counted at the foot ("aday"). */
+  readonly noun: string;
+  readonly tabs: readonly ListTab<Id>[];
+  /** The tabs after them: small lists and the page's rules. */
+  readonly panels?: readonly PanelTab<Id>[];
+  readonly tab: Id;
+  readonly onTab: (tab: Id) => void;
+  readonly columns: (tab: Id) => readonly DataTableColumn<Row>[];
+  readonly onOpen: (row: Row) => void;
+  readonly add?: Add;
+  readonly searchPlaceholder: string;
+  readonly empty: (tab: Id) => {
+    readonly title: string;
+    readonly description: string;
+  };
+  /** The owner filter's field; none: the list is nobody's. */
+  readonly isOwned?: boolean;
+  /** Beside the owner's filter. */
+  readonly actions?: ReactNode;
+  readonly moreActions?: ComponentProps<typeof ListPage>["moreActions"];
+  /** Drawn in place of the table (the board, the calendar), told whose work is asked for. */
+  readonly instead?: ((owner: string | null) => ReactNode) | null;
+  /** Read again when it changes. */
+  readonly round?: number;
+  readonly testId: string;
+};
+
+const DIRECTIONS = { ascending: "asc", descending: "desc" } as const;
+
+/** A record's list: its counted tabs, whose work, the search, the sorted table. */
+const RecordList = <Row extends { readonly id: string }, Id extends string>({
+  actions,
+  add,
+  columns,
+  empty,
+  instead = null,
+  isOwned = false,
+  moreActions,
+  noun,
+  onOpen,
+  onTab,
+  panels = [],
+  record,
+  round = 0,
+  searchPlaceholder,
+  tab,
+  tabs,
+  testId,
+  title,
+}: RecordListProps<Row, Id>): ReactElement => {
+  const { call } = useEngine();
+  const [search, setSearch] = useState("");
+  const settled = useSettled(search.trim());
+  const [owner, setOwner] = useState<string | null>(null);
+  const [sort, setSort] = useState<Sort | null>(null);
+  const panel = panels.find(({ id }) => id === tab);
+  const current = tabs.find(({ id }) => id === tab);
+  const list = (
+    filters: ListTab<Id>["filters"],
+    limit: number
+  ): Promise<Page<Row>> =>
+    call(`${record}:list`, {
+      ...(settled === "" ? {} : { search: settled }),
+      filters: { ...filters, ...(owner === null ? {} : { owner: [owner] }) },
+      ...(sort === null ? {} : { sort }),
+      limit,
+    });
+  const counts = useLoad(
+    () =>
+      loadTiles(
+        Object.fromEntries(
+          tabs.map(({ filters, id }) => [
+            id,
+            async () => (await list(filters, 1)).total,
+          ])
+        ) as Record<Id, () => Promise<number>>
+      ),
+    [settled, owner, round]
+  );
+  // The rows of the tab before are of another kind: they are not drawn while the next one loads.
+  const load = useLoad(
+    async () => ({
+      tab,
+      page:
+        current === undefined ? null : await list(current.filters, LIST_LIMIT),
+    }),
+    [tab, settled, owner, sort, round]
+  );
+  const page = load.data?.tab === tab ? load.data.page : null;
+  useNew((panel === undefined ? add : panel.add)?.onClick ?? null);
+  const items = [
+    ...tabs.map(({ id, label }) => ({
+      id,
+      label,
+      count: (counts.data?.[id] as number | undefined) ?? null,
+    })),
+    ...panels.map(({ id, label }) => ({ id, label })),
+  ];
+  const common = {
+    title,
+    tabs: {
+      items,
+      activeId: tab,
+      onChange: (next: string) => onTab(next as Id),
+    },
+    testId,
+  };
+  if (panel !== undefined)
+    return (
+      <ListPage
+        {...common}
+        {...(panel.add === undefined ? {} : { primaryAction: panel.add })}
+        panel={panel.panel}
+      />
+    );
+  const tools = (
+    <div className="crm-tools">
+      {isOwned && <OwnerSelect value={owner} onChange={setOwner} />}
+      {actions}
+    </div>
+  );
+  const head = {
+    ...common,
+    ...(add === undefined ? {} : { primaryAction: add }),
+    actions: tools,
+    ...(moreActions === undefined ? {} : { moreActions }),
+  };
+  if (instead !== null) return <ListPage {...head} panel={instead(owner)} />;
+  return (
+    <ListPage
+      {...head}
+      search={{
+        value: search,
+        onChange: setSearch,
+        placeholder: searchPlaceholder,
+      }}
+      footer={{ count: countText(page, noun) }}
+      isLoading={page === null && load.error === null}
+      error={load.error}
+      onRetry={load.reload}
+      isEmpty={page?.rows.length === 0}
+      isFiltered={settled !== "" || owner !== null}
+      onClearFilter={() => {
+        setSearch("");
+        setOwner(null);
+      }}
+      empty={{ ...empty(tab), ...(add === undefined ? {} : { action: add }) }}
+    >
+      <DataTable<Row>
+        label={title}
+        rows={page?.rows ?? []}
+        getRowKey={({ id }) => id}
+        onRowActivate={onOpen}
+        onSort={(field, direction) =>
+          setSort({ field, direction: DIRECTIONS[direction] })
+        }
+        columns={columns(tab).map((column) =>
+          column.key === sort?.field
+            ? {
+                ...column,
+                ariaSort: sort.direction === "asc" ? "ascending" : "descending",
+              }
+            : column
+        )}
+      />
+    </ListPage>
+  );
+};
+
+export type { Add, ListTab, PanelTab };
+export { RecordList };

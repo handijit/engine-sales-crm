@@ -1,0 +1,76 @@
+import type { SettingsSectionId } from "@handijitcom/app-kit/react";
+
+type AgendaTab = "today" | "week" | "late" | "all" | "plans";
+type LeadsTab =
+  | "new"
+  | "contacted"
+  | "qualified"
+  | "disqualified"
+  | "all"
+  | "sources"
+  | "rules";
+type AccountsTab = "all" | "people" | "tags";
+type AccountPageTab =
+  "summary" | "people" | "activities" | "opportunities" | "quotes" | "files";
+type OpportunitiesTab =
+  | "open"
+  | "month"
+  | "deferred"
+  | "won"
+  | "lost"
+  | "all"
+  | "stages"
+  | "reasons"
+  | "competitors";
+type OpportunityPageTab = "summary" | "activities" | "quotes" | "files";
+type QuotesTab =
+  "draft" | "sent" | "accepted" | "rejected" | "expired" | "all" | "rules";
+type FollowupsTab =
+  "renewal" | "order_rhythm" | "inactive" | "all" | "contracts" | "rules";
+type CatalogTab = "stock" | "service" | "all" | "groups";
+type StaffTab = "active" | "left" | "all" | "goals";
+
+/** Every screen of the program: one route per screen, a record's page carries its id. */
+type Route =
+  | { readonly view: "today" }
+  | { readonly view: "agenda"; readonly tab?: AgendaTab }
+  | { readonly view: "leads"; readonly tab?: LeadsTab }
+  | { readonly view: "lead"; readonly id: string }
+  | { readonly view: "lead-convert"; readonly id: string }
+  | { readonly view: "accounts"; readonly tab?: AccountsTab }
+  | {
+      readonly view: "account";
+      readonly id: string;
+      readonly tab?: AccountPageTab;
+    }
+  | { readonly view: "opportunities"; readonly tab?: OpportunitiesTab }
+  | {
+      readonly view: "opportunity";
+      readonly id: string;
+      readonly tab?: OpportunityPageTab;
+    }
+  | { readonly view: "quotes"; readonly tab?: QuotesTab }
+  | { readonly view: "quote"; readonly id: string }
+  | { readonly view: "followups"; readonly tab?: FollowupsTab }
+  | { readonly view: "catalog"; readonly tab?: CatalogTab }
+  | { readonly view: "product"; readonly id: string }
+  | { readonly view: "staff-list"; readonly tab?: StaffTab }
+  | { readonly view: "staff"; readonly id: string }
+  | { readonly view: "reports" }
+  | { readonly view: "report"; readonly id: string }
+  | { readonly view: "import" }
+  | { readonly view: "settings"; readonly section?: SettingsSectionId };
+
+export type {
+  AccountPageTab,
+  AccountsTab,
+  AgendaTab,
+  CatalogTab,
+  FollowupsTab,
+  LeadsTab,
+  OpportunitiesTab,
+  OpportunityPageTab,
+  QuotesTab,
+  Route,
+  StaffTab,
+};
