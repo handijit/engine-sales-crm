@@ -39,7 +39,8 @@ const at =
     if (own !== undefined) await tab(asPage(page), own);
   };
 
-const firstRow = (page: Page): Locator => page.locator("tbody tr").first();
+/** An activity still to be done: one called off keeps its row, with other buttons. */
+const waitingRow = (page: Page): Locator => row(page, /Planlı/);
 
 type Screen = NonNullable<QaDefinition["routes"]>[number];
 
@@ -73,13 +74,13 @@ const SCREENS: Screen[] = [
   },
   {
     name: "Aktivite",
-    open: at("Ajanda", "Gecikmiş"),
+    open: at("Ajanda", "Bu hafta"),
     dialogs: [
-      { name: "Aktivite", open: (page) => firstRow(asPage(page)).click() },
+      { name: "Aktivite", open: (page) => waitingRow(asPage(page)).click() },
       ...["Değiştir", "Zamanını değiştir", "Sil"].map((name) => ({
         name: `Aktivite: ${name}`,
         open: async (page: QaPage) => {
-          await firstRow(asPage(page)).click();
+          await waitingRow(asPage(page)).click();
           await click(asPage(page), name);
         },
       })),

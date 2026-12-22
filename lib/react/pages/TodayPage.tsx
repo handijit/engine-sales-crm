@@ -21,6 +21,7 @@ import type { AgendaRow, Today } from "../answers";
 import { rateText } from "../dialogs/quote";
 import { Fact, Facts, moneyText, momentText, useNew } from "../kit";
 import type { Page } from "../kit";
+import { ActivityDrawer } from "../parts/activities";
 import type { Route } from "../routes";
 import { activityState } from "../states";
 import { NewLeadDialog } from "./LeadsPage";
@@ -56,6 +57,7 @@ const TodayPage = (): ReactElement => {
     [today]
   );
   const { data } = load;
+  const [opened, setOpened] = useState<string | null>(null);
   const add = (): void => setAdding(true);
   useNew(add);
   const waiting = (data?.agenda ?? []).filter(
@@ -158,11 +160,7 @@ const TodayPage = (): ReactElement => {
               .filter(Boolean)
               .join(" · "),
             status: activityState(row),
-            onOpen: () =>
-              navigation.navigate({
-                view: "agenda",
-                tab: row.is_late ? "late" : "today",
-              }),
+            onOpen: () => setOpened(row.id),
           })),
           ...(followups === 0
             ? []
@@ -221,6 +219,13 @@ const TodayPage = (): ReactElement => {
         onRetry={load.reload}
         testId="today"
       />
+      {opened !== null && (
+        <ActivityDrawer
+          id={opened}
+          onChanged={load.reload}
+          onClose={() => setOpened(null)}
+        />
+      )}
       {isAdding && <NewLeadDialog onClose={() => setAdding(false)} />}
     </>
   );
