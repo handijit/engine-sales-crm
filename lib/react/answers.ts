@@ -98,10 +98,10 @@ type AccountRow = Row & {
   readonly city: string | null;
   readonly sector: string | null;
   readonly source: string | null;
-  readonly note: string | null;
+  readonly notes: string | null;
   readonly owner: string | null;
   readonly owner_name: string | null;
-  readonly tags_names?: readonly string[];
+  readonly tags: readonly string[];
   readonly open_opportunities: number;
   readonly last_contact: string | null;
 };
@@ -274,8 +274,8 @@ type ProductRow = Row & {
   readonly code: string;
   readonly name: string;
   readonly kind: "stock" | "service";
-  readonly group_name: string | null;
-  readonly unit_name: string | null;
+  readonly group: string | null;
+  readonly unit: string;
   readonly sale_price: number | null;
   readonly vat_rate: number;
 };

@@ -10,6 +10,7 @@ import {
   crmError,
   PRODUCT,
   PRODUCT_GROUP,
+  TIME_UNITS,
 } from "@handijitcom/engine-sales-crm";
 
 import type { CrmWorld } from "../world";
@@ -59,6 +60,17 @@ const groupRecord = ({
 /** `catalog`: what a quote's lines are picked from; its prices are without VAT. */
 const catalogModule = (world: CrmWorld): OperationTable => {
   const { bridge, data, services } = world;
+  const { units } = services.products;
+  const known = new Set(units.list().map(({ symbol }) => symbol));
+  for (const { label, value } of TIME_UNITS)
+    if (!known.has(value))
+      units.save({
+        id: null,
+        symbol: value,
+        name: label,
+        kind: "time",
+        decimals: 2,
+      });
   return {
     ...bridge(PRODUCT_GROUP, groupRecord(world)),
     ...bridge(

@@ -66,21 +66,39 @@ const CONTACT_ROLES = Object.freeze([
 ] as const);
 type ContactRole = (typeof CONTACT_ROLES)[number]["value"];
 
-/** What a quote's line is counted in, by GİB's unit code; the catalog's units by their symbol. */
-const QUOTE_UNITS = Object.freeze([
-  { value: "C62", label: "Adet", symbol: "adet" },
-  { value: "HUR", label: "Saat", symbol: "saat" },
-  { value: "DAY", label: "Gün", symbol: "gün" },
-  { value: "MON", label: "Ay", symbol: "ay" },
-  { value: "ANN", label: "Yıl", symbol: "yıl" },
-  { value: "KGM", label: "Kilogram", symbol: "kg" },
-  { value: "GRM", label: "Gram", symbol: "g" },
-  { value: "MTR", label: "Metre", symbol: "m" },
-  { value: "MTK", label: "Metrekare", symbol: "m²" },
-  { value: "LTR", label: "Litre", symbol: "lt" },
-  { value: "PR", label: "Çift", symbol: "çift" },
-  { value: "SET", label: "Takım", symbol: "takım" },
-] as const);
+/** GİB's unit code of the units a product card is counted in; a unit without one is a piece. */
+const UNIT_CODES: Readonly<Record<string, string>> = Object.freeze({
+  adet: "C62",
+  kg: "KGM",
+  g: "GRM",
+  m: "MTR",
+  "m²": "MTK",
+  lt: "LTR",
+  kutu: "BX",
+  paket: "PA",
+  çift: "PR",
+  takım: "SET",
+  saat: "HUR",
+  gün: "DAY",
+  ay: "MON",
+  yıl: "ANN",
+});
+const PIECE = "C62";
+
+/** A product as a quote's line says it: "Kablo (koli)" for a unit GİB has no code of. */
+const lineOfProduct = ({
+  name,
+  unit,
+}: {
+  readonly name: string;
+  readonly unit: string;
+}): { readonly description: string; readonly unitCode: string } => {
+  const unitCode = UNIT_CODES[unit];
+  return {
+    description: unitCode === undefined ? `${name} (${unit})` : name,
+    unitCode: unitCode ?? PIECE,
+  };
+};
 
 /** The records an activity may be about, beside the customer. */
 const RELATED_TYPES = Object.freeze({
@@ -113,7 +131,8 @@ export {
   FOLLOWUP_STATUSES,
   labelOf,
   LEAD_STATUSES,
-  QUOTE_UNITS,
+  lineOfProduct,
+  PIECE,
   RELATED_TYPES,
   STAGE_STATES,
   VISIT_FREQUENCIES,

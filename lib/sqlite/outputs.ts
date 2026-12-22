@@ -1,3 +1,4 @@
+import { COMMERCIAL_DOCUMENT_TEXTS } from "@handijitcom/domain-commercial-document";
 import type { CommercialDocument } from "@handijitcom/domain-commercial-document";
 import {
   ACCOUNT,
@@ -11,13 +12,15 @@ import {
   ORDER_SUMMARY,
   OUTPUT_NAMES,
   QUOTE_PRINT,
-  QUOTE_UNITS,
 } from "@handijitcom/engine-sales-crm";
 import type { RecordServiceRow } from "@handijitcom/engine-kit";
 import { z } from "zod";
 
 import { day, id } from "./input";
 import type { CrmWorld } from "./world";
+
+const UNIT_NAMES: Readonly<Record<string, string>> =
+  COMMERCIAL_DOCUMENT_TEXTS.print.units;
 
 const agendaChoices = z.object({ to: day.optional(), owner: id.nullish() });
 
@@ -81,9 +84,7 @@ const registerOutputs = (world: CrmWorld): void => {
         position: line.position,
         description: line.description,
         quantity: line.quantity,
-        unit: labelOf(QUOTE_UNITS, line.unitCode as string).toLocaleLowerCase(
-          "tr"
-        ),
+        unit: UNIT_NAMES[line.unitCode as string] ?? (line.unitCode as string),
         unitPrice: line.unitPrice,
         discount: line.discountRates[0] ?? 0,
         vatRate: line.vatRate,

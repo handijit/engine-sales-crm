@@ -21,10 +21,10 @@ import {
   crmError,
   NUMBER_SERIES,
   NUMBERED_DOCUMENTS,
+  PIECE,
   PRODUCT_TYPE,
   QUOTE,
   QUOTE_STATE_SQL,
-  QUOTE_UNITS,
   RELATED_TYPES,
 } from "@handijitcom/engine-sales-crm";
 import type { QuoteLine, QuoteState } from "@handijitcom/engine-sales-crm";
@@ -69,7 +69,10 @@ const lineInput = z.object({
   product: id.nullish(),
   description: z.string().trim().min(1, "Açıklama yazın.").max(500),
   quantity: z.number().int().positive("Miktar yazın."),
-  unit: z.enum(QUOTE_UNITS.map(({ value }) => value)).default("C62"),
+  unit: z
+    .string()
+    .regex(/^[A-Z0-9]{2,3}$/, "Birim bulunamadı.")
+    .default(PIECE),
   /** KDV hariç. */
   unitPrice: z.number().int().min(0),
   discount: z.number().int().min(0).max(10_000).default(0),

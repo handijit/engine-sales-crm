@@ -1,0 +1,185 @@
+import { formatDateTime } from "@handijitcom/app-kit";
+import {
+  RecordListSettings,
+  useEngine,
+} from "@handijitcom/app-kit/program-react";
+import { useNavigation } from "@handijitcom/app-kit/react";
+import { formatPhone } from "@handijitcom/ui";
+import type { ReactElement } from "react";
+import { useState } from "react";
+
+import type { LeadRow } from "../answers";
+import { RecordDialog } from "../dialogs/record";
+import { Badge } from "../kit";
+import type { Named } from "../kit";
+import { RecordList } from "../parts/record-list";
+import type { LeadsTab, Route } from "../routes";
+import { leadState } from "../states";
+import { LeadRules } from "./rules";
+
+/** What a lead is asked for; its owner may be left to the assignment rule. */
+const LEAD_FIELDS = [
+  "company_name",
+  "person_name",
+  "phone",
+  "email",
+  "source",
+  "owner",
+  "interest",
+] as const;
+
+type SourceRow = Named & {
+  readonly lead_count: number;
+  readonly active: boolean;
+};
+
+/** Adaylar › Aday kaynakları. */
+const Sources = (): ReactElement => (
+  <RecordListSettings<SourceRow>
+    record="lead_source"
+    label="Aday kaynakları"
+    addLabel="Yeni aday kaynağı"
+    emptyMessage="Henüz aday kaynağı yok."
+    columns={[
+      {
+        key: "name",
+        label: "Ad",
+        isAlwaysVisible: true,
+        render: ({ name }) => name,
+      },
+      {
+        key: "leads",
+        label: "Aday",
+        isNumeric: true,
+        render: (row) => String(row.lead_count),
+      },
+      {
+        key: "active",
+        label: "Kullanımda",
+        render: ({ active }) => (active ? "Evet" : "Hayır"),
+      },
+    ]}
+  />
+);
+
+/** Yeni aday: opened from Bugün and from the list. */
+const NewLeadDialog = ({
+  onClose,
+}: {
+  readonly onClose: () => void;
+}): ReactElement => {
+  const navigation = useNavigation<Route>();
+  return (
+    <RecordDialog
+      record="lead"
+      title="Yeni aday"
+      fields={LEAD_FIELDS}
+      onClose={onClose}
+      onSaved={({ id }) => {
+        onClose();
+        navigation.navigate({ view: "lead", id: String(id) });
+      }}
+    />
+  );
+};
+
+/** Adaylar: who asked, how far it is, and whose it is. */
+const LeadsPage = ({
+  tab = "new",
+}: {
+  readonly tab?: LeadsTab;
+}): ReactElement => {
+  const { term } = useEngine();
+  const navigation = useNavigation<Route>();
+  const [isAdding, setAdding] = useState(false);
+  return (
+    <>
+      <RecordList<LeadRow, LeadsTab>
+        title={term("lead.plural")}
+        record="leads.lead"
+        noun="aday"
+        testId="leads"
+        tab={tab}
+        onTab={(next) => navigation.replace({ view: "leads", tab: next })}
+        tabs={[
+          { id: "new", label: "Yeni", filters: { status: ["new"] } },
+          {
+            id: "contacted",
+            label: "Temas kuruldu",
+            filters: { status: ["contacted"] },
+          },
+          {
+            id: "qualified",
+            label: "Uygun",
+            filters: { status: ["qualified"] },
+          },
+          {
+            id: "disqualified",
+            label: "Elenen",
+            filters: { status: ["disqualified"] },
+          },
+          { id: "all", label: "Tümü", filters: {} },
+        ]}
+        panels={[
+          { id: "sources", label: "Aday kaynakları", panel: <Sources /> },
+          { id: "rules", label: "Kurallar", panel: <LeadRules /> },
+        ]}
+        isOwned
+        add={{ label: "Yeni aday", onClick: () => setAdding(true) }}
+        searchPlaceholder="Firma, kişi, telefon ya da no"
+        empty={(shown) =>
+          shown === "new" || shown === "all"
+            ? {
+                title: "Yeni aday yok.",
+                description:
+                  "Arayan, yazan ya da fuarda tanışılan herkesi aday olarak yazın.",
+              }
+            : {
+                title: "Bu durumda aday yok.",
+                description: "Adayın durumu kendi sayfasında değişir.",
+              }
+        }
+        onOpen={({ id }) => navigation.navigate({ view: "lead", id })}
+        columns={() => [
+          {
+            key: "code",
+            label: "No",
+            isSortable: true,
+            render: ({ code }) => code,
+          },
+          {
+            key: "name",
+            label: "Ad",
+            isAlwaysVisible: true,
+            render: ({ name }) => name,
+          },
+          {
+            key: "phone",
+            label: "Telefon",
+            render: ({ phone }) => (phone === null ? "–" : formatPhone(phone)),
+          },
+          { key: "source", label: "Kaynak", render: (row) => row.source_name },
+          {
+            key: "owner",
+            label: "Sorumlu",
+            render: (row) => row.owner_name ?? "Yok",
+          },
+          {
+            key: "received_at",
+            label: "Alındı",
+            isSortable: true,
+            render: (row) => formatDateTime(row.received_at),
+          },
+          {
+            key: "status",
+            label: "Durum",
+            render: (row) => <Badge {...leadState(row)} />,
+          },
+        ]}
+      />
+      {isAdding && <NewLeadDialog onClose={() => setAdding(false)} />}
+    </>
+  );
+};
+
+export { LEAD_FIELDS, LeadsPage, NewLeadDialog };

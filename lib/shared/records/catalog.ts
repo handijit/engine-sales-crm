@@ -1,6 +1,14 @@
 import { PRODUCT_FIELDS } from "@handijitcom/domain-product";
 import { defineRecord } from "@handijitcom/engine-kit";
 
+/** The units a service is sold in, beside those of domain-product's cards. */
+const TIME_UNITS = Object.freeze([
+  { value: "saat", label: "Saat" },
+  { value: "gün", label: "Gün" },
+  { value: "ay", label: "Ay" },
+  { value: "yıl", label: "Yıl" },
+] as const);
+
 const PRODUCT_KINDS = Object.freeze([
   { value: "stock", label: "Ürün" },
   { value: "service", label: "Hizmet" },
@@ -28,7 +36,10 @@ const PRODUCT = defineRecord({
       options: PRODUCT_KINDS,
     },
     group: { ...PRODUCT_FIELDS.group, record: "product_group" },
-    unit: PRODUCT_FIELDS.unit,
+    unit: {
+      ...PRODUCT_FIELDS.unit,
+      options: [...PRODUCT_FIELDS.unit.options, ...TIME_UNITS],
+    },
     sale_price: {
       ...PRODUCT_FIELDS.sale_price,
       label: "Liste fiyatı (KDV hariç)",
@@ -102,4 +113,4 @@ const PRODUCT_GROUP = defineRecord({
   print: false,
 });
 
-export { PRODUCT, PRODUCT_GROUP, PRODUCT_KINDS };
+export { PRODUCT, PRODUCT_GROUP, PRODUCT_KINDS, TIME_UNITS };
