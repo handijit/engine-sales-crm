@@ -4,8 +4,10 @@ import {
   settingsOps,
 } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
+import { crmError } from "@handijitcom/engine-sales-crm";
 import { z } from "zod";
 
+import { nothing } from "../input";
 import type { CrmWorld } from "../world";
 
 /** A message text of Ayarlar › Mesaj metinleri: never empty. */
@@ -51,6 +53,7 @@ const coreModule = ({
   outputs,
   program,
   settings,
+  undo,
 }: CrmWorld): OperationTable => ({
   ...settingsOps(operations, {
     settings,
@@ -58,6 +61,21 @@ const coreModule = ({
     terms: program.terms,
   }),
   ...operationTable(operations, "core", {
+    /** What Geri al would take back; null when there is nothing. */
+    "core.undo.peek": operation({
+      input: nothing,
+      run: () => undo.peek()?.label ?? null,
+    }),
+    "core.undo": operation({
+      input: nothing,
+      write: true,
+      run: () => {
+        const step = undo.undo();
+        if (step === null)
+          throw crmError("NOT_FOUND", "Geri alınacak bir işlem yok.");
+        return { label: step.label };
+      },
+    }),
     "outputs.render": operation({ input: outputItem, run: outputs.render }),
     "outputs.merge": operation({
       input: z.object({ items: z.array(outputItem).min(1) }),

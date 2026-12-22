@@ -5,6 +5,7 @@ import { createEngineDataHost } from "@handijitcom/engine-kit/sqlite";
 import type {
   EngineModule,
   OperationTable,
+  SamplePart,
   SampleScript,
 } from "@handijitcom/engine-kit/sqlite";
 
@@ -30,6 +31,7 @@ import { shellModule } from "./modules/shell";
 import { staffModule } from "./modules/staff";
 import { transferModule } from "./modules/transfer";
 import { registerOutputs } from "./outputs";
+import { crmSample } from "./sample";
 import { ENGINE } from "./schema";
 import { createWorld } from "./world";
 import type { CrmWorld } from "./world";
@@ -44,15 +46,16 @@ type CrmDataHostOptions = {
   readonly sector?: {
     readonly modules?: readonly EngineModule[];
     readonly operations?: (world: CrmWorld) => OperationTable;
+    /** Default the engine's own (`crmSample`). */
     readonly sample?: SampleScript;
+    /** Which of its tables are parts of another record, staying and going with it. */
+    readonly sampleParts?: readonly SamplePart[];
     /** The rows of its own tables that may not change any more. */
     readonly locks?: RowLocks;
   };
   /** The clock in milliseconds; default `Date.now()`. */
   readonly now?: () => number;
 };
-
-const NO_SAMPLE: SampleScript = () => undefined;
 
 /** The data process's host of a program on the engine, over `data.sqlite`. */
 const createCrmDataHost = ({
@@ -103,7 +106,15 @@ const createCrmDataHost = ({
         ...dashboardModule(world),
         ...shellModule(world, { startDay, startHour }),
         ...transferModule(world),
-        ...sampleModule(world, sector.sample ?? NO_SAMPLE),
+        ...sampleModule(world, {
+          script: sector.sample ?? crmSample,
+          startDay: () => {
+            startDay();
+            startHour();
+          },
+          modules: sector.modules ?? [],
+          parts: sector.sampleParts ?? [],
+        }),
         ...sector.operations?.(world),
       };
       registerOutputs(world);

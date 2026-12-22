@@ -118,7 +118,10 @@ describe("the data process", () => {
     expect(note()).toBe("örnek");
     world.call("sample.clear");
     expect(note()).toBeNull();
-    expect(open().call("sample.load")).toEqual({ rows: 0 });
+    // A program that says nothing has the engine's own.
+    expect(open().call<{ rows: number }>("sample.load").rows).toBeGreaterThan(
+      500
+    );
   });
 
   it("answers the reports, the search and the transfer", () => {
