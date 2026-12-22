@@ -51,7 +51,7 @@ const HELP: readonly HelpArticle<Route>[] = [
     body: (
       <ul>
         <li>
-          Fırsatlar listeyle ya da pano olarak görünür; panoda kartı
+          Fırsatlar listeyle ya da pano olarak görünür; panoda fırsatı
           sürükleyerek aşamasını değiştirirsiniz.
         </li>
         <li>
@@ -164,12 +164,12 @@ const HELP: readonly HelpArticle<Route>[] = [
   {
     id: "merge",
     title: "İki kez yazılmış müşteriyi birleştirmek",
-    summary: "Bütün geçmiş tek kartta toplanır.",
+    summary: "Bütün geçmiş tek müşteride toplanır.",
     body: (
       <p>
         Müşterinin sayfasında Diğer işlemler&apos;den &quot;Aynı müşteriyi
-        birleştir&quot; deyip öteki kartı seçin. Fırsatlar, teklifler,
-        aktiviteler ve ekler kalan karta geçer.
+        birleştir&quot; deyip yinelenen kaydı seçin. Fırsatlar, teklifler,
+        aktiviteler ve ekler kalan müşteriye geçer.
       </p>
     ),
     keywords: ["mükerrer", "birleştir", "aynı müşteri"],

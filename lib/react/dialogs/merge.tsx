@@ -35,14 +35,14 @@ const MergeDialog = ({
   return (
     <ActionDialog
       title="Aynı müşteriyi birleştir"
-      description={`Seçtiğiniz kartın yetkilileri, aktiviteleri, fırsatları ve teklifleri ${account.name} kartına geçer, seçtiğiniz kart kalkar. Bu işlem geri alınmaz.`}
+      description={`Seçtiğiniz müşterinin yetkilileri, aktiviteleri, fırsatları ve teklifleri burada açık olan ${account.name} müşterisine geçer, seçtiğiniz listeden kalkar. Bu işlem geri alınmaz.`}
       submitLabel="Birleştir"
       fields={["merge"]}
       onClose={onClose}
       check={() => ({
         merge:
           other === null || other === account.id
-            ? "Birleştirilecek öteki kartı seçin."
+            ? "Yinelenen müşteriyi seçin."
             : undefined,
       })}
       onSubmit={async () => {
@@ -50,7 +50,7 @@ const MergeDialog = ({
         await ask(
           "party.duplicates.merge",
           { keep: account.id, merge: other, version },
-          { done: "Kartlar birleştirildi." }
+          { done: "Müşteriler birleştirildi." }
         );
         onDone();
         onClose();
@@ -58,11 +58,11 @@ const MergeDialog = ({
     >
       {(problem) => (
         <RecordField
-          label="Kalkacak kart"
+          label="Yinelenen müşteri"
           isRequired
           {...((twins.data?.length ?? 0) > 0
             ? {
-                hint: "Benzer bulunan kart seçili geldi; doğru değilse değiştirin.",
+                hint: "Benzer bulunan müşteri seçili geldi; doğru değilse değiştirin.",
               }
             : {})}
           error={problem("merge")}

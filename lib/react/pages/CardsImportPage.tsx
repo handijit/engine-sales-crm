@@ -58,7 +58,7 @@ const CardsImportPage = (): ReactElement => {
         importing: {
           title: () => "Rehberden aktar",
           fileDescription:
-            "Telefonunuzun ya da e-posta programınızın rehberini .vcf dosyası olarak dışa aktarın, burada seçin. Firması yazan kart firma, yazmayan kişi olarak gelir.",
+            "Telefonunuzun ya da e-posta programınızın rehberini .vcf dosyası olarak dışa aktarın, burada seçin. Firması yazan kayıt firma, yazmayan kişi olarak gelir.",
         },
       }}
     >

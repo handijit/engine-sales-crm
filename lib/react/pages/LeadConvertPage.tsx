@@ -121,7 +121,7 @@ const ConvertSteps = ({
           label: "Müşteri",
           description:
             twins.length === 0
-              ? "Adayın bilgileri müşteri kartına geçer."
+              ? "Adayın bilgileri müşteriye geçer."
               : "Bu aday kayıtlı bir müşteriniz olabilir; öyleyse onu seçin.",
           validate: () =>
             draft.account !== null || draft.name.trim() !== ""

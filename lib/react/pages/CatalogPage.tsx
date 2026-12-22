@@ -74,7 +74,7 @@ const CatalogPage = ({
         empty={() => ({
           title: "Bu listede kayıt yok.",
           description:
-            "Tek tek ekleyin ya da Ayarlar › İçe ve dışa aktarma'dan fiyat listenizi alın. Teklife kartı olmayan satır da yazabilirsiniz.",
+            "Tek tek ekleyin ya da Ayarlar › İçe ve dışa aktarma'dan fiyat listenizi alın. Teklife listede olmayan satır da yazabilirsiniz.",
         })}
         onOpen={({ id }) => navigation.navigate({ view: "product", id })}
         columns={() => [
@@ -185,7 +185,7 @@ const ProductPage = ({ id }: { readonly id: string }): ReactElement => {
       {dialog === "edit" && product !== null && (
         <RecordDialog
           record="product"
-          title="Kartı düzenle"
+          title="Bilgileri düzenle"
           row={product}
           onClose={close}
           onSaved={() => {
@@ -196,15 +196,15 @@ const ProductPage = ({ id }: { readonly id: string }): ReactElement => {
       )}
       {dialog === "remove" && product !== null && (
         <AskFirst
-          title="Kart silinsin mi?"
-          description="Yazılmış teklifler değişmez; kart yeni tekliflerde çıkmaz."
-          confirmLabel="Kartı sil"
+          title="Ürün ya da hizmet silinsin mi?"
+          description="Yazılmış teklifler değişmez; yeni tekliflerde seçilemez."
+          confirmLabel="Sil"
           onClose={close}
           onConfirm={async () => {
             await ask(
               "catalog.product:remove",
               { id, version: product.version },
-              { done: "Kart silindi." }
+              { done: "Listeden silindi." }
             );
             navigation.replace({ view: "catalog" });
           }}

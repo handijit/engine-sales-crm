@@ -85,7 +85,7 @@ const ProductPicker = ({
             {
               value: TYPED,
               label: asked === "" ? "Boş satır ekle" : `“${asked}” yaz`,
-              description: "Ürün kartı olmadan",
+              description: "Listede olmayan ürün ya da hizmet",
             },
           ]}
           labels={{
