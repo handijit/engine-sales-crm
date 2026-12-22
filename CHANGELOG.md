@@ -2,16 +2,23 @@
 
 All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
-[Semantic Versioning](https://semver.org/). Nothing is published before 1.0.0.
+[Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 ### Added
 
-- The engine's frame: its entries, the settings table, the shared operations (settings, first
-  start, search, transfer, sample, reports, outputs), the program shell and the host.
-- The cards and accounts of domain-party; a merge of two cards moves every row that names the one
-  that goes, and a test proves it over the file's own tables (`auditPartyMerge`).
-- Locked rows (`write-lock.ts`): a closed day or an approved period stays as it is, whoever writes, the
-  undo among them; a sector adds its own (`sector.locks`).
-- Requires @handijitcom/engine-kit ^2.6.0 and @handijitcom/app-kit ^7.8.0.
+- Customers and their people, with a merge of two cards that moves every row naming the one that
+  goes; leads with sources, first-contact times and their turning into a customer, a person and an
+  opportunity in one step.
+- Opportunities on a list and a board, with stages, probabilities, lost reasons, competitors,
+  products and a forecast; quotes with lines, revisions and their comparison, validity, printouts
+  and what the customer said.
+- The agenda: calls, meetings, visits and tasks, and visit plans that write their own next visit;
+  follow-ups with quiet customers, contract terms and their renewal.
+- Products and services with their groups and prices; staff, their targets and what each has reached.
+- The home page, the search, reports and their printouts, files on every card, lists from Excel,
+  CSV and a phone's address book, everything that is taken back leaving the open screen at once.
+- The sample business, the guided tours, the read-only program and the backup.
+- Requires @handijitcom/engine-kit ^2.21.1, @handijitcom/app-kit ^8.12.0, @handijitcom/data ^2.17.0
+  and @handijitcom/electron ^2.6.0.

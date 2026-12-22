@@ -3,8 +3,9 @@ import {
   sayError,
   useEngine,
   useLoad,
+  useTakenBack,
 } from "@handijitcom/app-kit/program-react";
-import { useReadOnly } from "@handijitcom/app-kit/react";
+import { useOnScreen, useReadOnly } from "@handijitcom/app-kit/react";
 import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import { StatusBadge, toast } from "@handijitcom/ui";
 import type { StatusTone } from "@handijitcom/ui";
@@ -145,13 +146,17 @@ const useRun = (): {
   ) => Promise<T | undefined>;
 } => {
   const { call } = useEngine();
+  const isOnScreen = useOnScreen();
+  const takenBack = useTakenBack();
   const [isBusy, setBusy] = useState(false);
   const running = useRef(false);
   const undo = async (onUndone: () => void): Promise<void> => {
     try {
       const { label } = await call<{ label: string }>("core.undo");
       toast.success(`Geri alındı: ${label}.`);
-      onUndone();
+      // From another screen, or once the dialog is closed, whatever is open now is read again.
+      if (isOnScreen()) onUndone();
+      else takenBack();
     } catch (error) {
       toast.error(sayError(error));
     }

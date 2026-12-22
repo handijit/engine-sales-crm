@@ -85,7 +85,7 @@ const FunnelBoard = ({
               void run(
                 "sales.opportunity.move",
                 { id, stage },
-                { done: "Aşaması değişti.", onUndone: load.reload }
+                { done: "Aşaması değişti." }
               ).then(load.reload),
           })}
       onOpen={(id) => navigation.navigate({ view: "opportunity", id })}

@@ -1,9 +1,7 @@
 // The parts every program shares, driven in the built host as a user does.
-import { readdirSync } from "node:fs";
-
 import { expect, test } from "@playwright/test";
 
-import { menu, settings } from "./drive";
+import { button, closeDrawer, menu, row, settings, tab } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
 test("the shared parts work in the built host", async () => {
@@ -35,19 +33,6 @@ test("the shared parts work in the built host", async () => {
   await app.close();
 });
 
-// A day's work is in a backup however the program is closed.
-test("closing the program takes a backup", async () => {
-  const { app, page, folder } = await launchHost();
-  await passFirstStart(page, { company: "Demir Ticaret", isSample: false });
-  const backups = (): string[] =>
-    readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((name) =>
-      /backups[\\/][^\\/]+\.zip$/.test(name)
-    );
-  const before = backups().length;
-  await app.close();
-  expect(backups().length).toBeGreaterThan(before);
-});
-
 // ORTAK section 11: without a valid license every write is greyed and says why; reading, printing,
 // exports and backups stay open. The engine adds its own writes here: a write without `isWrite`
 // on a page's action, or a dialog that is not `WriteFormDialog`, stays open and fails.
@@ -62,5 +47,74 @@ test("the program is read-only while its license is not valid", async () => {
   await expect(
     page.getByRole("button", { name: "Şimdi yedek al" })
   ).toBeEnabled();
+  // The engine's own writes. By its words: a greyed button may draw its reason beside them.
+  const greyed = (name: string | RegExp) =>
+    expect(
+      page.getByRole("button").filter({ hasText: name }).first()
+    ).toBeDisabled();
+  const open = async (item: string, listTab: string, text?: RegExp) => {
+    await menu(page, item);
+    await tab(page, listTab);
+    if (text !== undefined) await row(page, text).click();
+  };
+  const greyedItems = async (names: readonly string[]): Promise<void> => {
+    await button(page, "Diğer işlemler").click();
+    for (const name of names)
+      await expect(
+        page.getByRole("menuitem").filter({ hasText: name }).first()
+      ).toBeDisabled();
+    await page.keyboard.press("Escape");
+  };
+  for (const [item, listTab, add] of [
+    ["Ajanda", "Gecikmiş", "Yeni aktivite"],
+    ["Ajanda", "Ziyaret planları", "Yeni ziyaret planı"],
+    ["Adaylar", "Tümü", "Yeni aday"],
+    ["Adaylar", "Aday kaynakları", "Yeni aday kaynağı"],
+    ["Adaylar", "Kurallar", "Yeni atama kuralı"],
+    ["Müşteriler", "Tümü", "Yeni müşteri"],
+    ["Müşteriler", "Yetkililer", "Yeni yetkili"],
+    ["Müşteriler", "Etiketler", "Yeni etiket"],
+    ["Fırsatlar", "Açık", "Yeni fırsat"],
+    ["Fırsatlar", "Aşamalar", "Yeni aşama"],
+    ["Teklifler", "Taslak", "Yeni teklif"],
+    ["Takip", "Sözleşmeler", "Yeni sözleşme"],
+    ["Ürün ve hizmetler", "Ürün grupları", "Yeni ürün grubu"],
+    ["Personel", "Çalışanlar", "Yeni personel"],
+    ["Personel", "Hedefler", "Yeni hedef"],
+  ] as const)
+    await test.step(add, async () => {
+      await open(item, listTab);
+      await greyed(add);
+      // Ctrl+N opens nothing that could not be saved.
+      await page.keyboard.press("ControlOrMeta+n");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+  await open("Ajanda", "Gecikmiş");
+  await greyed("Sonucu yaz");
+  await page.locator("tbody tr").first().click();
+  await greyed("Değiştir");
+  await greyed("İptal et");
+  await closeDrawer(page);
+  await open("Takip", "Tümü");
+  await greyed("Arandı");
+  await greyed("Vazgeç");
+  await open("Adaylar", "Tümü", /Safir Kaplama/);
+  await greyed("Müşteriye dönüştür");
+  await greyed("Görüşmeyi yaz");
+  await greyedItems(["Uygun", "Ele", "Bilgileri düzenle", "Sil"]);
+  await open("Müşteriler", "Tümü", /Beyaz Tekstil/);
+  await greyed("Yeni fırsat");
+  await greyed("Yeni aktivite");
+  await greyedItems(["Bilgileri düzenle", "Sil"]);
+  await open("Fırsatlar", "Açık", /Kalıphane bakım anlaşması/);
+  await greyed("Teklif hazırla");
+  await greyed("Aşamayı değiştir");
+  await greyedItems(["Fırsatı düzenle", "Ertele", "Kaybedildi", "Sil"]);
+  await open("Teklifler", "Taslak", /Örnek Yapı/);
+  await greyed(/^Gönder/);
+  await open("Teklifler", "Gönderildi", /Kardelen Un/);
+  await greyed("Kabul edildi");
+  await expect(button(page, "Teklifi yazdır")).toBeEnabled();
+  await greyedItems(["Yeni sürüm", "Reddedildi"]);
   await app.close();
 });

@@ -81,7 +81,7 @@ const WinDialog = ({
         await ask(
           "sales.opportunity.win",
           { id: opportunity.id, amount },
-          { done: "Fırsat kazanıldı.", onUndone: onDone }
+          { done: "Fırsat kazanıldı." }
         );
         onDone();
         onClose();
@@ -139,7 +139,7 @@ const LoseDialog = ({
             recontactOn: recontactOn === "" ? null : recontactOn,
             note,
           },
-          { done: "Fırsat kaybedildi olarak yazıldı.", onUndone: onDone }
+          { done: "Fırsat kaybedildi olarak yazıldı." }
         );
         onDone();
         onClose();
@@ -209,7 +209,6 @@ const DeferDialog = ({
           { id: opportunity.id, reopenOn },
           {
             done: `Ertelendi; ${dayText(reopenOn)} günü yeniden açılır.`,
-            onUndone: onDone,
           }
         );
         onDone();

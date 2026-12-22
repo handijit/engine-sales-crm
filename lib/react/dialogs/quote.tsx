@@ -68,7 +68,6 @@ const DecideDialog = ({
         done: isAccepted
           ? "Teklif kabul edildi; fırsat kazanıldı."
           : "Teklif reddedildi olarak yazıldı.",
-        onUndone: onDone,
       }
     );
     onDone();

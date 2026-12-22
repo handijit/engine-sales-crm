@@ -8,10 +8,7 @@ import {
   ProgramFrame,
   ProgramSearch,
 } from "@handijitcom/app-kit/program-react";
-import type {
-  ImportOutcome,
-  ProgramFrameProps,
-} from "@handijitcom/app-kit/program-react";
+import type { ProgramFrameProps } from "@handijitcom/app-kit/program-react";
 import type { ProgramShortcut, SearchHit } from "@handijitcom/app-kit/react";
 import { createAttachmentClient } from "@handijitcom/domain-attachment";
 import {
@@ -73,9 +70,6 @@ const routeOf = ({ id: found, kind }: SearchHit): Route | null => {
 /** A whole program on the engine: app-kit's frame with the program's menu and screens. */
 const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
   const glyph = program.glyph as ProgramFrameProps<Route>["glyph"];
-  // An import may be taken back from its message while another screen is open: that screen is
-  // then drawn again and reads what is left.
-  const [imports, setImports] = useState(0);
   const items = useMemo(
     () =>
       program.menu.map((id) => {
@@ -117,27 +111,24 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
     ],
     [newKey]
   );
-  const imported = (outcome: ImportOutcome): void => {
-    if (outcome !== "cancelled") setImports((count) => count + 1);
-  };
   const screenOf = (route: Route): ReactNode => {
     switch (route.view) {
       case "today":
-        return <TodayPage key={imports} />;
+        return <TodayPage />;
       case "agenda":
-        return <AgendaPage key={imports} {...route} />;
+        return <AgendaPage {...route} />;
       case "leads":
-        return <LeadsPage key={imports} {...route} />;
+        return <LeadsPage {...route} />;
       case "lead":
         return <LeadPage key={route.id} id={route.id} />;
       case "lead-convert":
         return <LeadConvertPage key={route.id} id={route.id} />;
       case "accounts":
-        return <AccountsPage key={imports} {...route} />;
+        return <AccountsPage {...route} />;
       case "account":
         return <AccountPage key={route.id} {...route} />;
       case "opportunities":
-        return <OpportunitiesPage key={imports} {...route} />;
+        return <OpportunitiesPage {...route} />;
       case "opportunity":
         return <OpportunityPage key={route.id} {...route} />;
       case "quotes":
@@ -145,13 +136,13 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
       case "quote":
         return <QuotePage key={route.id} id={route.id} />;
       case "followups":
-        return <FollowupsPage key={imports} {...route} />;
+        return <FollowupsPage {...route} />;
       case "catalog":
-        return <CatalogPage key={imports} {...route} />;
+        return <CatalogPage {...route} />;
       case "product":
         return <ProductPage key={route.id} id={route.id} />;
       case "staff-list":
-        return <StaffListPage key={imports} {...route} />;
+        return <StaffListPage {...route} />;
       case "staff":
         return <StaffPage key={route.id} id={route.id} />;
       case "reports":
@@ -159,9 +150,9 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
       case "report":
         return <ReportDetailScreen key={route.id} id={route.id} />;
       case "import":
-        return <ImportPage onDone={imported} />;
+        return <ImportPage />;
       case "import-cards":
-        return <CardsImportPage onDone={imported} />;
+        return <CardsImportPage />;
       case "settings":
         // Not keyed by the section: a screen drawn anew would lose its unsaved fields.
         return (

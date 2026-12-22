@@ -1,4 +1,4 @@
-import { useEngine } from "@handijitcom/app-kit/program-react";
+import { useEngine, useTakenBack } from "@handijitcom/app-kit/program-react";
 import type { ImportOutcome } from "@handijitcom/app-kit/program-react";
 import {
   createRecordClient,
@@ -41,19 +41,16 @@ const pickCards = async (): Promise<ImportSheet | null> => {
 };
 
 /** İçe ve dışa aktarma › Rehberden aktar: a phone's or a mail program's cards as customers. */
-const CardsImportPage = ({
-  onDone,
-}: {
-  readonly onDone: (outcome: ImportOutcome) => void;
-}): ReactElement => {
+const CardsImportPage = (): ReactElement => {
   const { client, recordOf, terms } = useEngine();
+  const takenBack = useTakenBack();
   const [round, setRound] = useState(0);
   const definition = recordOf(ACCOUNT.id) as NonNullable<
     ReturnType<typeof recordOf>
   >;
   const end = (outcome: ImportOutcome): void => {
-    if (outcome !== "undone") setRound((count) => count + 1);
-    onDone(outcome);
+    if (outcome === "undone") takenBack();
+    else setRound((count) => count + 1);
   };
   return (
     <ImportWizard

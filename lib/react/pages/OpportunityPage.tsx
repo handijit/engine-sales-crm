@@ -52,7 +52,7 @@ const StageDialog = ({
         await ask(
           "sales.opportunity.move",
           { id: opportunity.id, stage },
-          { done: "Aşaması değişti.", onUndone: onDone }
+          { done: "Aşaması değişti." }
         );
         onDone();
         onClose();
@@ -137,7 +137,7 @@ const OpportunityPage = ({
     void run(
       "sales.opportunity.reopen",
       { id },
-      { done: "Fırsat yeniden açıldı.", onUndone: reload }
+      { done: "Fırsat yeniden açıldı." }
     ).then(reload);
   const nextStep = (): RecordNextStep | null => {
     if (state === "on_hold")

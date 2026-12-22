@@ -379,7 +379,6 @@ const leadsModule = (world: CrmWorld): OperationTable => {
               (account === null) !== (newAccount === null),
             { message: "Kayıtlı müşteriyi seçin ya da yeni müşteri yazın." }
           ),
-        undo: "Aday müşteriye dönüştürüldü",
         run: ({ account, lead, newAccount, opportunity }) => {
           const row = openLead(lead);
           const accountId =
