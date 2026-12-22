@@ -40,6 +40,7 @@ import { MessageTo } from "../dialogs/message";
 import { DecideDialog, DiffDialog, rateText } from "../dialogs/quote";
 import { DayField, LongTextField, TextField } from "../fields";
 import { Badge, dayText, Fact, Facts, moneyText, useRun } from "../kit";
+import { useLanding } from "../landing";
 import { Go } from "../parts/links";
 import { ProductPicker } from "../parts/product-picker";
 import { writes } from "../parts/writes";
@@ -383,6 +384,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
   const { print } = useEngine();
   const { run } = useRun();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const back = useBack();
   const revisions = useRevisions(quote);
   const [dialog, setDialog] = useState<"accept" | "message" | "refuse" | null>(
@@ -401,7 +403,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
     const next = await run<{ id: string }>("quotes.quote.newRevision", {
       id: quote.id,
     });
-    if (next !== undefined) navigation.navigate({ view: "quote", id: next.id });
+    if (next !== undefined) land({ view: "quote", id: next.id });
   };
   return (
     <>

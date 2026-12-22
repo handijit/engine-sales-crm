@@ -20,6 +20,7 @@ import { MergeDialog } from "../dialogs/merge";
 import { OpportunityDialog } from "../dialogs/opportunity";
 import { RecordDialog } from "../dialogs/record";
 import { dayText, Fact, Facts, useNamed, useRun } from "../kit";
+import { useLanding } from "../landing";
 import { RecordActivities } from "../parts/activities";
 import { Files } from "../parts/files";
 import {
@@ -99,6 +100,7 @@ const AccountPage = ({
   const { call, lower, print, term } = useEngine();
   const { ask } = useRun();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const tags = new Map(
     useNamed("party.tag").map((each) => [each.id, each.name])
@@ -166,7 +168,7 @@ const AccountPage = ({
         actions={[
           {
             id: "print",
-            label: "Müşteri kartını yazdır",
+            label: "Müşteri özetini yazdır",
             onSelect: () => void print({ output: "account-card", record: id }),
           },
           writes("card", "Bilgileri düzenle", () => setDialog("card")),
@@ -296,7 +298,7 @@ const AccountPage = ({
               { id, version: account.version },
               { done: "Müşteri silindi." }
             );
-            navigation.navigate({ view: "accounts" });
+            land({ view: "accounts" });
           }}
         />
       )}

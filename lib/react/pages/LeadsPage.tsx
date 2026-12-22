@@ -11,6 +11,7 @@ import { useState } from "react";
 import type { LeadRow } from "../answers";
 import { RecordDialog } from "../dialogs/record";
 import { Badge } from "../kit";
+import { useLanding } from "../landing";
 import type { Named } from "../kit";
 import { RecordList } from "../parts/record-list";
 import type { LeadsTab, Route } from "../routes";
@@ -68,7 +69,7 @@ const NewLeadDialog = ({
 }: {
   readonly onClose: () => void;
 }): ReactElement => {
-  const navigation = useNavigation<Route>();
+  const land = useLanding();
   return (
     <RecordDialog
       record="lead"
@@ -77,7 +78,7 @@ const NewLeadDialog = ({
       onClose={onClose}
       onSaved={({ id }) => {
         onClose();
-        navigation.navigate({ view: "lead", id: String(id) });
+        land({ view: "lead", id: String(id) });
       }}
     />
   );

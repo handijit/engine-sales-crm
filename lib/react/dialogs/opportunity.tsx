@@ -1,5 +1,4 @@
 import { todayIso } from "@handijitcom/app-kit";
-import { useNavigation } from "@handijitcom/app-kit/react";
 import { addDays } from "@handijitcom/date";
 import type { ReactElement } from "react";
 import { useState } from "react";
@@ -7,7 +6,7 @@ import { useState } from "react";
 import type { OpportunityRow } from "../answers";
 import { ChoiceField, DayField, LongTextField, MoneyField } from "../fields";
 import { dayText, useNamed, useRun } from "../kit";
-import type { Route } from "../routes";
+import { useLanding } from "../landing";
 import { ActionDialog } from "./action";
 import { RecordDialog } from "./record";
 
@@ -34,7 +33,7 @@ const OpportunityDialog = ({
   readonly onClose: () => void;
   readonly onSaved?: () => void;
 }): ReactElement => {
-  const navigation = useNavigation<Route>();
+  const land = useLanding();
   return (
     <RecordDialog
       record="opportunity"
@@ -46,7 +45,7 @@ const OpportunityDialog = ({
       onSaved={({ id }) => {
         onClose();
         if (onSaved === undefined)
-          navigation.navigate({ view: "opportunity", id: String(id) });
+          land({ view: "opportunity", id: String(id) });
         else onSaved();
       }}
     />

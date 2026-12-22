@@ -105,7 +105,7 @@ const table = (
 </tbody>
 </table>{{else}}<p class="hd-note">${empty}</p>{{/if}}`;
 
-/** Müşteri kartı: the customer on one paper, before a visit. */
+/** Müşteri özeti: the customer on one paper, before a visit. */
 const ACCOUNT_CARD = template(
   "account-card",
   `<div class="hd-boxes">

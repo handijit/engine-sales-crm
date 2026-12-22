@@ -15,6 +15,7 @@ import { ActionDialog, AskFirst } from "../dialogs/action";
 import { RecordDialog } from "../dialogs/record";
 import { ChoiceField, LongTextField } from "../fields";
 import { Fact, Facts, useRun } from "../kit";
+import { useLanding } from "../landing";
 import { RecordActivities } from "../parts/activities";
 import { writes } from "../parts/writes";
 import type { Route } from "../routes";
@@ -100,6 +101,7 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
   const { call, term } = useEngine();
   const { ask, run } = useRun();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const load = useLoad(() => call<LeadRow | null>("leads.lead:get", id), [id]);
   const lead = load.data;
@@ -311,7 +313,7 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
               { id, version: lead.version },
               { done: "Aday silindi." }
             );
-            navigation.navigate({ view: "leads" });
+            land({ view: "leads" });
           }}
         />
       )}

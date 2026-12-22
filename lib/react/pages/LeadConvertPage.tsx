@@ -24,6 +24,7 @@ import {
   WORKING,
 } from "../fields";
 import { dayText, Fact, Facts, moneyText } from "../kit";
+import { useLanding } from "../landing";
 import type { Route } from "../routes";
 
 /** How long an opportunity is given when nobody has said a day. */
@@ -53,6 +54,7 @@ const ConvertSteps = ({
 }): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const [isDirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<Draft>({
     account: null,
@@ -101,10 +103,11 @@ const ConvertSteps = ({
         : null,
     });
     toast.success("Aday müşteriye dönüştürüldü.");
-    navigation.replace(
+    land(
       opportunity === null
         ? { view: "account", id: account }
-        : { view: "opportunity", id: opportunity }
+        : { view: "opportunity", id: opportunity },
+      "replace"
     );
   };
   return (

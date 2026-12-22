@@ -24,6 +24,7 @@ import {
   useRun,
 } from "../kit";
 import type { Page, State } from "../kit";
+import { useLanding } from "../landing";
 import { RecordList } from "../parts/record-list";
 import { writes } from "../parts/writes";
 import type { Route, StaffTab } from "../routes";
@@ -84,6 +85,7 @@ const StaffListPage = ({
 }): ReactElement => {
   const { lower, term } = useEngine();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const [isAdding, setAdding] = useState(false);
   const add = {
     label: `Yeni ${lower("staff")}`,
@@ -151,7 +153,7 @@ const StaffListPage = ({
           onClose={() => setAdding(false)}
           onSaved={({ id }) => {
             setAdding(false);
-            navigation.navigate({ view: "staff", id: String(id) });
+            land({ view: "staff", id: String(id) });
           }}
         />
       )}

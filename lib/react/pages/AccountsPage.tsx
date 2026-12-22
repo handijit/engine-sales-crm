@@ -15,6 +15,7 @@ import { useState } from "react";
 import type { AccountRow, PersonRow } from "../answers";
 import { RecordDialog } from "../dialogs/record";
 import { dayText, useNamed } from "../kit";
+import { useLanding } from "../landing";
 import type { Named } from "../kit";
 import { RecordList } from "../parts/record-list";
 import type { AccountsTab, Route } from "../routes";
@@ -91,6 +92,7 @@ const AccountsPage = ({
 }): ReactElement => {
   const { lower, term } = useEngine();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const [isAdding, setAdding] = useState(false);
   const tags = new Map(useNamed("party.tag").map(({ id, name }) => [id, name]));
   const add = {
@@ -172,7 +174,7 @@ const AccountsPage = ({
           onClose={() => setAdding(false)}
           onSaved={({ id }) => {
             setAdding(false);
-            navigation.navigate({ view: "account", id: String(id) });
+            land({ view: "account", id: String(id) });
           }}
         />
       )}

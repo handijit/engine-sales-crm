@@ -6,7 +6,7 @@ const OUTPUT_NAMES: Readonly<
 > = Object.freeze({
   quote: "Teklif",
   "order-summary": "Sipariş özeti",
-  "account-card": "Müşteri kartı",
+  "account-card": "Müşteri özeti",
   agenda: "Ajanda",
 });
 

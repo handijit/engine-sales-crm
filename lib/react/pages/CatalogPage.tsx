@@ -14,6 +14,7 @@ import { AskFirst } from "../dialogs/action";
 import { rateText } from "../dialogs/quote";
 import { RecordDialog } from "../dialogs/record";
 import { Fact, Facts, useNamed, useRun } from "../kit";
+import { useLanding } from "../landing";
 import type { Named } from "../kit";
 import { RecordList } from "../parts/record-list";
 import { writes } from "../parts/writes";
@@ -51,6 +52,7 @@ const CatalogPage = ({
 }): ReactElement => {
   const { term } = useEngine();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const [isAdding, setAdding] = useState(false);
   const groups = useGroups();
   const label = tab === "service" ? "Yeni hizmet" : "Yeni ürün";
@@ -119,7 +121,7 @@ const CatalogPage = ({
           onClose={() => setAdding(false)}
           onSaved={({ id }) => {
             setAdding(false);
-            navigation.navigate({ view: "product", id: String(id) });
+            land({ view: "product", id: String(id) });
           }}
         />
       )}

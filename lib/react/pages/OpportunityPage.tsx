@@ -16,6 +16,7 @@ import {
 import { DecideDialog } from "../dialogs/quote";
 import { ChoiceField } from "../fields";
 import { dayText, Fact, Facts, moneyText, useNamed, useRun } from "../kit";
+import { useLanding } from "../landing";
 import type { Page } from "../kit";
 import { RecordActivities } from "../parts/activities";
 import { Files } from "../parts/files";
@@ -82,6 +83,7 @@ const OpportunityPage = ({
   const { call, term } = useEngine();
   const { ask, run } = useRun();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const stages = useNamed<StageRow>("sales.stage");
   const open = stages.filter(({ state }) => state === "open");
@@ -131,7 +133,7 @@ const OpportunityPage = ({
     const quote = await run<{ id: string }>("quotes.quote:save", {
       opportunity: id,
     });
-    if (quote !== undefined) openQuote(quote.id);
+    if (quote !== undefined) land({ view: "quote", id: quote.id });
   };
   const reopen = (): void =>
     void run(
@@ -364,7 +366,7 @@ const OpportunityPage = ({
               { id, version: opportunity.version },
               { done: "Fırsat silindi." }
             );
-            navigation.navigate({ view: "opportunities" });
+            land({ view: "opportunities" });
           }}
         />
       )}

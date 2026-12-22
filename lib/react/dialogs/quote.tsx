@@ -4,7 +4,6 @@ import {
   useEngine,
   useLoad,
 } from "@handijitcom/app-kit/program-react";
-import { useNavigation } from "@handijitcom/app-kit/react";
 import type { RevisionComparison } from "@handijitcom/domain-commercial-document";
 import {
   Alert,
@@ -17,7 +16,7 @@ import type { ReactElement } from "react";
 
 import type { QuoteView } from "../answers";
 import { act, moneyText, useRun } from "../kit";
-import type { Route } from "../routes";
+import { useLanding } from "../landing";
 import { RecordDialog } from "./record";
 
 /** Yeni teklif: for an open opportunity; the lines are written on the quote's own page. */
@@ -26,7 +25,7 @@ const NewQuoteDialog = ({
 }: {
   readonly onClose: () => void;
 }): ReactElement => {
-  const navigation = useNavigation<Route>();
+  const land = useLanding();
   return (
     <RecordDialog
       record="quote"
@@ -37,7 +36,7 @@ const NewQuoteDialog = ({
       onClose={onClose}
       onSaved={({ id }) => {
         onClose();
-        navigation.navigate({ view: "quote", id: String(id) });
+        land({ view: "quote", id: String(id) });
       }}
     />
   );
