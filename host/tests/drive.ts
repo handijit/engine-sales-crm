@@ -1,4 +1,4 @@
-// What every host test does: go to a menu item or a settings section, answer the file dialogs.
+// What every test of the built program does: go to a menu item or a settings section, answer the file dialogs.
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 
 /** Answers the system's file dialogs, which no test can click. */

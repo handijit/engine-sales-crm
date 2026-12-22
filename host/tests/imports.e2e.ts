@@ -101,7 +101,7 @@ test("a list of every kind is brought in and leaves the open list when taken bac
     radios.map(
       (radio) =>
         radio.getAttribute("aria-label") ??
-        (radio as HTMLInputElement).labels?.[0]?.textContent ??
+        radio.closest("label")?.textContent ??
         radio.textContent
     )
   );
