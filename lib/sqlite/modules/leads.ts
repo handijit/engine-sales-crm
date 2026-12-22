@@ -61,7 +61,7 @@ const sourceRecord = ({ data }: CrmWorld): RecordService =>
       if (Number(lead_count) > 0)
         throw crmError(
           "BLOCKED",
-          "Adayı olan kaynak silinmez; “Kullanımda” işaretini kaldırın."
+          "Adayı olan geliş yolu silinmez; “Kullanımda” işaretini kaldırın."
         );
     },
   });

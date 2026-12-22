@@ -13,7 +13,7 @@ const HELP: readonly HelpArticle<Route>[] = [
         <li>
           Bugün&apos;de ya da Adaylar&apos;da &quot;Yeni aday&quot; deyin.
         </li>
-        <li>Firmayı ya da kişiyi, telefonunu ve kaynağını yazın.</li>
+        <li>Firmayı ya da kişiyi, telefonunu ve nereden geldiğini yazın.</li>
         <li>
           Sorumluyu boş bırakırsanız Adaylar &gt; Kurallar&apos;daki atama
           kuralı sıradaki kişiye verir.

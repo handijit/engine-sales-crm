@@ -52,7 +52,7 @@ const REPORTS = [
   "Atlanan ziyaretler",
   "Yaklaşan yenilemeler",
   "Hareketsiz müşteriler",
-  "Aday kaynakları ve ilk temas",
+  "Adayların geliş yolu ve ilk temas",
   "Fiyat listesi",
 ];
 
@@ -101,15 +101,15 @@ const SCREENS: Screen[] = [
       "Uygun",
       "Elenen",
       "Tümü",
-      "Aday kaynakları",
+      "Geliş yolları",
       "Kurallar",
     ],
     dialogs: [dialog("Yeni aday")],
   },
   {
-    name: "Aday kaynakları",
-    open: at("Adaylar", "Aday kaynakları"),
-    dialogs: [dialog("Yeni aday kaynağı")],
+    name: "Geliş yolları",
+    open: at("Adaylar", "Geliş yolları"),
+    dialogs: [dialog("Yeni geliş yolu")],
   },
   {
     name: "Aday kuralları",

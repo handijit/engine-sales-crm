@@ -199,7 +199,7 @@ const AccountPage = ({
                 <Fact label="E-posta">{account.email}</Fact>
                 <Fact label="Sorumlu">{account.owner_name}</Fact>
                 <Fact label="Sektör">{account.sector}</Fact>
-                <Fact label="Kaynak">{account.source}</Fact>
+                <Fact label="Nereden geldi">{account.source}</Fact>
                 <Fact label="Son temas">{dayText(account.last_contact)}</Fact>
                 <Fact label="Açık fırsat">
                   {String(account.open_opportunities)}

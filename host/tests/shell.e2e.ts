@@ -69,7 +69,7 @@ test("the program is read-only while its license is not valid", async () => {
     ["Ajanda", "Gecikmiş", "Yeni aktivite"],
     ["Ajanda", "Ziyaret planları", "Yeni ziyaret planı"],
     ["Adaylar", "Tümü", "Yeni aday"],
-    ["Adaylar", "Aday kaynakları", "Yeni aday kaynağı"],
+    ["Adaylar", "Geliş yolları", "Yeni geliş yolu"],
     ["Adaylar", "Kurallar", "Yeni atama kuralı"],
     ["Müşteriler", "Tümü", "Yeni müşteri"],
     ["Müşteriler", "Yetkililer", "Yeni yetkili"],

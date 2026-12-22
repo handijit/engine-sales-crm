@@ -26,6 +26,7 @@ const Files = ({
       title="Ekler"
       today={todayIso()}
       hasOpenButton
+      isAddPrimary={false}
     />
   );
 };

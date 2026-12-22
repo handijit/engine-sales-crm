@@ -43,6 +43,12 @@ const NewQuoteDialog = ({
   );
 };
 
+/** "3.270,00 TL az", or "aynı": a difference is said, not signed. */
+const differenceText = (kurus: number): string =>
+  kurus === 0
+    ? "Aynı"
+    : `${moneyText(Math.abs(kurus))} ${kurus < 0 ? "az" : "fazla"}`;
+
 /** The customer's answer: an accepted quote wins its opportunity, a refused one says why. */
 const DecideDialog = ({
   isAccepted,
@@ -177,7 +183,7 @@ const DiffDialog = ({
               },
               {
                 term: "Fark",
-                description: moneyText(load.data.grandTotalDifference),
+                description: differenceText(load.data.grandTotalDifference),
                 isTotal: true,
               },
             ]}

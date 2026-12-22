@@ -222,7 +222,7 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
                   {lead.phone === null ? null : formatPhone(lead.phone)}
                 </Fact>
                 <Fact label="E-posta">{lead.email}</Fact>
-                <Fact label="Kaynak">{lead.source_name}</Fact>
+                <Fact label="Nereden geldi">{lead.source_name}</Fact>
                 <Fact label="Sorumlu">{lead.owner_name}</Fact>
                 <Fact label="Alındı">{formatDateTime(lead.received_at)}</Fact>
                 <Fact

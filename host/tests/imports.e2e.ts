@@ -37,7 +37,7 @@ const KINDS: readonly Kind[] = [
   },
   {
     name: "Adaylar",
-    header: ["Firma", "Telefon", "Kaynak"],
+    header: ["Firma", "Telefon", "Nereden geldi"],
     row: ["Poyraz Lojistik", "0532 555 10 02", "Telefon"],
     at: ["Adaylar", "Tümü"],
     seen: "Poyraz Lojistik",

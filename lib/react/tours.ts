@@ -87,7 +87,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: tab("Kurallar"),
         title: "Kim ilgilenecek?",
         content:
-          "Hangi kaynaktan gelen adayın kime verileceği ve kaç saat içinde aranacağı buradadır.",
+          "Nereden gelen adayın kime verileceği ve kaç saat içinde aranacağı buradadır.",
         route: { view: "leads", tab: "rules" },
       },
     ],

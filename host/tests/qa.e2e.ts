@@ -68,6 +68,8 @@ const run = async (
     defineQa({
       app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
       targets: TARGETS,
+      // A document's totals write the discount with its sign; it is nobody's debt.
+      rules: { balanceExempt: ["Taslak teklif"] },
       ...definition,
     }),
     {

@@ -156,8 +156,8 @@ const LeadRules = (): ReactElement => (
         },
         {
           key: "source",
-          label: "Kaynak",
-          render: (row) => row.source_name ?? "Bütün kaynaklar",
+          label: "Nereden geldi",
+          render: (row) => row.source_name ?? "Hepsi",
         },
         {
           key: "people",

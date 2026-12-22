@@ -40,6 +40,11 @@ const date = (key: string, label: string): ReportColumn => ({
   kind: "date",
   sort: true,
 });
+/** A customer's phone as it is read, "0532 900 00 00"; one from abroad as it is kept. */
+const PHONE_SQL = `CASE WHEN c.phone_e164 LIKE '+90__________'
+  THEN '0' || substr(c.phone_e164, 4, 3) || ' ' || substr(c.phone_e164, 7, 3) || ' '
+    || substr(c.phone_e164, 10, 2) || ' ' || substr(c.phone_e164, 12, 2)
+  ELSE coalesce(NULLIF(c.phone_e164, ''), '–') END`;
 const money = (key: string, label: string): ReportColumn => ({
   key,
   label,
@@ -387,7 +392,7 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     source: (values) => ({
       sql: `SELECT x.*, CAST(julianday(${TODAY_SQL}) - julianday(x.last_contact) AS INTEGER) AS days
         FROM (SELECT a.id AS id, ${ACCOUNT_SQL}, ${OWNER_SQL},
-            coalesce(NULLIF(c.phone_e164, ''), '–') AS phone, ${LAST_CONTACT_SQL} AS last_contact
+            ${PHONE_SQL} AS phone, ${LAST_CONTACT_SQL} AS last_contact
           FROM party_account a ${RESPONSIBLE} WHERE a.deleted_at IS NULL) x
         WHERE x.last_contact IS NOT NULL
           AND julianday(${TODAY_SQL}) - julianday(x.last_contact) >= ?`,
@@ -417,10 +422,10 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
   {
     id: "lead-sources",
     group: "followups",
-    title: "Aday kaynakları ve ilk temas",
+    title: "Adayların geliş yolu ve ilk temas",
     description:
       "Adaylar nereden geliyor, zamanında aranıyor mu, kaçı müşteri oluyor.",
-    keywords: "aday kaynak web fuar ilk temas süresi dönüşüm",
+    keywords: "aday kaynak geliş yolu web fuar ilk temas süresi dönüşüm",
     source: `SELECT l.id AS id, report_day(l.received_at) AS day, l.code AS code,
         CASE WHEN l.company_name <> '' THEN l.company_name ELSE l.person_name END AS name,
         w.name AS source, ${OWNER_SQL}, ${labelSql("l.status", LEAD_STATUSES)} AS status,
@@ -436,7 +441,7 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
       date("day", "Geldiği gün"),
       words("code", "No"),
       words("name", "Aday"),
-      words("source", "Kaynak"),
+      words("source", "Nereden geldi"),
       OWNER,
       words("status", "Durum"),
       {
@@ -453,7 +458,7 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     ],
     filters: [period("day", "Geldiği gün", "year"), SEARCH_OWNER],
     groupings: [
-      { key: "source", label: "Kaynağa göre", columns: ["source"] },
+      { key: "source", label: "Geliş yoluna göre", columns: ["source"] },
       BY_OWNER,
     ],
     defaultGrouping: "source",

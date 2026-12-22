@@ -15,7 +15,7 @@ export const TASKS: readonly TaskSpec[] = [
       await click(own, "Yeni aday");
       await field(box(own), "Firma").fill("Öz Kaya Döküm");
       await field(box(own), "Telefon").fill("0532 111 22 33");
-      await field(box(own), "Kaynak").click();
+      await field(box(own), "Nereden geldi").click();
       await own.getByRole("option", { name: "Telefon" }).click();
       await click(box(own), "Kaydet");
       await own

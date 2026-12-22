@@ -33,13 +33,13 @@ type SourceRow = Named & {
   readonly active: boolean;
 };
 
-/** Adaylar › Aday kaynakları. */
+/** Adaylar › Geliş yolları. */
 const Sources = (): ReactElement => (
   <RecordListSettings<SourceRow>
     record="lead_source"
-    label="Aday kaynakları"
-    addLabel="Yeni aday kaynağı"
-    emptyMessage="Henüz aday kaynağı yok."
+    label="Geliş yolları"
+    addLabel="Yeni geliş yolu"
+    emptyMessage="Henüz geliş yolu yok."
     columns={[
       {
         key: "name",
@@ -130,7 +130,7 @@ const LeadsPage = ({
           { id: "all", label: "Tümü", filters: {} },
         ]}
         panels={[
-          { id: "sources", label: "Aday kaynakları", panel: <Sources /> },
+          { id: "sources", label: "Geliş yolları", panel: <Sources /> },
           { id: "rules", label: "Kurallar", panel: <LeadRules /> },
         ]}
         isOwned
@@ -167,7 +167,11 @@ const LeadsPage = ({
             label: "Telefon",
             render: ({ phone }) => (phone === null ? "–" : formatPhone(phone)),
           },
-          { key: "source", label: "Kaynak", render: (row) => row.source_name },
+          {
+            key: "source",
+            label: "Nereden geldi",
+            render: (row) => row.source_name,
+          },
           {
             key: "owner",
             label: "Sorumlu",

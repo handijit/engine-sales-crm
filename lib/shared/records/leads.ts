@@ -5,13 +5,13 @@ import { OWNER, OWNER_FILTER } from "./common";
 
 const SOURCE_REF = {
   kind: "ref",
-  label: "Kaynak",
+  label: "Nereden geldi",
   record: "lead_source",
   display: "name",
   table: "crm_lead_source",
 } as const;
 
-/** Aday kaynağı (`leads.source`). */
+/** Geliş yolu (`leads.source`). */
 const LEAD_SOURCE = defineRecord({
   id: "lead_source",
   module: "leads",
@@ -124,7 +124,7 @@ const LEAD = defineRecord({
     defaultSort: { field: "received_at", direction: "desc" },
     filters: [
       { id: "status", label: "Durum", field: "status", kind: "choice" },
-      { id: "source", label: "Kaynak", field: "source", kind: "ref" },
+      { id: "source", label: "Nereden geldi", field: "source", kind: "ref" },
       OWNER_FILTER,
       { id: "late", label: "Süresi geçen", field: "is_late", kind: "boolean" },
       {
@@ -181,7 +181,7 @@ const ASSIGNMENT_RULE = defineRecord({
       search: true,
       maxLength: 120,
     },
-    source: { ...SOURCE_REF, help: "Boşsa bütün kaynaklar." },
+    source: { ...SOURCE_REF, help: "Boşsa nereden gelirse gelsin." },
     people: {
       kind: "ref-list",
       label: "Sırayla verilecek kişiler",

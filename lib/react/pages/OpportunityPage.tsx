@@ -264,7 +264,7 @@ const OpportunityPage = ({
                 <Fact label={term("productGroup")}>
                   {opportunity.product_group_name}
                 </Fact>
-                <Fact label="Kaynak">{opportunity.source}</Fact>
+                <Fact label="Nereden geldi">{opportunity.source}</Fact>
                 <Fact label="Son aktivite">
                   {dayText(opportunity.last_activity)}
                 </Fact>
