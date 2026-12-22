@@ -55,7 +55,7 @@ const sourceRecord = ({ data }: CrmWorld): RecordService =>
         value("name") as string,
         previous?.id
       ),
-      active: value("active") ?? true,
+      active: value("active"),
     }),
     canRemove: ({ lead_count }) => {
       if (Number(lead_count) > 0)
@@ -77,15 +77,13 @@ const ruleRecord = ({ data }: CrmWorld): RecordService =>
     sorts: { sort_order: "t.sort_order" },
     write: ({ previous, value }) => {
       const people = value("people") as readonly string[];
-      if (people.length === 0)
-        throw crmError("INVALID", "En az bir kişi seçin.", "people");
       return {
         name: value("name"),
         name_sort: sortKeyTr(value("name") as string),
         source_id: value("source"),
         staff_ids_json: people,
-        sort_order: value("sort_order") ?? 1,
-        active: value("active") ?? true,
+        sort_order: value("sort_order"),
+        active: value("active"),
         // Other people: the turn starts with the first of them.
         ...(previous !== null &&
         JSON.stringify(previous["people"]) !== JSON.stringify(people)

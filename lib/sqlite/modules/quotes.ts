@@ -168,13 +168,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
   };
   const opportunityOf = (quote: CommercialDocument): Opportunity =>
     opportunities.get((quote.origin as { id: string }).id) as Opportunity;
-  const openOpportunity = (card: Opportunity | null): Opportunity => {
-    if (card === null)
-      throw crmError(
-        "NOT_FOUND",
-        "Fırsat bulunamadı; silinmiş olabilir.",
-        "opportunity"
-      );
+  const openOpportunity = (card: Opportunity): Opportunity => {
     if (card.state !== "open")
       throw crmError(
         "WRONG_STATUS",
@@ -244,7 +238,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       if (previous !== null)
         throw crmError("WRONG_STATUS", "Teklif kendi sayfasından değişir.");
       const card = openOpportunity(
-        opportunities.get(values["opportunity"] as string)
+        opportunities.get(values["opportunity"] as string) as Opportunity
       );
       requireNoOther(card.id, "");
       const date = today();

@@ -191,7 +191,7 @@ const opportunityRecord = (world: CrmWorld): RecordService => {
           });
       }
       if (has("people"))
-        savePeople(saved.id, (values["people"] ?? []) as readonly string[]);
+        savePeople(saved.id, values["people"] as readonly string[]);
       if (previous !== null && wanted !== undefined)
         moveTo(world, saved.id, wanted);
       return saved.id;
@@ -290,8 +290,8 @@ const stageRecord = (world: CrmWorld): RecordService => {
         probability:
           state === "open"
             ? value("probability")
-            : (previous?.["probability"] ?? 0),
-        sort_order: value("sort_order") ?? 5,
+            : (previous as RecordServiceRow)["probability"],
+        sort_order: value("sort_order"),
         needs_quote: state === "open" && value("needs_quote") === true,
       };
     },
@@ -356,7 +356,7 @@ const lostReasonRecord = ({ data, services }: CrmWorld): RecordService => {
           `r${newId().replaceAll("-", "").slice(-12)}`,
         {
           label,
-          active: (values["active"] ?? previous?.["active"] ?? true) as boolean,
+          active: (values["active"] ?? previous?.["active"]) as boolean,
           sortOrder: (previous?.["sort_order"] as number | undefined) ?? 99,
         }
       ).id;
@@ -410,7 +410,7 @@ const reopenDue = (
       kind: "task",
       subject: `Ertelenen fırsat yeniden açıldı: ${opportunity.title}`,
       ownerId: opportunity.ownerUserId,
-      accountId: opportunity.party?.id ?? null,
+      accountId: (opportunity.party as { id: string }).id,
       related: { type: RELATED_TYPES.opportunity, id: opportunity.id },
       dueAt,
     });
@@ -471,18 +471,12 @@ const salesModule = (world: CrmWorld): OperationTable => {
     opportunityId: string,
     patch: Readonly<Record<string, string | null>>
   ): void => {
+    // Written with the opportunity itself.
     const [detail] = details.list({
       where: "opportunity_id = ?",
       params: [opportunityId],
-    });
-    if (detail === undefined)
-      details.insert({ opportunity_id: opportunityId, ...patch });
-    else
-      details.update(
-        detail["id"] as string,
-        detail["version"] as number,
-        patch
-      );
+    }) as unknown as [RecordServiceRow];
+    details.update(detail.id, detail.version, patch);
   };
 
   hooks.activityDone.push((activityId) => {

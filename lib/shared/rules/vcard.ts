@@ -29,7 +29,7 @@ const decodeQuoted = (text: string): string => {
 
 /** The parts of a value between its unescaped semicolons. */
 const partsOf = (value: string): readonly string[] =>
-  (value.match(/(?:\\.|[^;\\])*(?:;|$)/gu) ?? []).map((part) =>
+  [...value.matchAll(/(?:\\.|[^;\\])*(?:;|$)/gu)].map(([part]) =>
     part
       .replace(/;$/u, "")
       .replace(/\\n/giu, " ")

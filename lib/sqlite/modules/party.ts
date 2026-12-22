@@ -1,5 +1,6 @@
 import { createStore } from "@handijitcom/data/sqlite";
-import type { AccountId, ContactId } from "@handijitcom/domain-party";
+import type { Staff, StaffId } from "@handijitcom/domain-employee";
+import type { Account, AccountId, ContactId } from "@handijitcom/domain-party";
 import {
   contactPersonRecordService,
   contactRecordService,
@@ -71,18 +72,17 @@ const accountRecord = ({
             profiles.insert({ account_id: accountId, sector });
         }
         if (Object.hasOwn(values, "owner")) {
-          const account = party.accounts.get(accountId as AccountId);
-          const owner = values["owner"] as string | null;
-          if (account !== null)
-            party.accounts.save({
-              id: account.id,
-              version: account.version,
-              contactId: account.contactId,
-              responsibleId:
-                owner === null
-                  ? null
-                  : (employee.staff.get(owner)?.contactId ?? null),
-            } as Parameters<typeof party.accounts.save>[0]);
+          const account = party.accounts.get(accountId as AccountId) as Account;
+          const owner = values["owner"] as StaffId | null;
+          party.accounts.save({
+            id: account.id,
+            version: account.version,
+            contactId: account.contactId,
+            responsibleId:
+              owner === null
+                ? null
+                : (employee.staff.get(owner) as Staff).contactId,
+          } as Parameters<typeof party.accounts.save>[0]);
         }
       },
       filters: {

@@ -1,11 +1,8 @@
 import { createStore } from "@handijitcom/data/sqlite";
 import { addDays } from "@handijitcom/date";
-import {
-  isRecurrenceError,
-  nextOccurrence,
-  occurrencesBetween,
-} from "@handijitcom/recurrence";
+import { nextOccurrence, occurrencesBetween } from "@handijitcom/recurrence";
 import type { CalendarRule } from "@handijitcom/recurrence";
+import { HOLIDAY_COVERAGE } from "@handijitcom/tr-codes";
 import type { RecordService, RecordServiceRow } from "@handijitcom/engine-kit";
 import {
   allOf,
@@ -20,9 +17,7 @@ import {
   ACTIVITY,
   crmError,
   RELATED_TYPES,
-  VISIT_FREQUENCIES,
   VISIT_PLAN,
-  labelOf,
   visitRule,
 } from "@handijitcom/engine-sales-crm";
 import type { VisitFrequency } from "@handijitcom/engine-sales-crm";
@@ -147,37 +142,20 @@ const activityRecord = ({
     },
   });
 
-/** The rule for a year whose holidays nobody knows yet: the days stand as they fall. */
-const plainRule = (rule: CalendarRule): CalendarRule => {
+/** Beyond a quarter: no rule's next visit is farther. */
+const FARTHEST = 120;
+
+/** The rule from a day on; past the last year whose holidays are known the days stand as they fall. */
+const ruleFrom = (rule: CalendarRule, from: string): CalendarRule => {
+  if (addDays(from, FARTHEST) <= HOLIDAY_COVERAGE.to) return rule;
   const plain = { ...rule };
   delete plain.nonBusinessDay;
   return plain;
 };
 
-/** A rule's visits between two days; past the holiday calendar the weekends are kept as they are. */
-const visitsBetween = (
-  rule: CalendarRule,
-  from: string,
-  to: string
-): readonly string[] => {
-  try {
-    return occurrencesBetween(rule, from, to).map(({ date }) => date);
-  } catch (error) {
-    if (!isRecurrenceError(error)) throw error;
-    return occurrencesBetween(plainRule(rule), from, to).map(
-      ({ date }) => date
-    );
-  }
-};
-
-const nextVisit = (rule: CalendarRule, from: string): string => {
-  try {
-    return nextOccurrence(rule, from)?.date ?? from;
-  } catch (error) {
-    if (!isRecurrenceError(error)) throw error;
-    return nextOccurrence(plainRule(rule), from)?.date ?? from;
-  }
-};
+/** A rule has no end, so there is always a next one. */
+const nextVisit = (rule: CalendarRule, from: string): string =>
+  (nextOccurrence(ruleFrom(rule, from), from) as { date: string }).date;
 
 type PlanRow = {
   readonly id: string;
@@ -210,7 +188,11 @@ const generateVisits = (
   for (const plan of plans) {
     const rule = JSON.parse(plan.rule_json) as CalendarRule;
     const from = plan.starts_on > today ? plan.starts_on : today;
-    for (const date of visitsBetween(rule, from, addDays(today, HORIZON)))
+    for (const { date } of occurrencesBetween(
+      ruleFrom(rule, from),
+      from,
+      addDays(today, HORIZON)
+    ))
       if (
         writeScanned(data, {
           key: `visit:${plan.id}:${date}`,
@@ -323,7 +305,7 @@ const visitPlanRecord = (
         starts_on: startsOn,
         rule_json: rule,
         next_due_on: nextVisit(rule, startsOn > today ? startsOn : today),
-        active: value("active") ?? true,
+        active: value("active"),
       };
     },
     saved: (planId) => {
@@ -426,8 +408,6 @@ const activitiesModule = (world: CrmWorld): OperationTable => {
           store.update(activityId, row.version, {
             status: "planned",
             done_at: null,
-            // An activity done without a day of its own stands on the day it was done.
-            due_at: row["due_at"] ?? row["done_at"],
           });
           for (const told of hooks.activityReopened) told(activityId);
           return {};
@@ -500,14 +480,4 @@ const activitiesModule = (world: CrmWorld): OperationTable => {
   };
 };
 
-/** A frequency as a sentence says it. */
-const frequencyLabel = (frequency: string): string =>
-  labelOf(VISIT_FREQUENCIES, frequency);
-
-export {
-  activitiesModule,
-  frequencyLabel,
-  generateVisits,
-  LEAD_NAME,
-  markMissed,
-};
+export { activitiesModule, generateVisits, LEAD_NAME, markMissed };

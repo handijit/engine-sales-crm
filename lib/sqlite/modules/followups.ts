@@ -261,7 +261,7 @@ const contractRecord = (world: CrmWorld): RecordService => {
       starts_on: value("starts_on"),
       ends_on: value("ends_on"),
       amount: value("amount"),
-      notice_days: value("notice_days") ?? 60,
+      notice_days: value("notice_days"),
     }),
     saved: (contractId, { previous, value }) => {
       if (

@@ -162,6 +162,15 @@ describe("the data process", () => {
       }),
     });
     expect(world.refusal("dashboard.report.list")).toBe("ENGINE_MODULE_OFF");
+    const bare = open({
+      program: defineCrmProgram({
+        id: "dosyasiz",
+        name: "Dosyasız",
+        glyph: "program-frame",
+        modules: MODULE_LIST.filter((module) => module !== "attachments"),
+      }),
+    });
+    expect(() => bare.call("attachment-records")).toThrow();
   });
 
   it("takes a sector's tables and operations", () => {

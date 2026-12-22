@@ -70,7 +70,7 @@ const registerOutputs = (world: CrmWorld): void => {
         deliveryTerms: quote.deliveryTerms ?? "",
         note: quote.note ?? "",
       },
-      owner: card.owner ?? "",
+      owner: card.owner,
       customer: {
         name: party?.name,
         phone: party?.phone,

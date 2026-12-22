@@ -1,12 +1,17 @@
 import {
-  defineCrmProgram,
-  OUTPUT_NAMES,
+  ATTACHMENTS_CHANNEL,
   CRM_CHANNELS,
+  defineCrmProgram,
+  MODULE_LIST,
+  OUTPUT_NAMES,
 } from "@handijitcom/engine-sales-crm";
 import { crmProgramOptions } from "@handijitcom/engine-sales-crm/main";
-import { exposeCrmProgramBridge } from "@handijitcom/engine-sales-crm/preload";
+import {
+  CRM_PRELOAD_CHANNELS,
+  exposeCrmProgramBridge,
+} from "@handijitcom/engine-sales-crm/preload";
 import { contextBridge } from "electron";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 const program = defineCrmProgram({
   id: "deneme",
@@ -26,10 +31,31 @@ it("gives startProgram the page's channels, the guarded writes and the outputs' 
   expect(titleOf?.("unknown")).toBeUndefined();
 });
 
-it("exposes one bridge, window.desktop", () => {
+it("looks every hour at what the day asks for", () => {
+  const jobs = crmProgramOptions(program).jobs({ call: vi.fn() } as never);
+  expect(jobs).toMatchObject([
+    { label: "Günün hazırlığı", schedule: { kind: "every", minutes: 60 } },
+  ]);
+});
+
+it("serves no files in a program without attachments", () => {
+  expect(crmProgramOptions(program).extension).toBeDefined();
+  const bare = defineCrmProgram({
+    id: "az",
+    name: "Az",
+    glyph: "program-frame",
+    modules: MODULE_LIST.filter((module) => module !== "attachments"),
+  });
+  expect(crmProgramOptions(bare).extension).toBeUndefined();
+});
+
+it("exposes one bridge, window.desktop, with the attachments' channel", () => {
   exposeCrmProgramBridge();
   expect(contextBridge.exposeInMainWorld).toHaveBeenCalledWith(
     "desktop",
     expect.anything()
   );
+  expect(Object.keys(CRM_PRELOAD_CHANNELS.invoke)).toEqual([
+    ATTACHMENTS_CHANNEL,
+  ]);
 });

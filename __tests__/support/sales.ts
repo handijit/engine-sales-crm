@@ -15,6 +15,7 @@ const DAY = 86_400_000;
 type Line = {
   readonly description?: string;
   readonly quantity?: number;
+  readonly unit?: string;
   readonly unitPrice: number;
   readonly discount?: number;
 };
@@ -41,6 +42,16 @@ const createTeam = (start = START) => {
     call<Row>(`${channel}:get`, id);
   const change = (channel: string, id: string, values: object): Row =>
     save(channel, { id, version: get(channel, id).version, ...values });
+  const remove = (channel: string, id: string): Row =>
+    call<Row>(`${channel}:remove`, { id, version: get(channel, id).version });
+  /** Removes a row and brings it back, as "Geri al" on the notice does. */
+  const comesBack = (channel: string, id: string): Row => {
+    const { version } = remove(channel, id);
+    return call<Row>(`${channel}:restore`, { id, version });
+  };
+  /** What the refusal of a removal is. */
+  const keeps = (channel: string, id: string): string | undefined =>
+    refusal(`${channel}:remove`, { id, version: get(channel, id).version });
   const list = (
     channel: string,
     filters: object = {},
@@ -104,6 +115,9 @@ const createTeam = (start = START) => {
     save,
     get,
     change,
+    remove,
+    keeps,
+    comesBack,
     list,
     named,
     person,
@@ -111,6 +125,7 @@ const createTeam = (start = START) => {
     opportunity,
     quote,
     write,
+    undo: () => call<{ label: string }>("core.undo").label,
     startDay: () => call("shell.day.start"),
     /** The clock moves on by days, at the same hour. */
     pass: (days: number): void => {

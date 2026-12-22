@@ -1,4 +1,4 @@
-import type { ContactId } from "@handijitcom/domain-party";
+import type { Contact, ContactId } from "@handijitcom/domain-party";
 import type { Staff } from "@handijitcom/domain-employee";
 import {
   EMPLOYEE_TABLES,
@@ -52,17 +52,16 @@ const employeeRecord = ({
       save: (staffId, { values }) => {
         if (!Object.hasOwn(values, "email")) return;
         const { contactId } = employee.staff.get(staffId) as Staff;
-        const contact = party.contacts.get(contactId as ContactId);
-        if (contact !== null)
-          party.contacts.save({
-            id: contact.id,
-            version: contact.version,
-            kind: contact.kind,
-            email: (values["email"] as string | null) ?? "",
-          });
+        const contact = party.contacts.get(contactId as ContactId) as Contact;
+        party.contacts.save({
+          id: contact.id,
+          version: contact.version,
+          kind: contact.kind,
+          email: (values["email"] as string | null) ?? "",
+        });
       },
     },
-  }) as RecordService & Required<Pick<RecordService, "restore">>;
+  }) as RecordService & Required<Pick<RecordService, "restore" | "undoInsert">>;
   const view = tableView(data, {
     table: EMPLOYEE_TABLES.staff,
     joins: "JOIN party_contact p ON p.id = t.contact_id",
@@ -76,9 +75,7 @@ const employeeRecord = ({
     ...view,
     save: record.save,
     restore: record.restore,
-    ...(record.undoInsert === undefined
-      ? {}
-      : { undoInsert: record.undoInsert }),
+    undoInsert: record.undoInsert,
     remove: (item, previous) => {
       if (
         MENTIONS.some((sql) => data.db.prepare(sql).get(item.id) !== undefined)
