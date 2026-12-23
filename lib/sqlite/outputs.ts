@@ -87,10 +87,12 @@ const registerOutputs = (world: CrmWorld): void => {
         unit: UNIT_NAMES[line.unitCode as string] ?? (line.unitCode as string),
         unitPrice: line.unitPrice,
         discount: line.discountRates[0] ?? 0,
+        discountAmount: line.lineDiscount,
         vatRate: line.vatRate,
         amount: line.baseAmount,
       })),
       totals: {
+        lines: quote.totals.lineTotal,
         discount: quote.totals.discountTotal,
         subtotal: quote.totals.subtotal,
         vat: quote.totals.vatTotal,

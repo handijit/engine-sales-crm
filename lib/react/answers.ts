@@ -222,6 +222,8 @@ type QuoteView = Row & {
   readonly person: string | null;
   readonly lines: readonly QuoteLine[];
   readonly totals: {
+    /** Before any discount. */
+    readonly lines: number;
     readonly discount: number;
     readonly subtotal: number;
     readonly vat: number;

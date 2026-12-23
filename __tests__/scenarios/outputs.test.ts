@@ -196,6 +196,70 @@ it("finds everything by its name, a person at their customer", () => {
   });
 });
 
+it("shows every discount, so that a line and the paper add up for who reads them", () => {
+  const team = createPrinted();
+  // Rates that leave odd kuruş, a line without one, a whole one and a part of a unit.
+  const id = team.quote(team.deal, [
+    { quantity: 30_000, unitPrice: 3_333_333, discount: 1250 },
+    { quantity: 12_500, unitPrice: 1_999_900, discount: 333 },
+    { quantity: 20_000, unitPrice: 5_000_000 },
+    { quantity: 10_000, unitPrice: 1_000_000, discount: 10_000 },
+  ]);
+  team.call("quotes.quote.send", { id, reason: "Deneme" });
+  const { html } = team.print("quote", id);
+  /** "1.234,56 TL" or "3 adet" as a number. */
+  const number = (text = ""): number =>
+    Number(
+      (/[\d.]+(?:,\d+)?/u.exec(text)?.[0] ?? "0")
+        .replaceAll(".", "")
+        .replace(",", ".")
+    );
+  const cells = (row: string): string[] =>
+    [...row.matchAll(/<td[^>]*>(.*?)<\/td>/gu)].map(([, text = ""]) => text);
+  const rows = [...html.matchAll(/<tr><td>\d+<\/td>.*?<\/tr>/gu)].map(([row]) =>
+    cells(row)
+  );
+  expect(rows).toHaveLength(4);
+  let gross = 0;
+  let net = 0;
+  for (const [, , quantity, price, discount = "", , amount] of rows) {
+    const whole = Math.round(number(quantity) * number(price) * 100) / 100;
+    const off = discount.includes("<br>")
+      ? number(discount.split("<br>")[1])
+      : 0;
+    expect(whole - off).toBeCloseTo(number(amount), 2);
+    gross += whole;
+    net += number(amount);
+  }
+  const total = (name: string): number =>
+    number(
+      cells(
+        new RegExp(
+          `<tr><td>${name.replace(/[()]/gu, "\\$&")}</td>.*?</tr>`,
+          "u"
+        ).exec(html)?.[0] ?? ""
+      )[1]
+    );
+  expect(total("Mal / hizmet toplamı")).toBeCloseTo(gross, 2);
+  expect(total("Mal / hizmet toplamı") - total("İskonto")).toBeCloseTo(net, 2);
+  expect(total("Toplam (KDV hariç)")).toBeCloseTo(net, 2);
+  expect(total("Toplam (KDV hariç)") + total("KDV")).toBeCloseTo(
+    total("Genel toplam"),
+    2
+  );
+});
+
+it("takes a discount as a line's rate alone, never as an amount or under the lines", () => {
+  const team = createPrinted();
+  const id = team.quote(team.deal, [{ unitPrice: 1_000_000 }]);
+  const opened = team.write(
+    id,
+    [{ unitPrice: 1_000_000, discountAmount: 500 } as never],
+    { documentDiscount: { amount: 500 } }
+  );
+  expect(opened["totals"]).toMatchObject({ discount: 0, subtotal: 10_000 });
+});
+
 /** The customer's people: whoever calls is one of them. */
 const PEOPLE = ["contact_person", "contact_person"];
 it.each([

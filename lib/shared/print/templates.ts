@@ -40,12 +40,13 @@ const LINES = `<table class="hd-table">
 <thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th class="num">KDV</th><th class="num">Tutar (KDV hariç)</th></tr></thead>
 <tbody>
 {{#each lines as line}}
-<tr><td>{{line.position}}</td><td>{{line.description}}</td><td class="num">{{line.quantity | scaled:4}} {{line.unit}}</td><td class="num">{{line.unitPrice | price}}</td><td class="num">{{#if line.discount}}{{line.discount | pct}}{{else}}–{{/if}}</td><td class="num">{{line.vatRate | pct}}</td><td class="num">{{line.amount | money}}</td></tr>
+<tr><td>{{line.position}}</td><td>{{line.description}}</td><td class="num">{{line.quantity | scaled:4}} {{line.unit}}</td><td class="num">{{line.unitPrice | price}}</td><td class="num">{{#if line.discount}}{{line.discount | pct}}<br>{{line.discountAmount | money}}{{else}}–{{/if}}</td><td class="num">{{line.vatRate | pct}}</td><td class="num">{{line.amount | money}}</td></tr>
 {{/each}}
 </tbody>
 </table>
 <table class="hd-totals">
-{{#if totals.discount}}<tr><td>İskonto</td><td class="num">{{totals.discount | money}}</td></tr>{{/if}}
+{{#if totals.discount}}<tr><td>Mal / hizmet toplamı</td><td class="num">{{totals.lines | money}}</td></tr>
+<tr><td>İskonto</td><td class="num">{{totals.discount | money}}</td></tr>{{/if}}
 <tr><td>Toplam (KDV hariç)</td><td class="num">{{totals.subtotal | money}}</td></tr>
 <tr><td>KDV</td><td class="num">{{totals.vat | money}}</td></tr>
 <tr><td>Genel toplam</td><td class="num">{{totals.grand | money}}</td></tr>

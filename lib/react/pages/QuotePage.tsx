@@ -545,6 +545,10 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                       ? []
                       : [
                           {
+                            term: "Mal / hizmet toplamı",
+                            description: moneyText(quote.totals.lines),
+                          },
+                          {
                             term: "İskonto",
                             description: moneyText(quote.totals.discount),
                           },

@@ -323,6 +323,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
         services.opportunities.contacts.list(card.id)[0]?.contact.name ?? null,
       lines: quote.lines.map(lineOf),
       totals: {
+        lines: quote.totals.lineTotal,
         discount: quote.totals.discountTotal,
         subtotal: quote.totals.subtotal,
         vat: quote.totals.vatTotal,
