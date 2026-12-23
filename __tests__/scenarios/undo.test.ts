@@ -66,6 +66,16 @@ const leave = ({ call, owner }: Shop): unknown =>
 const send = ({ call, quote }: Shop): unknown =>
   call(`${QUOTE}.send`, { id: quote });
 
+/** Another activity of the same customer. */
+const again = ({ account, owner, save }: Shop): string =>
+  save(ACTIVITY, {
+    kind: "call",
+    subject: "Yeniden ara",
+    account,
+    owner,
+    due_at: "2027-01-05T10:00",
+  }).id;
+
 const statusOf =
   (record: string, key: "activity" | "contract" | "followup" | "lead") =>
   (shop: Shop): unknown => {
@@ -153,6 +163,31 @@ it.each(Object.entries(CASES))(
     expect(read(shop)).toEqual(was);
   }
 );
+
+it("takes back its own act and no later one", () => {
+  const shop = createShop();
+  const { call, change, customer, get, refusal } = shop;
+  complete(shop);
+  const { step } = call<{ step: number }>("core.undo.peek");
+  // Written after it, with no "Geri al" of its own: both stay.
+  const later = customer("Öz Kaya Döküm", { owner: shop.owner });
+  const done = ofActivity(shop);
+  expect(refusal("core.undo", { step })).toBe("WRONG_STATUS");
+  expect(refusal("core.undo")).toBe("INVALID");
+  expect(ofActivity(shop)).toEqual(done);
+  expect(get("party.account", later)).toMatchObject({ name: "Öz Kaya Döküm" });
+  change("party.account", later, { name: "Kaya Döküm" });
+
+  // A quote sent is no step: what was done before it goes back and the quote stays sent.
+  const second = { ...shop, activity: again(shop) };
+  const open = ofActivity(second);
+  complete(second);
+  send(shop);
+  const sent = get(QUOTE, shop.quote);
+  shop.undo();
+  expect(ofActivity(second)).toEqual(open);
+  expect(get(QUOTE, shop.quote)).toEqual(sent);
+});
 
 const LIB = resolve(import.meta.dirname, "../../lib");
 /** The sources under a folder of the engine. */

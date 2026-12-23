@@ -125,7 +125,11 @@ const createTeam = (start = START) => {
     opportunity,
     quote,
     write,
-    undo: () => call<{ label: string }>("core.undo").label,
+    /** Takes the last step back, as "Geri al" does while its message is the last. */
+    undo: () =>
+      call<{ label: string }>("core.undo", {
+        step: call<{ step: number }>("core.undo.peek").step,
+      }).label,
     startDay: () => call("shell.day.start"),
     /** The clock moves on by days, at the same hour. */
     pass: (days: number): void => {

@@ -87,10 +87,12 @@ it("has each product group once", () => {
 it("takes the last step back, and says when there is none", () => {
   const team = createTeam();
   expect(team.call("core.undo.peek")).toBeNull();
-  expect(team.refusal("core.undo")).toBe("NOT_FOUND");
+  expect(team.refusal("core.undo", { step: 1 })).toBe("WRONG_STATUS");
   const ayse = team.person("Ayşe");
   team.call("staff.leave", { staff: ayse, leftOn: "2026-12-22" });
-  expect(team.call("core.undo.peek")).toBe("Personel ayrıldı");
+  expect(team.call("core.undo.peek")).toMatchObject({
+    label: "Personel ayrıldı",
+  });
   expect(team.undo()).toBe("Personel ayrıldı");
   expect(team.get(STAFF, ayse)["active"]).toBe(true);
 });

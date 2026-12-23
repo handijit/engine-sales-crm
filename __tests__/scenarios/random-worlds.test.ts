@@ -328,7 +328,14 @@ const STEPS: readonly {
       });
     },
   },
-  { name: "undo", run: (world) => ask(world, "core.undo") },
+  {
+    name: "undo",
+    run: (world) =>
+      ask(world, "core.undo", {
+        step:
+          world.host.call<{ step: number } | null>("core.undo.peek")?.step ?? 0,
+      }),
+  },
 ];
 
 /** The rows a query finds are what is wrong. */

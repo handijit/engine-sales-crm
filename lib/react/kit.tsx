@@ -130,7 +130,7 @@ type RunOptions = {
 
 /**
  * Runs a write from a button or a dialog: one at a time, "Geri al" beside the done message when
- * it can be taken back. `run` says a refusal in a message; `ask` throws it, for a form to show.
+ * it can be taken back: that write and no other, and none is offered when nothing was written. `run` says a refusal in a message; `ask` throws it, for a form to show.
  */
 const useRun = (): {
   readonly isBusy: boolean;
@@ -150,9 +150,11 @@ const useRun = (): {
   const takenBack = useTakenBack();
   const [isBusy, setBusy] = useState(false);
   const running = useRef(false);
-  const undo = async (onUndone: () => void): Promise<void> => {
+  const lastStep = async (): Promise<number | null> =>
+    (await call<{ step: number } | null>("core.undo.peek"))?.step ?? null;
+  const undo = async (step: number, onUndone: () => void): Promise<void> => {
     try {
-      const { label } = await call<{ label: string }>("core.undo");
+      const { label } = await call<{ label: string }>("core.undo", { step });
       toast.success(`Geri alındı: ${label}.`);
       // From another screen, or once the dialog is closed, whatever is open now is read again.
       if (isOnScreen()) onUndone();
@@ -166,14 +168,21 @@ const useRun = (): {
     input?: unknown,
     { done, onUndone }: RunOptions = {}
   ): Promise<T> => {
+    const before = onUndone === undefined ? null : await lastStep();
     const answer = await call<T>(channel, input);
+    // The write is done: a step that cannot be read only leaves "Geri al" out.
+    const step =
+      onUndone === undefined ? null : await lastStep().catch(() => null);
     if (done !== undefined)
       toast.success(
         done,
-        onUndone === undefined
+        onUndone === undefined || step === null || step === before
           ? {}
           : {
-              action: { label: "Geri al", onClick: () => void undo(onUndone) },
+              action: {
+                label: "Geri al",
+                onClick: () => void undo(step, onUndone),
+              },
             }
       );
     return answer;
