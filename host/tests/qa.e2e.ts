@@ -20,16 +20,25 @@ import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 import { asPage, click, screens } from "./screens";
 import { TASKS } from "./tasks";
 
-/** Where the home page's boxes lead: a box is a count, its list is a filter of a menu's page. */
-const TARGETS = Object.fromEntries(
-  Array.from({ length: 100 }, (_, count) => String(count)).flatMap((count) => [
-    [`Bugünkü aktivite ${count} Listeyi gör →`, "Ajanda"],
-    [`Gecikmiş aktivite ${count} Listeyi gör →`, "Ajanda"],
-    [`İlk teması geciken aday ${count} Listeyi gör →`, "Adaylar"],
-    [`Sorumlusuz aday ${count} Listeyi gör →`, "Adaylar"],
-    [`${count} müşteri aranmayı bekliyor`, "Takip"],
-  ])
-);
+/**
+ * Where a button leads that is not named after its page: a home page's box is a count, its list a
+ * filter of a menu's page; an opportunity's quote opens under Teklifler.
+ */
+const TARGETS = {
+  "Teklif hazırla": "Teklifler",
+  "Teklifi aç": "Teklifler",
+  ...Object.fromEntries(
+    Array.from({ length: 100 }, (_, count) => String(count)).flatMap(
+      (count) => [
+        [`Bugünkü aktivite ${count} Listeyi gör →`, "Ajanda"],
+        [`Gecikmiş aktivite ${count} Listeyi gör →`, "Ajanda"],
+        [`İlk teması geciken aday ${count} Listeyi gör →`, "Adaylar"],
+        [`Sorumlusuz aday ${count} Listeyi gör →`, "Adaylar"],
+        [`${count} müşteri aranmayı bekliyor`, "Takip"],
+      ]
+    )
+  ),
+};
 
 const HOME: QaDefinition["routes"] = [
   { name: "Bugün", open: { menu: "Bugün" } },

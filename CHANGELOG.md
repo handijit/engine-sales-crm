@@ -20,5 +20,5 @@ All notable changes to this package are documented here. The format follows
 - The home page, the search, reports and their printouts, files on every card, lists from Excel,
   CSV and a phone's address book, everything that is taken back leaving the open screen at once.
 - The sample business, the guided tours, the read-only program and the backup.
-- Requires @handijitcom/engine-kit ^2.21.1, @handijitcom/app-kit ^8.12.2, @handijitcom/data ^2.17.0
+- Requires @handijitcom/engine-kit ^2.21.2, @handijitcom/app-kit ^8.12.2, @handijitcom/data ^2.17.0
   and @handijitcom/electron ^2.6.0.

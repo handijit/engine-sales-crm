@@ -22,6 +22,7 @@ import {
 } from "@handijitcom/domain-commercial-document";
 import type { LineInput } from "@handijitcom/domain-commercial-document";
 import { CommercialDocumentEditor } from "@handijitcom/domain-commercial-document/react";
+import type { CommercialDocumentEditorHandle } from "@handijitcom/domain-commercial-document/react";
 import { PIECE, PRODUCT_TYPE } from "@handijitcom/engine-sales-crm";
 import {
   Alert,
@@ -165,6 +166,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   const [failure, setFailure] = useState<unknown>(null);
   const [dialog, setDialog] = useState<"reason" | "remove" | null>(null);
   const isBusy = useRef(false);
+  const editor = useRef<CommercialDocumentEditorHandle>(null);
   const guard = useLeaveGuard(isDirty);
   const today = todayIso();
   const { limit } = quote.discount;
@@ -240,6 +242,12 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
         status={quoteState("draft")}
         meta={<For quote={quote} />}
         back={back}
+        // The editor says what is missing and takes the user to it before anything is sent.
+        nextStep={{
+          label: "Gönder",
+          isWrite: true,
+          onClick: () => editor.current?.submit(),
+        }}
         actions={[
           {
             id: "print",
@@ -267,6 +275,9 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                   </Alert>
                 )}
                 <CommercialDocumentEditor
+                  ref={editor}
+                  isAmountWithoutVat
+                  isSubmitHidden
                   value={{
                     type: "quote",
                     date: quote.date,
