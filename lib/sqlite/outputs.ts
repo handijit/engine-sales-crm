@@ -238,21 +238,25 @@ const registerOutputs = (world: CrmWorld): void => {
           readonly subject: string;
         }[]
       >("activities.agenda", { from: day.parse(from), to, owner, late: true });
+      const planned = rows
+        .filter(({ status }) => status === "planned")
+        .map((row) => ({
+          day: row.due_at.slice(0, 10),
+          time: row.due_at.slice(11),
+          kind: labelOf(ACTIVITY_KINDS, row.kind),
+          subject: row.subject,
+          account: row.account_name ?? row.lead_name,
+          phone: row.phone,
+          owner: row.owner_name,
+          blank: "",
+        }));
       return {
         company,
         document: headed("agenda", daysText(from, to)),
-        rows: rows
-          .filter(({ status }) => status === "planned")
-          .map((row) => ({
-            day: row.due_at.slice(0, 10),
-            time: row.due_at.slice(11),
-            kind: labelOf(ACTIVITY_KINDS, row.kind),
-            subject: row.subject,
-            account: row.account_name ?? row.lead_name,
-            phone: row.phone,
-            owner: row.owner_name,
-            blank: "",
-          })),
+        // What is late is before the days the paper is about.
+        late: planned.filter((row) => row.day < from),
+        days: from === to ? "GÜNÜN İŞLERİ" : "BU HAFTA",
+        rows: planned.filter((row) => row.day >= from),
       };
     },
   });

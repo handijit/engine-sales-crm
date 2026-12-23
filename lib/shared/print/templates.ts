@@ -161,23 +161,25 @@ ${table(
 )}`
 );
 
-/** Ajanda: a day's or a week's work and whom to call, with a place to write. */
+/** The columns of the agenda, with a place to write. */
+const AGENDA_COLUMNS = [
+  ["Gün", "{{row.day | day}}"],
+  ["Saat", "{{row.time}}"],
+  ["Tür", "{{row.kind}}"],
+  ["Konu", "{{row.subject}}"],
+  ["Müşteri", orNone("row.account")],
+  ["Telefon", orNone("row.phone", " | phone")],
+  ["Sorumlu", orNone("row.owner")],
+  ["Not", BLANK],
+] as const;
+
+/** Ajanda: what is left from the days before, then a day's or a week's work and whom to call. */
 const AGENDA_PRINT = template(
   "agenda",
-  table(
-    "rows",
-    [
-      ["Gün", "{{row.day | day}}"],
-      ["Saat", "{{row.time}}"],
-      ["Tür", "{{row.kind}}"],
-      ["Konu", "{{row.subject}}"],
-      ["Müşteri", orNone("row.account")],
-      ["Telefon", orNone("row.phone", " | phone")],
-      ["Sorumlu", orNone("row.owner")],
-      ["Not", BLANK],
-    ],
-    "Bu günlerde planlı iş yok."
-  ),
+  `{{#if late}}${section("GECİKEN")}
+${table("late", AGENDA_COLUMNS, "")}
+{{/if}}${section("{{days}}")}
+${table("rows", AGENDA_COLUMNS, "Bu günlerde planlı iş yok.")}`,
   { paper: "A4-landscape" }
 );
 

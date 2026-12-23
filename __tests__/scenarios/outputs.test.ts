@@ -163,6 +163,33 @@ it("prints the agenda of a day or a week, everybody's or one person's", () => {
   ).not.toContain("Demir Ltd.");
 });
 
+it("prints what is late apart from the days the paper is about", () => {
+  const team = createPrinted();
+  const plan = (subject: string, due_at: string) =>
+    team.save("activities.activity", {
+      kind: "task",
+      subject,
+      due_at,
+      account: team.kaya,
+      owner: team.ayse,
+    });
+  plan("Bugünkü iş", "2026-12-22T14:00");
+  const week = { to: "2026-12-27" };
+  expect(team.print("agenda", "2026-12-22", week).html).not.toContain(
+    "GECİKEN"
+  );
+  plan("Eski iş", "2026-12-21T10:00");
+  const parts = team
+    .print("agenda", "2026-12-22", week)
+    .html.split(/GECİKEN|BU HAFTA/u);
+  expect(parts).toHaveLength(3);
+  expect(parts[1]).toContain("Eski iş");
+  expect(parts[1]).not.toContain("Bugünkü iş");
+  expect(parts[2]).toContain("Bugünkü iş");
+  expect(parts[2]).not.toContain("Eski iş");
+  expect(team.print("agenda", "2026-12-22").html).toContain("GÜNÜN İŞLERİ");
+});
+
 it("finds everything by its name, a person at their customer", () => {
   const team = createPrinted();
   team.save("leads.lead", {
