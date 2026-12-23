@@ -55,29 +55,17 @@ const byIds =
     ).map(({ id }) => world.record(record).get(id) as RecordServiceRow);
   };
 
-/** The digits of a phone as it is stored, without the 0 or the 90 it is typed with. */
-const phoneDigits = (text: string): string | null => {
-  const digits = text.replace(/\D/g, "").replace(/^(?:90|0)/, "");
-  return digits.length < 4 ? null : digits;
-};
-
 const accountsByText = byIds(ACCOUNT.id, (text) => {
   const name = searchClause("c.search", text);
   const sector = searchClause("crm_search(s.sector)", text);
-  const phone = phoneDigits(text);
   return {
     sql: `SELECT a.id AS id FROM party_contact c
       CROSS JOIN party_account a
       LEFT JOIN crm_account_profile s ON s.account_id = a.id AND s.deleted_at IS NULL
       WHERE a.contact_id = c.id AND a.deleted_at IS NULL AND c.deleted_at IS NULL
-        AND ((${name.sql}) OR (s.sector <> '' AND ${sector.sql})
-        ${phone === null ? "" : "OR c.phone_e164 LIKE ?"})
+        AND ((${name.sql}) OR (s.sector <> '' AND ${sector.sql}))
       ORDER BY c.name_sort, a.id`,
-    params: [
-      ...name.params,
-      ...sector.params,
-      ...(phone === null ? [] : [`%${phone}%`]),
-    ],
+    params: [...name.params, ...sector.params],
   };
 });
 

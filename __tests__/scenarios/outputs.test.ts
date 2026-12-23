@@ -196,9 +196,11 @@ it("finds everything by its name, a person at their customer", () => {
   });
 });
 
+/** The customer's people: whoever calls is one of them. */
+const PEOPLE = ["contact_person", "contact_person"];
 it.each([
-  ["the phone as it is typed", "0224 111", ["account"]],
-  ["the phone's last digits", "2233", ["account"]],
+  ["the phone as it is typed", "0224 111", ["account", ...PEOPLE]],
+  ["the phone's last digits", "2233", ["account", ...PEOPLE]],
   ["what the customer is in", "konveyör", ["account"]],
   ["words of the customer and the opportunity", "kaya hava", ["opportunity"]],
   ["signs alone", "...", []],

@@ -133,6 +133,9 @@ export const TASKS: readonly TaskSpec[] = [
     run: async (page) => {
       const own = asPage(page);
       await choose(own, "Kaybedildi");
+      // Faster than a hand: the keys wait for the dialog to have taken the focus.
+      await expect(box(own).locator(":focus")).toBeVisible();
+      await own.waitForTimeout(100);
       for (const label of ["Kayıp nedeni", "Rakip"]) {
         await field(box(own), label).focus();
         await own.keyboard.press("Enter");

@@ -27,6 +27,7 @@ import { TASKS } from "./tasks";
 const TARGETS = {
   "Teklif hazırla": "Teklifler",
   "Teklifi aç": "Teklifler",
+  "Taslağı sil": "Fırsatlar",
   ...Object.fromEntries(
     Array.from({ length: 100 }, (_, count) => String(count)).flatMap(
       (count) => [
