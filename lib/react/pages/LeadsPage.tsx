@@ -98,7 +98,6 @@ const LeadsPage = ({
       <RecordList<LeadRow, LeadsTab>
         title={term("lead.plural")}
         record="leads.lead"
-        noun="aday"
         testId="leads"
         tab={tab}
         onTab={(next) => navigation.replace({ view: "leads", tab: next })}

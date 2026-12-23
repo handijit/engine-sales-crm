@@ -115,7 +115,7 @@ const RecordOpportunities = ({
           },
         ]}
       />
-      <MoreRows list={list} noun="fırsat" />
+      <MoreRows list={list} />
     </div>
   );
 };
@@ -143,7 +143,7 @@ const RecordQuotes = ({
           isSortable: false,
         }))}
       />
-      <MoreRows list={list} noun="teklif" />
+      <MoreRows list={list} />
     </>
   );
 };

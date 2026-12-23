@@ -61,7 +61,6 @@ const CatalogPage = ({
       <RecordList<ProductRow, CatalogTab>
         title={term("product.plural")}
         record="catalog.product"
-        noun={tab === "service" ? "hizmet" : "ürün"}
         testId="catalog"
         tab={tab}
         onTab={(next) => navigation.replace({ view: "catalog", tab: next })}

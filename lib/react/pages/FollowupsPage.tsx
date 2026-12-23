@@ -228,7 +228,6 @@ const FollowupsPage = ({
       <RecordList<FollowupRow, FollowupsTab>
         title={term("followup.plural")}
         record="followups.followup"
-        noun="takip"
         testId="followups"
         tab={tab}
         onTab={(next) => navigation.replace({ view: "followups", tab: next })}

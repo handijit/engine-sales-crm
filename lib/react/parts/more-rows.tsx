@@ -11,11 +11,9 @@ const useRows = <Row,>(
 /** Under a card's list that has more rows than it draws: how many there are, and the next of them. */
 const MoreRows = ({
   list,
-  noun,
 }: {
   readonly list: MoreList<unknown>;
-  readonly noun: string;
 }): ReactElement | null =>
-  list.more === undefined ? null : <ListCount list={list} noun={noun} />;
+  list.more === undefined ? null : <ListCount list={list} />;
 
 export { MoreRows, useRows };

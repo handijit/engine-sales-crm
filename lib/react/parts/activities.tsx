@@ -362,7 +362,7 @@ const RecordActivities = ({
           ...activityColumns({ isOfRecord: true, onComplete: setCompleting }),
         ]}
       />
-      <MoreRows list={list} noun="aktivite" />
+      <MoreRows list={list} />
       {isAdding && (
         <ActivityDialog
           about={about}

@@ -30,7 +30,6 @@ const QuotesPage = ({
       <RecordList<QuoteRow, QuotesTab>
         title={term("quote.plural")}
         record="quotes.quote"
-        noun="teklif"
         testId="quotes"
         tab={tab}
         onTab={(next) => navigation.replace({ view: "quotes", tab: next })}

@@ -71,6 +71,8 @@ test("every row of a long list comes onto the screen", async () => {
       page.getByText(/\d{3} fırsat; karar tarihi en yakın 50 tanesi/)
     ).toBeVisible();
     await button(page, /: listede gör$/).click();
+    await expect(page.locator("tbody tr")).toHaveCount(100);
+    await more(page).click();
     await expect(page.locator("tbody tr")).toHaveCount(200);
     await more(page).click();
     await expect(more(page)).toHaveCount(0);
@@ -82,6 +84,8 @@ test("every row of a long list comes onto the screen", async () => {
     await tab(page, "Tümü");
     await row(page, /Arısan Gıda/).click();
     await tab(page, "Fırsatlar");
+    await expect(page.locator("tbody tr")).toHaveCount(100);
+    await more(page).click();
     await expect(page.locator("tbody tr")).toHaveCount(200);
     await more(page).click();
     await expect(more(page)).toHaveCount(0);
@@ -91,6 +95,8 @@ test("every row of a long list comes onto the screen", async () => {
   await test.step("the contracts, which are searched too", async () => {
     await menu(page, "Takip");
     await tab(page, "Sözleşmeler");
+    await expect(page.locator("tbody tr")).toHaveCount(100);
+    await more(page).click();
     await expect(page.locator("tbody tr")).toHaveCount(200);
     await more(page).click();
     await expect(more(page)).toHaveCount(0);

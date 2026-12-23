@@ -1,5 +1,9 @@
 import { formatPct } from "@handijitcom/app-kit";
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  readAll,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
 import { RecordPage, useNavigation } from "@handijitcom/app-kit/react";
 import type { RecordNextStep } from "@handijitcom/app-kit/react";
 import type { ReactElement } from "react";
@@ -17,7 +21,6 @@ import { DecideDialog } from "../dialogs/quote";
 import { ChoiceField } from "../fields";
 import { dayText, Fact, Facts, moneyText, useNamed, useRun } from "../kit";
 import { useLanding } from "../landing";
-import type { Page } from "../kit";
 import { RecordActivities } from "../parts/activities";
 import { Files } from "../parts/files";
 import { Go } from "../parts/links";
@@ -90,15 +93,14 @@ const OpportunityPage = ({
   const load = useLoad(async () => {
     const [opportunity, quotes] = await Promise.all([
       call<OpportunityRow | null>("sales.opportunity:get", id),
-      call<Page<QuoteRow>>("quotes.quote:list", {
+      readAll<QuoteRow>(call, "quotes.quote:list", {
         filters: {
           opportunity: [id],
           state: ["draft", "sent", "expired", "accepted"],
         },
-        limit: 20,
       }),
     ]);
-    return { opportunity, quotes: quotes.rows };
+    return { opportunity, quotes };
   }, [id]);
   const opportunity = load.data?.opportunity ?? null;
   const back = {

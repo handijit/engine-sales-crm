@@ -240,7 +240,6 @@ const AgendaPage = ({
       <RecordList<Listed, AgendaTab>
         title="Ajanda"
         record="activities.activity"
-        noun="aktivite"
         testId="agenda"
         tab={tab}
         onTab={(next) => {

@@ -11,8 +11,9 @@ All notable changes to this package are documented here. The format follows
 ### Fixed
 
 - Every row of a long list can be brought onto the screen: the lists, and the activities, opportunities
-  and quotes on a card, show 200 rows and "Daha fazla göster" brings the next ones. Contacts, visit
+  and quotes on a card, show 100 rows and "Daha fazla göster" brings the next ones. Contacts, visit
   plans, contracts and goals do the same and are searched once they are longer than that.
+- An opportunity finds its draft and waiting quotes however many it has; only 20 were looked at.
 - The board says when a stage has more opportunities than it draws, how many, and "Listede gör" opens
   the list.
 - The agenda leaves nothing out, however much is late.
@@ -21,7 +22,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
-- Requires @handijitcom/app-kit ^8.15.0, @handijitcom/electron ^2.6.1, @handijitcom/data ^2.17.1,
+- Requires @handijitcom/app-kit ^8.15.1, @handijitcom/engine-kit ^2.23.0, @handijitcom/electron ^2.6.1, @handijitcom/data ^2.18.0,
   @handijitcom/domain-commercial-document ^2.22.0 and @handijitcom/report ^1.8.0.
 
 ## [1.0.1] - 2026-12-23

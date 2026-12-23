@@ -235,7 +235,6 @@ const OpportunitiesPage = ({
       <RecordList<OpportunityRow, OpportunitiesTab>
         title={term("opportunity.plural")}
         record="sales.opportunity"
-        noun="fırsat"
         testId="opportunities"
         tab={tab}
         onTab={(next) => {

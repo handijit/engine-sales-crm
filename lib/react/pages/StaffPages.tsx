@@ -89,7 +89,6 @@ const StaffListPage = ({
       <RecordList<StaffRow, StaffTab>
         title={term("staff.plural")}
         record="staff.employee"
-        noun={lower("staff")}
         testId="staff-list"
         tab={tab}
         onTab={(next) => navigation.replace({ view: "staff-list", tab: next })}

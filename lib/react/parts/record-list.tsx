@@ -39,8 +39,6 @@ type RecordListProps<Row extends { readonly id: string }, Id extends string> = {
   readonly title: string;
   /** The channels' base ("leads.lead"). */
   readonly record: string;
-  /** What is counted at the foot ("aday"). */
-  readonly noun: string;
   readonly tabs: readonly ListTab<Id>[];
   /** The tabs after them: small lists and the page's rules. */
   readonly panels?: readonly PanelTab<Id>[];
@@ -77,7 +75,6 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
   instead = null,
   isOwned = false,
   moreActions,
-  noun,
   onOpen,
   onTab,
   panels = [],
@@ -176,7 +173,7 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
         onChange: setSearch,
         placeholder: searchPlaceholder,
       }}
-      footer={{ count: <ListCount list={load} noun={noun} /> }}
+      footer={{ count: <ListCount list={load} /> }}
       isLoading={page === null && load.error === null}
       error={load.error}
       onRetry={load.reload}
