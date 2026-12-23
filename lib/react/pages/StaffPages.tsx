@@ -239,6 +239,7 @@ const StaffPage = ({ id }: { readonly id: string }): ReactElement => {
   const { call, term } = useEngine();
   const { ask, run } = useRun();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const [dialog, setDialog] = useState<"edit" | "leave" | "remove" | null>(
     null
   );
@@ -378,7 +379,7 @@ const StaffPage = ({ id }: { readonly id: string }): ReactElement => {
               { id, version: person.version },
               { done: "Personel silindi." }
             );
-            navigation.replace({ view: "staff-list" });
+            land({ view: "staff-list" }, "replace");
           }}
         />
       )}

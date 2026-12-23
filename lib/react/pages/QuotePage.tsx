@@ -157,7 +157,7 @@ const For = ({ quote }: { readonly quote: QuoteView }): ReactElement => (
 const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   const { call, print } = useEngine();
   const { ask } = useRun();
-  const navigation = useNavigation<Route>();
+  const land = useLanding();
   const back = useBack();
   const revisions = useRevisions(quote);
   const [draft, setDraft] = useState(() => draftOf(quote));
@@ -358,10 +358,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
               { done: "Taslak silindi." }
             );
             guard.release();
-            navigation.replace({
-              view: "opportunity",
-              id: quote.opportunity.id,
-            });
+            land({ view: "opportunity", id: quote.opportunity.id }, "replace");
           }}
         />
       )}

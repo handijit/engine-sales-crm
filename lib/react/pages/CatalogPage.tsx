@@ -134,6 +134,7 @@ const ProductPage = ({ id }: { readonly id: string }): ReactElement => {
   const { call, term } = useEngine();
   const { ask } = useRun();
   const navigation = useNavigation<Route>();
+  const land = useLanding();
   const groups = useGroups();
   const [dialog, setDialog] = useState<"edit" | "remove" | null>(null);
   const load = useLoad(() => call<ProductRow>("catalog.product:get", id), [id]);
@@ -208,7 +209,7 @@ const ProductPage = ({ id }: { readonly id: string }): ReactElement => {
               { id, version: product.version },
               { done: "Listeden silindi." }
             );
-            navigation.replace({ view: "catalog" });
+            land({ view: "catalog" }, "replace");
           }}
         />
       )}
