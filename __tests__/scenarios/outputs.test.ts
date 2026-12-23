@@ -70,6 +70,38 @@ it("prints a quote, and a sent one always as it was sent", () => {
   expect(team.print("order-summary", id).html).toMatch(/SIP2026/u);
 });
 
+it("goes without VAT from the line to the paper and to what the opportunity won", () => {
+  const team = createPrinted();
+  // 2 x 184.000,00 with 18 % off.
+  const id = team.quote(team.deal, [
+    { quantity: 20_000, unitPrice: 1_840_000_000, discount: 1800 },
+  ]);
+  const opened = team.call<{
+    lines: readonly Row[];
+    totals: Readonly<Record<string, number>>;
+  }>("quotes.quote.open", { id });
+  expect(opened.lines[0]).toMatchObject({ amount: 30_176_000 });
+  expect(opened.totals).toMatchObject({ subtotal: 30_176_000 });
+  team.call("quotes.quote.send", { id, reason: "Yıl sonu indirimi" });
+  const { html } = team.print("quote", id);
+  const cells = (row: RegExp): readonly string[] =>
+    [...(row.exec(html)?.[0] ?? "").matchAll(/<td[^>]*>([^<]*)<\/td>/gu)].map(
+      ([, text = ""]) => text
+    );
+  expect(html).toContain("Tutar (KDV hariç)");
+  expect(cells(/<tr><td>1<\/td>.*?<\/tr>/u).at(-1)).toBe("301.760,00 TL");
+  expect(cells(/<tr><td>Toplam \(KDV hariç\).*?<\/tr>/u).at(-1)).toBe(
+    "301.760,00 TL"
+  );
+  expect(cells(/<tr><td>KDV<\/td>.*?<\/tr>/u).at(-1)).toBe("60.352,00 TL");
+  expect(cells(/<tr><td>Genel toplam.*?<\/tr>/u).at(-1)).toBe("362.112,00 TL");
+  team.call("quotes.quote.decide", { id, accepted: true });
+  expect(team.get("sales.opportunity", team.deal)).toMatchObject({
+    state: "done",
+    won_amount: 30_176_000,
+  });
+});
+
 it("prints a quote that names nobody, in a unit of its own", () => {
   const team = createPrinted();
   const deal = team.opportunity(team.kaya, team.ayse, { name: "Boru" });

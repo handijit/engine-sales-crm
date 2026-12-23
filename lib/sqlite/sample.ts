@@ -428,7 +428,12 @@ const personName = (index: number): string =>
  * customers with 60 people, 15 leads, 25 opportunities with 18 quotes and what was talked about
  * for four months; its dates are counted back from the day it is loaded.
  */
-const crmSample: SampleScript = (call, { on, today }) => {
+const crmSample: SampleScript = (call, { on: onDay, today }) => {
+  /** Today's is written at the moment of loading: nothing done is dated later than now. */
+  const on: typeof onDay = (day, work, time) => {
+    if (day === today) work();
+    else onDay(day, work, time);
+  };
   const ago = (days: number): string => addDays(today, -days);
   const save = (channel: string, values: object): string =>
     call<{ row: Id }>(`${channel}:save`, values).row.id;

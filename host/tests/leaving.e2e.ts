@@ -31,6 +31,9 @@ test("a save that ends after its page was left pulls nobody back", async () => {
     "quotes.quote.newRevision",
     "leads.lead.convert",
     "party.account:save",
+    "quotes.quote:remove",
+    "catalog.product:remove",
+    "staff.employee:remove",
   ])
     await slow(app, channel, HELD);
   const toReports = (): Promise<void> => menu(page, "Raporlar");
@@ -61,6 +64,52 @@ test("a save that ends after its page was left pulls nobody back", async () => {
     await click(page, "İleri");
     await click(page, "Dönüştür");
     await leaves(page, toReports);
+  });
+
+  // A question holds its user until its act is done, then opens the list it leads to.
+  const removes = async (
+    act: string,
+    confirm: string,
+    to: string
+  ): Promise<void> => {
+    await choose(page, act);
+    await click(dialog(page), confirm);
+    await page.waitForTimeout(200);
+    await page.keyboard.press("Escape");
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await expect(dialog(page)).toBeVisible({ timeout: 100 });
+    await expect(page.getByRole("heading", { name: to }).first()).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+
+  await test.step("a draft quote that is removed", async () => {
+    await menu(page, "Teklifler");
+    await tab(page, "Taslak");
+    await row(page, /Filtre değişimi/).click();
+    await removes("Taslağı sil", "Taslağı sil", "Filtre değişimi");
+    await menu(page, "Teklifler");
+    await tab(page, "Taslak");
+    await expect(row(page, /Sulama pompası/)).toBeVisible();
+    await expect(row(page, /Filtre değişimi/)).toHaveCount(0);
+  });
+
+  await test.step("a product that is removed", async () => {
+    await menu(page, "Ürün ve hizmetler");
+    await tab(page, "Tümü");
+    await row(page, /Hava kaçağı ölçümü/).click();
+    await removes("Sil", "Sil", "Ürün ve hizmetler");
+  });
+
+  await test.step("a person who is removed", async () => {
+    await menu(page, "Personel");
+    await click(page, "Yeni personel");
+    await field(dialog(page), "Ad soyad").fill("Kaan Er");
+    await click(dialog(page), "Kaydet");
+    await expect(
+      page.getByRole("heading", { name: "Kaan Er" }).first()
+    ).toBeVisible();
+    await removes("Sil", "Personeli sil", "Personel");
   });
 
   await test.step("a dialog holds its user until it is saved, then opens the record", async () => {

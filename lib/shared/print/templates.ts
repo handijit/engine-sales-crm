@@ -37,7 +37,7 @@ ${box("KONU", "{{document.subject}}", " hd-field--4")}
 </div>`;
 
 const LINES = `<table class="hd-table">
-<thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th class="num">KDV</th><th class="num">Tutar</th></tr></thead>
+<thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th class="num">KDV</th><th class="num">Tutar (KDV hariç)</th></tr></thead>
 <tbody>
 {{#each lines as line}}
 <tr><td>{{line.position}}</td><td>{{line.description}}</td><td class="num">{{line.quantity | scaled:4}} {{line.unit}}</td><td class="num">{{line.unitPrice | price}}</td><td class="num">{{#if line.discount}}{{line.discount | pct}}{{else}}–{{/if}}</td><td class="num">{{line.vatRate | pct}}</td><td class="num">{{line.amount | money}}</td></tr>

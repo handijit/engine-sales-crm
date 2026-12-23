@@ -66,6 +66,39 @@ describe("the sample (engine document section 10)", () => {
   );
 });
 
+/** The moments of a row that may lie ahead: when something is due, or what an end is set to. */
+const AHEAD = /(^|_)(due|remind|starts|ends|expires|valid)_/;
+
+describe("nothing the sample did is dated later than the moment it is loaded", () => {
+  // Istanbul's 00:10, 02:30, 08:59, 13:00 and 23:50.
+  it.each(["21:10", "23:30", "05:59", "10:00", "20:50"])(
+    "loaded at %s UTC",
+    (time) => {
+      const team = createTeam(`2026-12-22T${time}:00Z`);
+      team.call("sample.load");
+      const now = Date.parse(`2026-12-22T${time}:59Z`);
+      const later: string[] = [];
+      for (const table of dataTables(team.engine.data.db))
+        for (const row of team.read<Row>(`SELECT * FROM ${table}`))
+          for (const [column, value] of Object.entries(row)) {
+            if (!column.endsWith("_at") || AHEAD.test(column)) continue;
+            if (typeof value !== "string" || value === "") continue;
+            // A moment without a zone is the company's local time.
+            const at = Date.parse(
+              /Z$|[+-]\d\d:\d\d$/.test(value) ? value : `${value}+03:00`
+            );
+            if (at > now) later.push(`${table}.${column} ${value}`);
+          }
+      expect(later).toEqual([]);
+      const leads = team.list("leads.lead");
+      expect(leads).toHaveLength(15);
+      for (const { received_at: at } of leads)
+        expect(Date.parse(`${String(at)}`)).toBeLessThanOrEqual(now);
+    },
+    LONG
+  );
+});
+
 type Case = {
   readonly name: string;
   readonly act: (team: Team) => void;
