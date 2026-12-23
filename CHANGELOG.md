@@ -22,7 +22,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
-- Requires @handijitcom/app-kit ^8.15.1, @handijitcom/engine-kit ^2.23.0, @handijitcom/electron ^2.6.1, @handijitcom/data ^2.18.0,
+- Requires @handijitcom/app-kit ^8.15.2, @handijitcom/ui ^4.22.7, @handijitcom/engine-kit ^2.23.0, @handijitcom/electron ^2.6.1, @handijitcom/data ^2.18.0,
   @handijitcom/domain-commercial-document ^2.22.0 and @handijitcom/report ^1.8.0.
 
 ## [1.0.1] - 2026-12-23
