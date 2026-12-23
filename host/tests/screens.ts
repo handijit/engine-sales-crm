@@ -39,8 +39,11 @@ const at =
     if (own !== undefined) await tab(asPage(page), own);
   };
 
-/** An activity still to be done: one called off keeps its row, with other buttons. */
-const waitingRow = (page: Page): Locator => row(page, /Planlı/);
+/**
+ * An activity still to be done, at any hour and on any day of the week: by the evening today's are
+ * late. One called off keeps its row, with other buttons.
+ */
+const waitingRow = (page: Page): Locator => row(page, /Planlı|Gecikti/);
 
 type Screen = NonNullable<QaDefinition["routes"]>[number];
 
