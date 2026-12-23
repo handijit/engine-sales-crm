@@ -151,7 +151,7 @@ const VISIT_PLAN = defineRecord({
     starts_on: { kind: "date", label: "İlk ziyaret", required: true },
     next_due_on: { kind: "date", label: "Sonraki ziyaret", readOnly: true },
     active: { kind: "boolean", label: "Uygulanıyor", default: true },
-    label: { kind: "text", label: "Plan", readOnly: true },
+    label: { kind: "text", label: "Plan", readOnly: true, search: true },
   },
   title: "label",
   unique: [["account", "owner"]],

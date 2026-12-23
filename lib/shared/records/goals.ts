@@ -47,7 +47,7 @@ const GOAL = defineRecord({
       min: 1,
     },
     period_name: { kind: "text", label: "Dönem", readOnly: true },
-    who: { kind: "text", label: "Kim", readOnly: true },
+    who: { kind: "text", label: "Kim", readOnly: true, search: true },
     achieved: {
       kind: "number",
       label: "Gerçekleşen",

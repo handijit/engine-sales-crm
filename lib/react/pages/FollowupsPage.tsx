@@ -236,7 +236,12 @@ const FollowupsPage = ({
           open("renewal", "Yenileme"),
           open("order_rhythm", "Sipariş ritmi"),
           open("inactive", "Hareketsiz"),
-          { id: "all", label: "Tümü", filters: {} },
+          {
+            id: "all",
+            label: "Tümü",
+            filters: {},
+            sort: { field: "due_on", direction: "desc" },
+          },
         ]}
         panels={[
           {

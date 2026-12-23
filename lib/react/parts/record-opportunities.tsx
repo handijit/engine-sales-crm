@@ -1,14 +1,13 @@
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import { useNavigation, WriteButton } from "@handijitcom/app-kit/react";
 import { DataTable, UIVariant } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 
 import type { OpportunityRow, QuoteRow } from "../answers";
-import { Badge, dayText, LIST_LIMIT, moneyText } from "../kit";
-import type { Page } from "../kit";
+import { Badge, dayText, moneyText } from "../kit";
 import type { Route } from "../routes";
 import { opportunityState, quoteState } from "../states";
+import { MoreRows, useRows } from "./more-rows";
 
 const QUOTE_COLUMNS: readonly DataTableColumn<QuoteRow>[] = [
   {
@@ -60,17 +59,11 @@ const RecordOpportunities = ({
   readonly account: string;
   readonly onNew: () => void;
 }): ReactElement => {
-  const { call } = useEngine();
   const navigation = useNavigation<Route>();
-  const load = useLoad(
-    () =>
-      call<Page<OpportunityRow>>("sales.opportunity:list", {
-        filters: { account: [account] },
-        sort: { field: "decision_date", direction: "desc" },
-        limit: LIST_LIMIT,
-      }),
-    [account]
-  );
+  const list = useRows<OpportunityRow>("sales.opportunity", {
+    filters: { account: [account] },
+    sort: { field: "decision_date", direction: "desc" },
+  });
   return (
     <div className="crm-stack">
       <div className="crm-actions">
@@ -84,9 +77,9 @@ const RecordOpportunities = ({
       </div>
       <DataTable<OpportunityRow>
         label="Fırsatlar"
-        rows={load.data?.rows ?? []}
-        isLoading={load.data === null && load.error === null}
-        error={load.error}
+        rows={list.data?.rows ?? []}
+        isLoading={list.isLoading && list.data === null}
+        error={list.error}
         emptyMessage="Henüz fırsat yok."
         getRowKey={({ id }) => id}
         onRowActivate={({ id }) =>
@@ -122,6 +115,7 @@ const RecordOpportunities = ({
           },
         ]}
       />
+      <MoreRows list={list} noun="fırsat" />
     </div>
   );
 };
@@ -132,30 +126,25 @@ const RecordQuotes = ({
 }: {
   readonly filters: Readonly<Record<string, readonly string[]>>;
 }): ReactElement => {
-  const { call } = useEngine();
   const navigation = useNavigation<Route>();
-  const load = useLoad(
-    () =>
-      call<Page<QuoteRow>>("quotes.quote:list", {
-        filters,
-        limit: LIST_LIMIT,
-      }),
-    [JSON.stringify(filters)]
-  );
+  const list = useRows<QuoteRow>("quotes.quote", { filters });
   return (
-    <DataTable<QuoteRow>
-      label="Teklifler"
-      rows={load.data?.rows ?? []}
-      isLoading={load.data === null && load.error === null}
-      error={load.error}
-      emptyMessage="Henüz teklif yok; fırsatın sayfasında “Teklif hazırla” deyin."
-      getRowKey={({ id }) => id}
-      onRowActivate={({ id }) => navigation.navigate({ view: "quote", id })}
-      columns={QUOTE_COLUMNS.map((column) => ({
-        ...column,
-        isSortable: false,
-      }))}
-    />
+    <>
+      <DataTable<QuoteRow>
+        label="Teklifler"
+        rows={list.data?.rows ?? []}
+        isLoading={list.isLoading && list.data === null}
+        error={list.error}
+        emptyMessage="Henüz teklif yok; fırsatın sayfasında “Teklif hazırla” deyin."
+        getRowKey={({ id }) => id}
+        onRowActivate={({ id }) => navigation.navigate({ view: "quote", id })}
+        columns={QUOTE_COLUMNS.map((column) => ({
+          ...column,
+          isSortable: false,
+        }))}
+      />
+      <MoreRows list={list} noun="teklif" />
+    </>
   );
 };
 

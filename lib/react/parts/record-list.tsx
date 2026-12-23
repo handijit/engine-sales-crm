@@ -1,7 +1,9 @@
 import {
+  ListCount,
   loadTiles,
   useEngine,
   useLoad,
+  useMoreList,
 } from "@handijitcom/app-kit/program-react";
 import { ListPage } from "@handijitcom/app-kit/react";
 import { DataTable } from "@handijitcom/ui";
@@ -10,13 +12,15 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { useState } from "react";
 
 import { OwnerSelect } from "../fields";
-import { countText, LIST_LIMIT, useNew, useSettled } from "../kit";
+import { useNew, useSettled } from "../kit";
 import type { Page } from "../kit";
 
 type ListTab<Id extends string> = {
   readonly id: Id;
   readonly label: string;
   readonly filters: Readonly<Record<string, unknown>>;
+  /** The order until a heading is pressed; what is over stands with the newest first. */
+  readonly sort?: Sort;
 };
 type PanelTab<Id extends string> = {
   readonly id: Id;
@@ -92,38 +96,39 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
   const [sort, setSort] = useState<Sort | null>(null);
   const panel = panels.find(({ id }) => id === tab);
   const current = tabs.find(({ id }) => id === tab);
-  const list = (
-    filters: ListTab<Id>["filters"],
-    limit: number
-  ): Promise<Page<Row>> =>
-    call(`${record}:list`, {
-      ...(settled === "" ? {} : { search: settled }),
-      filters: { ...filters, ...(owner === null ? {} : { owner: [owner] }) },
-      ...(sort === null ? {} : { sort }),
-      limit,
-    });
+  const order = sort ?? current?.sort ?? null;
+  const queryOf = (filters: ListTab<Id>["filters"]) => ({
+    ...(settled === "" ? {} : { search: settled }),
+    filters: { ...filters, ...(owner === null ? {} : { owner: [owner] }) },
+    ...(order === null ? {} : { sort: order }),
+  });
   const counts = useLoad(
     () =>
       loadTiles(
         Object.fromEntries(
           tabs.map(({ filters, id }) => [
             id,
-            async () => (await list(filters, 1)).total,
+            async () =>
+              (
+                await call<Page<Row>>(`${record}:list`, {
+                  ...queryOf(filters),
+                  limit: 1,
+                })
+              ).total,
           ])
         ) as Record<Id, () => Promise<number>>
       ),
     [settled, owner, round]
   );
-  // The rows of the tab before are of another kind: they are not drawn while the next one loads.
-  const load = useLoad(
-    async () => ({
-      tab,
-      page:
-        current === undefined ? null : await list(current.filters, LIST_LIMIT),
-    }),
-    [tab, settled, owner, sort, round]
+  const load = useMoreList<Row>(
+    current === undefined ? null : `${record}:list`,
+    current === undefined ? {} : queryOf(current.filters),
+    [round]
   );
-  const page = load.data?.tab === tab ? load.data.page : null;
+  // The rows of the tab before are of another kind: they are not drawn while the next one loads.
+  const [drawn, setDrawn] = useState(tab);
+  if (!load.isLoading && drawn !== tab) setDrawn(tab);
+  const page = drawn === tab ? load.data : null;
   useNew((panel === undefined ? add : panel.add)?.onClick ?? null);
   const items = [
     ...tabs.map(({ id, label }) => ({
@@ -171,7 +176,7 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
         onChange: setSearch,
         placeholder: searchPlaceholder,
       }}
-      footer={{ count: countText(page, noun) }}
+      footer={{ count: <ListCount list={load} noun={noun} /> }}
       isLoading={page === null && load.error === null}
       error={load.error}
       onRetry={load.reload}
@@ -192,10 +197,11 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
           setSort({ field, direction: DIRECTIONS[direction] })
         }
         columns={columns(tab).map((column) =>
-          column.key === sort?.field
+          column.key === order?.field
             ? {
                 ...column,
-                ariaSort: sort.direction === "asc" ? "ascending" : "descending",
+                ariaSort:
+                  order.direction === "asc" ? "ascending" : "descending",
               }
             : column
         )}

@@ -1,6 +1,7 @@
 import { formatDay, formatMoney } from "@handijitcom/app-kit";
 import {
   sayError,
+  readAll,
   useEngine,
   useLoad,
   useTakenBack,
@@ -22,9 +23,6 @@ import {
 /** A record list's page as `<record>:list` answers it. */
 type Page<Row> = { readonly rows: readonly Row[]; readonly total: number };
 type Named = { readonly id: string; readonly name: string };
-
-/** The most rows a list draws (the engine's own limit); past it the search narrows. */
-const LIST_LIMIT = 100;
 
 /** Ctrl+N: the open screen says what it makes new, null when it makes nothing. */
 type NewKey = {
@@ -112,14 +110,6 @@ const Fact = ({
     <dd>{children === null || children === "" ? "–" : children}</dd>
   </div>
 );
-
-/** "12 aday", or how many of them are drawn when the list is longer. */
-const countText = (page: Page<unknown> | null, noun: string): string => {
-  if (page === null) return "";
-  return page.total > page.rows.length
-    ? `${String(page.total)} ${noun}; ilk ${String(page.rows.length)} gösteriliyor, aramayla daraltın`
-    : `${String(page.total)} ${noun}`;
-};
 
 type RunOptions = {
   /** What is said when it is done ("Aday elendi."). */
@@ -235,26 +225,25 @@ const useNamed = <Item extends Named = Named>(
   const key = JSON.stringify(filters);
   const load = useLoad(
     () =>
-      call<Page<Item>>(`${record}:list`, {
-        ...(filters === undefined ? {} : { filters }),
-        limit: LIST_LIMIT,
-      }),
+      readAll<Item>(
+        call,
+        `${record}:list`,
+        filters === undefined ? {} : { filters }
+      ),
     [record, key]
   );
-  return useMemo(() => load.data?.rows ?? [], [load.data]);
+  return useMemo(() => load.data ?? [], [load.data]);
 };
 
 export type { Desk, Named, Page, RunOptions, State };
 export {
   act,
   Badge,
-  countText,
   createNewKey,
   dayText,
   DeskContext,
   Fact,
   Facts,
-  LIST_LIMIT,
   momentText,
   moneyText,
   nowLocal,

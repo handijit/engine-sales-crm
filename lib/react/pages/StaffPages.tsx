@@ -1,5 +1,6 @@
 import { todayIso } from "@handijitcom/app-kit";
 import {
+  readAll,
   RecordListSettings,
   useEngine,
   useLoad,
@@ -14,16 +15,8 @@ import { ActionDialog, AskFirst } from "../dialogs/action";
 import { rateText } from "../dialogs/quote";
 import { RecordDialog } from "../dialogs/record";
 import { DayField } from "../fields";
-import {
-  Badge,
-  dayText,
-  Fact,
-  Facts,
-  LIST_LIMIT,
-  moneyText,
-  useRun,
-} from "../kit";
-import type { Page, State } from "../kit";
+import { Badge, dayText, Fact, Facts, moneyText, useRun } from "../kit";
+import type { State } from "../kit";
 import { useLanding } from "../landing";
 import { RecordList } from "../parts/record-list";
 import { writes } from "../parts/writes";
@@ -247,12 +240,9 @@ const StaffPage = ({ id }: { readonly id: string }): ReactElement => {
     const [person, work, goals] = await Promise.all([
       call<StaffRow>("staff.employee:get", id),
       call<OpenWork>("staff.openWork", { staff: id }),
-      call<Page<GoalRow>>("goals.goal:list", {
-        filters: { staff: [id] },
-        limit: LIST_LIMIT,
-      }),
+      readAll<GoalRow>(call, "goals.goal:list", { filters: { staff: [id] } }),
     ]);
-    return { person, work, goals: goals.rows };
+    return { person, work, goals };
   }, [id]);
   const { data } = load;
   const person = data?.person;

@@ -44,6 +44,14 @@
   gap: var(--hd-space-2);
 }
 
+/* What a cut list says of the rest, with the way to it. */
+.crm-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2) var(--hd-space-3);
+}
+
 /* A row's act stays on one line. */
 .crm-row-act {
   white-space: nowrap;

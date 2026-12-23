@@ -262,7 +262,12 @@ const AgendaPage = ({
             },
           },
           { id: "late", label: "Gecikmiş", filters: { late: true } },
-          { id: "all", label: "Tümü", filters: {} },
+          {
+            id: "all",
+            label: "Tümü",
+            filters: {},
+            sort: { field: "due_at", direction: "desc" },
+          },
         ]}
         panels={[
           {

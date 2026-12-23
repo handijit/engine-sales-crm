@@ -22,18 +22,11 @@ import {
   MoveDialog,
 } from "../dialogs/activity";
 import { MessageTo } from "../dialogs/message";
-import {
-  Badge,
-  dayText,
-  Fact,
-  Facts,
-  LIST_LIMIT,
-  momentText,
-  useRun,
-} from "../kit";
-import type { Page } from "../kit";
+import { Badge, dayText, Fact, Facts, momentText, useRun } from "../kit";
+
 import type { Route } from "../routes";
 import { activityState } from "../states";
+import { MoreRows, useRows } from "./more-rows";
 
 /** The kinds a customer is told about beforehand. */
 const ANNOUNCED: ReadonlySet<string> = new Set(["meeting", "visit"]);
@@ -335,21 +328,15 @@ const RecordActivities = ({
   readonly filters: Readonly<Record<string, readonly string[]>>;
   readonly onChanged: () => void;
 }): ReactElement => {
-  const { call } = useEngine();
   const [opened, setOpened] = useState<string | null>(null);
   const [completing, setCompleting] = useState<Listed | null>(null);
   const [isAdding, setAdding] = useState(false);
-  const load = useLoad(
-    () =>
-      call<Page<ActivityRow>>("activities.activity:list", {
-        filters,
-        sort: { field: "due_at", direction: "desc" },
-        limit: LIST_LIMIT,
-      }),
-    [JSON.stringify(filters)]
-  );
+  const list = useRows<ActivityRow>("activities.activity", {
+    filters,
+    sort: { field: "due_at", direction: "desc" },
+  });
   const changed = (): void => {
-    load.reload();
+    list.reload();
     onChanged();
   };
   return (
@@ -365,9 +352,9 @@ const RecordActivities = ({
       </div>
       <DataTable<Listed>
         label="Aktiviteler"
-        rows={load.data?.rows ?? []}
-        isLoading={load.data === null && load.error === null}
-        error={load.error}
+        rows={list.data?.rows ?? []}
+        isLoading={list.isLoading && list.data === null}
+        error={list.error}
         emptyMessage="Henüz aktivite yok."
         getRowKey={({ id }) => id}
         onRowActivate={({ id }) => setOpened(id)}
@@ -375,6 +362,7 @@ const RecordActivities = ({
           ...activityColumns({ isOfRecord: true, onComplete: setCompleting }),
         ]}
       />
+      <MoreRows list={list} noun="aktivite" />
       {isAdding && (
         <ActivityDialog
           about={about}

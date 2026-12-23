@@ -253,7 +253,12 @@ const contractRecord = (world: CrmWorld): RecordService => {
       t.notice_days AS notice_days,
       CAST(julianday(t.ends_on) - julianday('${clock.today()}') AS INTEGER) AS days_left`,
     filters: { account: "t.account_id" },
-    sorts: { ends_on: "t.ends_on" },
+    sorts: {
+      ends_on: "t.ends_on",
+      // The one that ends next first; what has ended after them all, the latest of those first.
+      days_left:
+        "CASE WHEN days_left < 0 THEN 1000000 - days_left ELSE days_left END",
+    },
     name: "t.title",
     search: "(t.search || ' ' || c.search)",
     write: ({ value }) => ({

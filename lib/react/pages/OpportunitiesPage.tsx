@@ -11,7 +11,7 @@ import {
 } from "@handijitcom/app-kit/react";
 import { endOfMonth, startOfMonth } from "@handijitcom/date";
 import { labelOf, STAGE_STATES } from "@handijitcom/engine-sales-crm";
-import { SegmentedControl } from "@handijitcom/ui";
+import { Button, SegmentedControl, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -31,9 +31,12 @@ type View = (typeof VIEWS)[number]["value"];
 
 /** The funnel as a board: an opportunity is carried from stage to stage. */
 const FunnelBoard = ({
+  onList,
   owner,
 }: {
   readonly owner: string | null;
+  /** To the list, where every opportunity of the stage's kind is. */
+  readonly onList: (tab: "deferred" | "open") => void;
 }): ReactElement => {
   const { call } = useEngine();
   const { run } = useRun();
@@ -46,54 +49,71 @@ const FunnelBoard = ({
   const stages = load.data ?? [];
   const stateOf = (id: string): BoardStage["state"] | undefined =>
     stages.find((stage) => stage.id === id)?.state;
+  const cut = stages.filter(({ cards, count }) => count > cards.length);
   return (
-    <KanbanBoard
-      label="Satış hunisi"
-      columns={stages.map(({ amount, id, name }) => ({
-        id,
-        title: `${name}: ${moneyText(amount)}`,
-        emptyText: "Bu aşamada fırsat yok",
-      }))}
-      cards={stages.flatMap((stage) =>
-        stage.cards.map((card) => ({
-          id: card.id,
-          columnId: stage.id,
-          title: card.name,
-          subtitle: [card.account_name, card.owner_name]
-            .filter(Boolean)
-            .join(" · "),
-          meta: [
-            moneyText(card.amount),
-            stage.state === "on_hold"
-              ? `${dayText(card.reopen_date)} günü açılır`
-              : `karar ${dayText(card.decision_date)}${card.is_overdue ? ", geçti" : ""}`,
-          ].join(" · "),
-          ...(card.is_overdue && stage.state === "open"
-            ? { tone: "danger" as const }
-            : {}),
-          isLocked: stage.state !== "open",
-        }))
-      )}
-      {...(isReadOnly
-        ? {}
-        : {
-            canMove: (_card, column) =>
-              stateOf(column) === "open"
-                ? null
-                : "Erteleme fırsatın sayfasındaki “Ertele” ile yapılır.",
-            onMove: (id, stage) =>
-              void run(
-                "sales.opportunity.move",
-                { id, stage },
-                { done: "Aşaması değişti." }
-              ).then(load.reload),
-          })}
-      onOpen={(id) => navigation.navigate({ view: "opportunity", id })}
-      isLoading={load.isLoading && load.data === null}
-      error={load.error}
-      onRetry={load.reload}
-      testId="funnel"
-    />
+    <div className="crm-stack">
+      {cut.map(({ cards, count, id, name, state }) => (
+        <div key={id} className="crm-more">
+          <span>{`${name}: ${String(count)} fırsat; karar tarihi en yakın ${String(cards.length)} tanesi gösteriliyor`}</span>
+          <Button
+            type="button"
+            variant={UIVariant.SECONDARY}
+            size={UISize.SMALL}
+            aria-label={`${name}: listede gör`}
+            onClick={() => onList(state === "on_hold" ? "deferred" : "open")}
+          >
+            Listede gör
+          </Button>
+        </div>
+      ))}
+      <KanbanBoard
+        label="Satış hunisi"
+        columns={stages.map(({ amount, id, name }) => ({
+          id,
+          title: `${name}: ${moneyText(amount)}`,
+          emptyText: "Bu aşamada fırsat yok",
+        }))}
+        cards={stages.flatMap((stage) =>
+          stage.cards.map((card) => ({
+            id: card.id,
+            columnId: stage.id,
+            title: card.name,
+            subtitle: [card.account_name, card.owner_name]
+              .filter(Boolean)
+              .join(" · "),
+            meta: [
+              moneyText(card.amount),
+              stage.state === "on_hold"
+                ? `${dayText(card.reopen_date)} günü açılır`
+                : `karar ${dayText(card.decision_date)}${card.is_overdue ? ", geçti" : ""}`,
+            ].join(" · "),
+            ...(card.is_overdue && stage.state === "open"
+              ? { tone: "danger" as const }
+              : {}),
+            isLocked: stage.state !== "open",
+          }))
+        )}
+        {...(isReadOnly
+          ? {}
+          : {
+              canMove: (_card, column) =>
+                stateOf(column) === "open"
+                  ? null
+                  : "Erteleme fırsatın sayfasındaki “Ertele” ile yapılır.",
+              onMove: (id, stage) =>
+                void run(
+                  "sales.opportunity.move",
+                  { id, stage },
+                  { done: "Aşaması değişti." }
+                ).then(load.reload),
+            })}
+        onOpen={(id) => navigation.navigate({ view: "opportunity", id })}
+        isLoading={load.isLoading && load.data === null}
+        error={load.error}
+        onRetry={load.reload}
+        testId="funnel"
+      />
+    </div>
   );
 };
 
@@ -237,13 +257,24 @@ const OpportunitiesPage = ({
             label: "Ertelenen",
             filters: { state: ["on_hold"] },
           },
-          { id: "won", label: "Kazanılan", filters: { state: ["done"] } },
+          {
+            id: "won",
+            label: "Kazanılan",
+            filters: { state: ["done"] },
+            sort: { field: "decision_date", direction: "desc" },
+          },
           {
             id: "lost",
             label: "Kaybedilen",
             filters: { state: ["cancelled"] },
+            sort: { field: "decision_date", direction: "desc" },
           },
-          { id: "all", label: "Tümü", filters: {} },
+          {
+            id: "all",
+            label: "Tümü",
+            filters: {},
+            sort: { field: "decision_date", direction: "desc" },
+          },
         ]}
         panels={[
           { id: "stages", label: term("stage.plural"), panel: <Stages /> },
@@ -268,7 +299,17 @@ const OpportunitiesPage = ({
           />
         }
         instead={
-          view === "list" ? null : (owner) => <FunnelBoard owner={owner} />
+          view === "list"
+            ? null
+            : (owner) => (
+                <FunnelBoard
+                  owner={owner}
+                  onList={(next) => {
+                    setView("list");
+                    navigation.replace({ view: "opportunities", tab: next });
+                  }}
+                />
+              )
         }
         add={{ label: "Yeni fırsat", onClick: () => setAdding(true) }}
         searchPlaceholder="Fırsat ya da müşteri"

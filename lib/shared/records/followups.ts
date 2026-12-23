@@ -44,10 +44,10 @@ const CONTRACT_TERM = defineRecord({
       { field: "account", sortable: false },
       { field: "title", sortable: false },
       { field: "ends_on" },
-      { field: "days_left", sortable: false },
+      { field: "days_left" },
       { field: "amount", sortable: false, priority: 1 },
     ],
-    defaultSort: { field: "ends_on", direction: "asc" },
+    defaultSort: { field: "days_left", direction: "asc" },
     filters: [ACCOUNT_FILTER],
   },
   import: {
