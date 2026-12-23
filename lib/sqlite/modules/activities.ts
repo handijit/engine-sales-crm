@@ -465,7 +465,7 @@ const activitiesModule = (world: CrmWorld): OperationTable => {
             .prepare(
               `SELECT t.id, t.kind, t.subject, t.status, t.due_at, t.owner_id AS owner,
                  s.name AS owner_name, t.account_id AS account, c.name AS account_name,
-                 ${LEAD_NAME} AS lead_name, NULLIF(c.phone_e164, '') AS phone,
+                 ${LEAD_NAME} AS lead_name, coalesce(NULLIF(c.phone_e164, ''), NULLIF(l.phone_e164, '')) AS phone,
                  ${lateOf(local())} AS is_late
                FROM crm_activity t ${ACTIVITY_JOINS} WHERE ${where.sql}
                ORDER BY t.due_at, t.id LIMIT 2000`

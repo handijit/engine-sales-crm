@@ -260,6 +260,45 @@ it("takes a discount as a line's rate alone, never as an amount or under the lin
   expect(opened["totals"]).toMatchObject({ discount: 0, subtotal: 10_000 });
 });
 
+it("names every paper on its letterhead and keeps every amount on the right", () => {
+  const team = createPrinted();
+  const id = team.quote(team.deal, [{ unitPrice: 1_000_000 }]);
+  team.call("quotes.quote.send", { id });
+  team.call("quotes.quote.decide", { id, accepted: true });
+  team.opportunity(team.kaya, team.ayse, { name: "İkinci iş", amount: 5000 });
+  for (const [output, record, title] of [
+    ["quote", id, "TEKLİF"],
+    ["order-summary", id, "SİPARİŞ ÖZETİ"],
+    ["account-card", team.kaya, "MÜŞTERİ ÖZETİ"],
+    ["agenda", "2026-12-22", "AJANDA"],
+  ] as const) {
+    const { html } = team.print(output, record);
+    expect(html).toContain(`<div class="hd-letterhead__title">${title}</div>`);
+    for (const [cell] of html.matchAll(/<td[^>]*>[^<]* TL<\/td>/gu))
+      expect(cell).toContain('class="num"');
+  }
+});
+
+it("prints a lead's own phone in the agenda, with room to write beside it", () => {
+  const team = createPrinted();
+  const { id } = team.save("leads.lead", {
+    company_name: "Kristal Buz",
+    phone: "0555 000 40 01",
+    source: team.named("leads.source", "Fuar"),
+    owner: team.ayse,
+  });
+  team.save("activities.activity", {
+    kind: "call",
+    subject: "İlk arama",
+    lead: id,
+    owner: team.ayse,
+    due_at: "2026-12-22T15:00",
+  });
+  const { html } = team.print("agenda", "2026-12-22");
+  expect(html).toMatch(/Kristal Buz<\/td><td>0555 000 40 01/u);
+  expect(html).toContain('<th style="width: 24%">Not</th>');
+});
+
 /** The customer's people: whoever calls is one of them. */
 const PEOPLE = ["contact_person", "contact_person"];
 it.each([

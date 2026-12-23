@@ -13,6 +13,7 @@ import {
   OUTPUT_NAMES,
   QUOTE_PRINT,
 } from "@handijitcom/engine-sales-crm";
+import type { OutputCode } from "@handijitcom/engine-sales-crm";
 import type { RecordServiceRow } from "@handijitcom/engine-kit";
 import { z } from "zod";
 
@@ -25,6 +26,15 @@ const UNIT_NAMES: Readonly<Record<string, string>> =
 const agendaChoices = z.object({ to: day.optional(), owner: id.nullish() });
 
 const dayText = (iso: string): string => iso.split("-").reverse().join(".");
+
+const daysText = (from: string, to: string): string =>
+  from === to ? dayText(from) : `${dayText(from)} – ${dayText(to)}`;
+
+/** The paper's name on its letterhead, and what it is about under it. */
+const headed = (code: OutputCode, subtitle?: string) => ({
+  title: OUTPUT_NAMES[code].toLocaleUpperCase("tr-TR"),
+  ...(subtitle === undefined ? {} : { subtitle }),
+});
 
 /** The engine's printed outputs (engine document section 6.3). */
 const registerOutputs = (world: CrmWorld): void => {
@@ -46,7 +56,7 @@ const registerOutputs = (world: CrmWorld): void => {
     parts.filter(Boolean).join(", ");
 
   /** What the quote and its order summary print alike. */
-  const offerOf = (quote: CommercialDocument) => {
+  const offerOf = (code: OutputCode, quote: CommercialDocument) => {
     const card = data.db
       .prepare(
         `SELECT f.title AS name, s.name AS owner, o.id AS id FROM opportunity_opportunity o
@@ -61,6 +71,7 @@ const registerOutputs = (world: CrmWorld): void => {
     const { party } = quote;
     return {
       document: {
+        ...headed(code),
         number: quote.number ?? "Taslak",
         revision: quote.revisionNo + 1,
         date: quote.date,
@@ -111,7 +122,10 @@ const registerOutputs = (world: CrmWorld): void => {
     title: (quoteId) => nameOf("quote", quoteOf(quoteId)),
     // A sent quote is what the customer has: every later printout is the first one.
     frozen: (quoteId) => quoteOf(quoteId).finalizedAt !== null,
-    data: (quoteId, company) => ({ company, ...offerOf(quoteOf(quoteId)) }),
+    data: (quoteId, company) => ({
+      company,
+      ...offerOf("quote", quoteOf(quoteId)),
+    }),
   });
   outputs.register({
     code: "order-summary",
@@ -132,7 +146,7 @@ const registerOutputs = (world: CrmWorld): void => {
           "WRONG_STATUS",
           "Sipariş özeti teklif kabul edilince oluşur."
         );
-      return { company, ...offerOf(quote), order };
+      return { company, ...offerOf("order-summary", quote), order };
     },
   });
   outputs.register({
@@ -144,6 +158,7 @@ const registerOutputs = (world: CrmWorld): void => {
       const row = need(accountId, ACCOUNT.id);
       return {
         company,
+        document: headed("account-card"),
         customer: {
           name: row["name"],
           owner: row["owner_name"],
@@ -207,10 +222,7 @@ const registerOutputs = (world: CrmWorld): void => {
     // The record is the first day; the last day and the person are its choices.
     title: (from, params) => {
       const { to = from } = agendaChoices.parse(params);
-      return [
-        OUTPUT_NAMES.agenda,
-        from === to ? dayText(from) : `${dayText(from)} – ${dayText(to)}`,
-      ].join(" · ");
+      return `${OUTPUT_NAMES.agenda} · ${daysText(from, to)}`;
     },
     data: (from, company, params) => {
       const { owner, to = from } = agendaChoices.parse(params);
@@ -228,6 +240,7 @@ const registerOutputs = (world: CrmWorld): void => {
       >("activities.agenda", { from: day.parse(from), to, owner, late: true });
       return {
         company,
+        document: headed("agenda", daysText(from, to)),
         rows: rows
           .filter(({ status }) => status === "planned")
           .map((row) => ({

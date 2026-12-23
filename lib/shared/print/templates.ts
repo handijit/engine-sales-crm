@@ -93,15 +93,22 @@ ${TERMS}
   { kind: "offer" }
 );
 
+const BLANK = "{{row.blank}}";
+/** An amount stands on the right, under its heading. */
+const sideOf = (cell: string): string =>
+  cell.includes("| money") ? ' class="num"' : "";
+/** What is written by hand has the room for it. */
+const roomOf = (cell: string): string =>
+  cell === BLANK ? ' style="width: 24%"' : "";
 const table = (
   list: string,
   columns: readonly (readonly [title: string, cell: string])[],
   empty: string
 ): string => `{{#if ${list}}}<table class="hd-table">
-<thead><tr>${columns.map(([title]) => `<th>${title}</th>`).join("")}</tr></thead>
+<thead><tr>${columns.map(([title, cell]) => `<th${sideOf(cell)}${roomOf(cell)}>${title}</th>`).join("")}</tr></thead>
 <tbody>
 {{#each ${list} as row}}
-<tr>${columns.map(([, cell]) => `<td>${cell}</td>`).join("")}</tr>
+<tr>${columns.map(([, cell]) => `<td${sideOf(cell)}>${cell}</td>`).join("")}</tr>
 {{/each}}
 </tbody>
 </table>{{else}}<p class="hd-note">${empty}</p>{{/if}}`;
@@ -167,7 +174,7 @@ const AGENDA_PRINT = template(
       ["Müşteri", orNone("row.account")],
       ["Telefon", orNone("row.phone", " | phone")],
       ["Sorumlu", orNone("row.owner")],
-      ["Not", "{{row.blank}}"],
+      ["Not", BLANK],
     ],
     "Bu günlerde planlı iş yok."
   ),
