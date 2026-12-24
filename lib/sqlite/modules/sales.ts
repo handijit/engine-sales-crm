@@ -497,6 +497,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
     ...operationTable(operations, "sales", {
       "sales.opportunity.move": operation({
         input: z.object({ id, stage: id, version: z.number().int().nullish() }),
+        write: true,
         run: ({ id: opportunityId, stage, version }) => {
           need(opportunityId);
           const wanted = stagesOf(data).find((each) => each.id === stage);
@@ -513,6 +514,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
           amount: z.number().int().min(0).nullish(),
           order: id.nullish(),
         }),
+        write: true,
         run: ({ amount, id: opportunityId, order }) => {
           const card = openCard(opportunityId);
           opportunities.win(opportunityId, {
@@ -536,6 +538,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
           recontactOn: day.nullish(),
           note: z.string().trim().max(1000).default(""),
         }),
+        write: true,
         run: ({ competitor, id: opportunityId, note, reason, recontactOn }) => {
           const card = openCard(opportunityId);
           if (recontactOn && recontactOn <= clock.today())
@@ -566,6 +569,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
       }),
       "sales.opportunity.defer": operation({
         input: z.object({ id, reopenOn: day }),
+        write: true,
         run: ({ id: opportunityId, reopenOn }) => {
           const card = openCard(opportunityId);
           if (reopenOn <= clock.today())
@@ -589,6 +593,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
       }),
       "sales.opportunity.reopen": operation({
         input: z.object({ id }),
+        write: true,
         run: ({ id: opportunityId }) => {
           const card = need(opportunityId);
           if (card.state === "open")

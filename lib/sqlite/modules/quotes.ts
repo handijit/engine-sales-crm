@@ -444,6 +444,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
           version: z.number().int().nullish(),
           reason: reason.nullish(),
         }),
+        write: true,
         run: ({ id: quoteId, reason: why, version }) => {
           const quote = draftOf(quoteId);
           const card = openOpportunity(opportunityOf(quote));
@@ -494,6 +495,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
             message: "Ret nedenini yazın.",
             path: ["reason"],
           }),
+        write: true,
         run: ({ accepted, id: quoteId, reason: why }) => {
           const quote = waitingOf(quoteId);
           // A version begun after this one says nothing once the customer has answered.
