@@ -24,7 +24,7 @@ import { followupsModule, scanFollowups } from "./modules/followups";
 import { goalsModule } from "./modules/goals";
 import { leadsModule, remindFirstContacts } from "./modules/leads";
 import { partyModule } from "./modules/party";
-import { quotesModule, remindExpired } from "./modules/quotes";
+import { finishAccepted, quotesModule, remindExpired } from "./modules/quotes";
 import { reopenDue, salesModule } from "./modules/sales";
 import { sampleModule } from "./modules/sample";
 import { shellModule } from "./modules/shell";
@@ -82,6 +82,7 @@ const createCrmDataHost = ({
         seedLists(world.data, world.services, program.lists);
       });
       const startDay = (): void => {
+        finishAccepted(world);
         reopenDue(world);
         generateVisits(world);
         markMissed(world);

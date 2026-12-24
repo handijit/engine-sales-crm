@@ -1,5 +1,5 @@
 import { createStore } from "@handijitcom/data/sqlite";
-import { addDays } from "@handijitcom/date";
+import { addDays, instantToZonedTime } from "@handijitcom/date";
 import type {
   CommercialDocument,
   DocumentLine,
@@ -10,6 +10,7 @@ import {
   seriesRecordService,
 } from "@handijitcom/domain-commercial-document/sqlite";
 import type { Opportunity } from "@handijitcom/domain-opportunity";
+import { refusalOf } from "@handijitcom/engine-kit";
 import type { RecordService } from "@handijitcom/engine-kit";
 import {
   operation,
@@ -114,6 +115,71 @@ const remindExpired = ({
         dueAt: `${today}T${MORNING}`,
       }) !== null
   ).length;
+};
+
+/** What an accepted quote brings: its order, numbered, and the order summary kept as it was then. */
+const issueOrder = (
+  { data, outputs, services }: Pick<CrmWorld, "data" | "outputs" | "services">,
+  quoteId: string,
+  date: string
+): void => {
+  const { documents } = services;
+  const begun = data.db
+    .prepare(
+      `SELECT d.id AS id, d.version AS version FROM commercialdocument_link k
+       JOIN commercialdocument_document d ON d.id = k.target_id AND d.deleted_at IS NULL
+       WHERE k.source_id = ? AND k.kind = 'conversion'`
+    )
+    .get(quoteId) as { id: string; version: number } | undefined;
+  const order = begun ?? documents.convert([quoteId], ORDER_DOCUMENT, { date });
+  documents.finalize(order.id, order.version);
+  outputs.render({ output: "order-summary", record: quoteId });
+};
+
+/**
+ * Finishes the quotes 1.0.2 and before left accepted with no order: accepting was not written whole
+ * then, and one cut halfway could neither be accepted again nor print its order summary.
+ */
+const finishAccepted = (world: CrmWorld): void => {
+  const { call, data } = world;
+  const rows = data.db
+    .prepare(
+      `SELECT t.id AS id, t.subtotal AS subtotal, o.id AS opportunity, f.state AS state,
+         (SELECT max(e.created_at) FROM commercialdocument_event e
+          WHERE e.document_id = t.id AND e.kind = 'accepted') AS accepted_at
+       FROM commercialdocument_document t
+       JOIN opportunity_opportunity o ON o.id = t.origin_id AND o.deleted_at IS NULL
+       JOIN casefile_file f ON f.id = o.file_id
+       WHERE t.type = '${QUOTE_DOCUMENT}' AND t.origin_type = '${RELATED_TYPES.opportunity}'
+         AND t.deleted_at IS NULL AND ${QUOTE_STATE_SQL} = 'accepted'
+         AND NOT EXISTS (SELECT 1 FROM commercialdocument_link k
+           JOIN commercialdocument_document d ON d.id = k.target_id
+           WHERE k.source_id = t.id AND k.kind = 'conversion' AND d.finalized_at IS NOT NULL)`
+    )
+    .all() as unknown as {
+    readonly id: string;
+    readonly subtotal: number;
+    readonly opportunity: string;
+    readonly state: string;
+    readonly accepted_at: string;
+  }[];
+  for (const row of rows)
+    try {
+      data.transaction(() => {
+        const { date } = instantToZonedTime(Date.parse(row.accepted_at));
+        issueOrder(world, row.id, date);
+        // One closed by hand since stays as its owner closed it.
+        if (row.state === "open")
+          call("sales.opportunity.win", {
+            id: row.opportunity,
+            amount: row.subtotal,
+            order: row.id,
+          });
+      });
+    } catch (error) {
+      // Refused (a number series closed since): the day starts, and the next start tries again.
+      refusalOf(error);
+    }
 };
 
 /**
@@ -467,12 +533,24 @@ const quotesModule = (world: CrmWorld): OperationTable => {
                 "reason",
                 { reason: "discountReason", limit, highest: most }
               );
-            reasons.insert({
-              document_id: quoteId,
+            const given = {
               max_discount_pct: most,
               limit_pct: limit,
               reason: why,
+            };
+            // A sending cut halfway in 1.0.2 and before left its reason behind.
+            const [kept] = reasons.list({
+              where: "document_id = ?",
+              params: [quoteId],
             });
+            if (kept === undefined)
+              reasons.insert({ document_id: quoteId, ...given });
+            else
+              reasons.update(
+                kept["id"] as string,
+                kept["version"] as number,
+                given
+              );
           }
           documents.finalize(quoteId, version ?? quote.version);
           const sent = documents.recordSent(quoteId, {
@@ -508,16 +586,12 @@ const quotesModule = (world: CrmWorld): OperationTable => {
           }
           const card = opportunityOf(quote);
           documents.setOutcome(quoteId, "accepted");
-          const order = documents.convert([quoteId], ORDER_DOCUMENT, {
-            date: today(),
-          });
-          documents.finalize(order.id, order.version);
+          issueOrder(world, quoteId, today());
           call("sales.opportunity.win", {
             id: card.id,
             amount: quote.totals.subtotal,
             order: quoteId,
           });
-          outputs.render({ output: "order-summary", record: quoteId });
           return pageOf(need(quoteId));
         },
       }),
@@ -525,4 +599,10 @@ const quotesModule = (world: CrmWorld): OperationTable => {
   };
 };
 
-export { ORDER_DOCUMENT, QUOTE_DOCUMENT, quotesModule, remindExpired };
+export {
+  finishAccepted,
+  ORDER_DOCUMENT,
+  QUOTE_DOCUMENT,
+  quotesModule,
+  remindExpired,
+};

@@ -13,8 +13,12 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- A document issued before this version is kept when it is printed or saved as a PDF (`outputs.keep`), not when it
+  is only looked at.
 - Sending or deciding a quote, winning, losing, deferring, moving or reopening an opportunity and converting a
   lead are written whole or not at all; one cut halfway could leave a quote sent with no kept paper.
+- A quote 1.0.2 and before left accepted with no order, cut off halfway, gets its order, its order summary and its
+  won opportunity when the program is opened; a draft left with its discount reason alone can be sent again.
 - Opening the program no longer writes the funnel anew each time.
 - A quote is kept as it was sent and an order summary as it was accepted, not as they were first printed.
 - The general tour also tells Müşteriler, Ürün ve hizmetler, Personel, Ayarlar and Yardım; a test holds its
@@ -22,7 +26,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
-- Requires @handijitcom/app-kit ^8.17.0, @handijitcom/ui ^4.23.0, @handijitcom/electron ^2.7.0, @handijitcom/engine-kit ^2.24.0, @handijitcom/doc-template ^1.7.0, @handijitcom/document-theme ^1.7.2, @handijitcom/domain-party ^1.15.0, @handijitcom/print ^1.4.1, @handijitcom/domain-commercial-document ^2.24.0.
+- Requires @handijitcom/app-kit ^8.18.0, @handijitcom/ui ^4.23.1, @handijitcom/electron ^2.7.0, @handijitcom/engine-kit ^2.24.0, @handijitcom/doc-template ^1.7.0, @handijitcom/document-theme ^1.8.0, @handijitcom/domain-party ^1.15.0, @handijitcom/print ^1.5.0, @handijitcom/domain-commercial-document ^2.24.0.
 
 ## [1.0.2] - 2026-12-23
 
