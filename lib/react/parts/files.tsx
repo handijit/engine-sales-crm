@@ -27,6 +27,7 @@ const Files = ({
       today={todayIso()}
       hasOpenButton
       isAddPrimary={false}
+      canAddWithoutFile={false}
     />
   );
 };

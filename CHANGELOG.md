@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Added
 
 - Values entered by hand are edited in their cells in every list and on every record's tabs, checked and written as
@@ -31,8 +33,8 @@ All notable changes to this package are documented here. The format follows
   group's, else the company's. The cards whose rate is the company's are emptied once; the others keep theirs. A
   quote's line keeps the rate it was written with, and the product's page says the rate and where it comes from.
 - Whoever left and a source no longer used are offered in no form and no cell; a record that has one keeps its name.
-- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-attachment ^2.0.0 (a document
-  may be written down before its file is there), domain-case-file ^1.1.1, domain-commercial-document ^2.25.0, domain-party ^1.19.0,
+- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-attachment ^2.0.0 (Ekler takes
+  files alone; a document without one is not offered), domain-case-file ^1.1.1, domain-commercial-document ^2.25.0, domain-party ^1.19.0,
   domain-product ^4.0.0, engine-kit ^2.27.0 and ui ^4.25.0.
 - A quote's lines have no VAT column. The VAT stands under the lines, with one rate for those without a card; the
   printed quote and the kept rates are as they were.

@@ -124,3 +124,31 @@ it("turns a lead into a customer and an opportunity on one screen", async () => 
     { name: "Derya Ak" },
   ]);
 });
+
+it("offers Geri al once a draft is deleted with its opportunity, and both come back", async () => {
+  const team = createTeam();
+  const account = team.customer("Arısan Gıda", {
+    owner: team.person("Elif Aksoy"),
+  });
+  team.call("quotes.quote.start", { account });
+  await openProgram("Teklifler", { team });
+  await screen.findByText("22.12.2026 teklifi");
+  fireEvent.click(
+    document.querySelector("[data-ui-record-link]") as HTMLElement
+  );
+  await screen.findByRole("combobox", { name: /Satır ekle/ });
+  await click("Diğer işlemler");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Taslağı sil" }));
+  await screen.findByText(/onunla açılan fırsat/);
+  const question = within(screen.getByRole("dialog"));
+  fireEvent.click(question.getByRole("button", { name: "Taslağı sil" }));
+  await waitFor(() => {
+    expect(team.list("sales.opportunity")).toHaveLength(0);
+  });
+  await click("Geri al");
+  await waitFor(() => {
+    expect(team.list("sales.opportunity")).toHaveLength(1);
+    expect(quoteOf(team)).toBe("22.12.2026 teklifi");
+  });
+  await screen.findByText("22.12.2026 teklifi");
+});
