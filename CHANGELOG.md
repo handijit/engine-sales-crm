@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-24
+
 ### Added
 
 - Ayarlar › Belge seçenekleri: the logo, the phone, the signature boxes, the VAT
