@@ -15,7 +15,7 @@ type Rows = {
 const TODAY = "2026-12-22";
 
 const createBusy = () => {
-  const team = createTeam();
+  const team = createTeam(undefined, { isWatched: false });
   const owner = team.person("Ayşe");
   const account = team.customer("Kaya", { owner });
   /** Every row of a record, a page of 100 at a time as a card's list reads them. */

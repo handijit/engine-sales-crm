@@ -7,7 +7,7 @@ import { qaFolder } from "@handijitcom/qa";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { answerDialogs, button, menu, row, settings, tab } from "./drive";
+import { answerDialogs, button, menu, settings, tab, openRow } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
 const PNG = Buffer.from(
@@ -27,7 +27,7 @@ const openTab =
   (item: string, name: RegExp) =>
   async (page: Page): Promise<void> => {
     await menu(page, item);
-    await row(page, name).click();
+    await openRow(page, name);
     await tab(page, "Ekler");
   };
 /** Each kind of record that keeps files, with the files given to it. */

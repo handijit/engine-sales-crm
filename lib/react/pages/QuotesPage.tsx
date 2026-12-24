@@ -5,12 +5,11 @@ import { useState } from "react";
 
 import type { QuoteRow } from "../answers";
 import { NewQuoteDialog } from "../dialogs/quote";
+import { Go } from "../parts/links";
 import { RecordList } from "../parts/record-list";
-import { QUOTE_COLUMNS } from "../parts/record-opportunities";
+import { quoteColumns } from "../parts/record-opportunities";
 import type { QuotesTab, Route } from "../routes";
 import { QuoteRules } from "./rules";
-
-const [NUMBER, ...OTHERS] = QUOTE_COLUMNS;
 
 /** Teklifler: what was offered and what became of it. */
 const QuotesPage = ({
@@ -18,7 +17,7 @@ const QuotesPage = ({
 }: {
   readonly tab?: QuotesTab;
 }): ReactElement => {
-  const { term } = useEngine();
+  const { call, term } = useEngine();
   const navigation = useNavigation<Route>();
   const [isAdding, setAdding] = useState(false);
   const filtered = (
@@ -51,15 +50,23 @@ const QuotesPage = ({
             "Teklifi fırsatın sayfasındaki “Teklif hazırla” ile ya da buradan açın.",
         })}
         onOpen={({ id }) => navigation.navigate({ view: "quote", id })}
-        columns={() => [
-          NUMBER as (typeof QUOTE_COLUMNS)[number],
-          {
-            key: "account",
-            label: "Müşteri",
-            render: (row) => row.account_name,
-          },
-          ...OTHERS,
-        ]}
+        columns={(_tab, onChanged) => {
+          const [number, ...others] = quoteColumns(call, onChanged);
+          return [
+            number as (typeof others)[number],
+            {
+              key: "account",
+              label: "Müşteri",
+              readOnly: "page",
+              render: (row) => (
+                <Go to={{ view: "account", id: row.account }}>
+                  {row.account_name}
+                </Go>
+              ),
+            },
+            ...others,
+          ];
+        }}
       />
       {isAdding && <NewQuoteDialog onClose={() => setAdding(false)} />}
     </>

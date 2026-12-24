@@ -143,7 +143,7 @@ const LeadRules = (): ReactElement => (
       emptyMessage="Henüz atama kuralı yok; yeni adayın sorumlusunu siz seçersiniz."
       columns={[
         {
-          key: "order",
+          key: "sort_order",
           label: "Sıra",
           isNumeric: true,
           render: (row) => String(row.sort_order),

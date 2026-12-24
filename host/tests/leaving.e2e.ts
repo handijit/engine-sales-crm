@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { button, dialog, field, menu, row, slow, tab } from "./drive";
+import { button, dialog, field, menu, row, slow, tab, openRow } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 import { choose, click } from "./screens";
 
@@ -40,7 +40,7 @@ test("a save that ends after its page was left pulls nobody back", async () => {
 
   await test.step("a quote made from its opportunity", async () => {
     await menu(page, "Fırsatlar");
-    await row(page, /Kalıphane bakım anlaşması/).click();
+    await openRow(page, /Kalıphane bakım anlaşması/);
     await click(page, "Teklif hazırla");
     await leaves(page, toReports);
     await menu(page, "Teklifler");
@@ -50,7 +50,7 @@ test("a save that ends after its page was left pulls nobody back", async () => {
 
   await test.step("a quote's new version", async () => {
     await tab(page, "Gönderildi");
-    await row(page, /Kardelen Un/).click();
+    await openRow(page, /Kardelen Un/);
     await choose(page, "Yeni sürüm");
     await leaves(page, toReports);
   });
@@ -58,7 +58,7 @@ test("a save that ends after its page was left pulls nobody back", async () => {
   await test.step("a lead turned into a customer", async () => {
     await menu(page, "Adaylar");
     await tab(page, "Tümü");
-    await row(page, /Tuna Bisiklet/).click();
+    await openRow(page, /Tuna Bisiklet/);
     await click(page, "Müşteriye dönüştür");
     await click(page, "İleri");
     await click(page, "İleri");
@@ -86,7 +86,7 @@ test("a save that ends after its page was left pulls nobody back", async () => {
   await test.step("a draft quote that is removed", async () => {
     await menu(page, "Teklifler");
     await tab(page, "Taslak");
-    await row(page, /Filtre değişimi/).click();
+    await openRow(page, /Filtre değişimi/);
     await removes("Taslağı sil", "Taslağı sil", "Filtre değişimi");
     await menu(page, "Teklifler");
     await tab(page, "Taslak");
@@ -97,7 +97,7 @@ test("a save that ends after its page was left pulls nobody back", async () => {
   await test.step("a product that is removed", async () => {
     await menu(page, "Ürün ve hizmetler");
     await tab(page, "Tümü");
-    await row(page, /Hava kaçağı ölçümü/).click();
+    await openRow(page, /Hava kaçağı ölçümü/);
     await removes("Sil", "Sil", "Ürün ve hizmetler");
   });
 

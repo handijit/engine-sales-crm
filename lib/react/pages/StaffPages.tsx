@@ -37,14 +37,14 @@ const Goals = (): ReactElement => (
     initial={{ period: "quarter", starts_on: todayIso() }}
     columns={[
       {
-        key: "period",
+        key: "period_name",
         label: "Dönem",
         isAlwaysVisible: true,
         render: (row) => row.period_name,
       },
-      { key: "who", label: "Kim", render: ({ who }) => who },
+      { key: "staff", label: "Kim", render: ({ who }) => who },
       {
-        key: "group",
+        key: "product_group",
         label: "Ürün grubu",
         render: (row) => row.product_group_name ?? "Bütün ürünler",
       },

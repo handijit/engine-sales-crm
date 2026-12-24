@@ -2,7 +2,7 @@
 import type { TaskSpec } from "@handijitcom/qa";
 import { expect } from "@playwright/test";
 
-import { button, dialog as box, field, menu, row, tab } from "./drive";
+import { button, dialog as box, field, menu, row, tab, openRow } from "./drive";
 import { asPage, choose, click } from "./screens";
 
 export const TASKS: readonly TaskSpec[] = [
@@ -31,7 +31,7 @@ export const TASKS: readonly TaskSpec[] = [
     run: async (page) => {
       const own = asPage(page);
       await menu(own, "Adaylar");
-      await row(own, /Defne Kozmetik/).click();
+      await openRow(own, /Defne Kozmetik/);
       await click(own, "Görüşmeyi yaz");
       await field(box(own), "Sonuç").fill("Kapasite artıracak, teklif istedi");
       await click(box(own), "Kaydet");
@@ -46,7 +46,7 @@ export const TASKS: readonly TaskSpec[] = [
     name: "G3 Üç satırlık teklif, PDF'i hazır",
     start: async (page) => {
       await menu(asPage(page), "Fırsatlar");
-      await row(asPage(page), /Kalıphane bakım anlaşması/).click();
+      await openRow(asPage(page), /Kalıphane bakım anlaşması/);
       await button(asPage(page), "Teklif hazırla").waitFor();
     },
     budget: { clicks: 8, keys: 60 },
@@ -78,7 +78,7 @@ export const TASKS: readonly TaskSpec[] = [
       await asPage(page).keyboard.press("Escape");
       await menu(asPage(page), "Teklifler");
       await tab(asPage(page), "Gönderildi");
-      await row(asPage(page), /Kardelen Un/).click();
+      await openRow(asPage(page), /Kardelen Un/);
       await button(asPage(page), "Kabul edildi").waitFor();
     },
     budget: { clicks: 4 },
@@ -99,7 +99,7 @@ export const TASKS: readonly TaskSpec[] = [
     budget: { clicks: 4, keys: 60 },
     run: async (page) => {
       const own = asPage(page);
-      await row(own, /Örnek Yapı/).click();
+      await openRow(own, /Örnek Yapı/);
       await click(own, /^Gönder/);
       await box(own).getByRole("textbox").fill("Yıl sonu stok indirimi");
       await click(box(own), "Gönder");
@@ -126,7 +126,7 @@ export const TASKS: readonly TaskSpec[] = [
     name: "G7 Fırsat kaybedildi",
     start: async (page) => {
       await menu(asPage(page), "Fırsatlar");
-      await row(asPage(page), /Dolum hattı kompresörü/).click();
+      await openRow(asPage(page), /Dolum hattı kompresörü/);
       await button(asPage(page), "Teklif hazırla").waitFor();
     },
     budget: { clicks: 4, keys: 60 },

@@ -8,6 +8,8 @@ import {
   assertQaPassed,
   defineQa,
   electronHooks,
+  engineOf,
+  keepScreenList,
   qaFolder,
   runQa,
 } from "@handijitcom/qa";
@@ -19,6 +21,11 @@ import { answerDialogs, menu, settings, tab } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 import { asPage, click, screens } from "./screens";
 import { TASKS } from "./tasks";
+
+/** The engine's own folder, and the folder of the runs' reports. */
+const ROOT = join(import.meta.dirname, "../..");
+const REPORTS = join(import.meta.dirname, "../qa-report");
+const ENGINE = engineOf(ROOT);
 
 /**
  * Where a button leads that is not named after its page: a home page's box is a count, its list a
@@ -77,13 +84,15 @@ const run = async (
     page,
     defineQa({
       app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+      // What the read-only program shows is not all a screen has: its report counts for no list.
+      ...(isReadOnly ? {} : { engine: ENGINE }),
       targets: TARGETS,
       // A document's totals write the discount with its sign; it is nobody's debt.
       rules: { balanceExempt: ["Taslak teklif"] },
       ...definition,
     }),
     {
-      out: join(import.meta.dirname, "../qa-report", name),
+      out: join(REPORTS, name),
       checks: [...checks],
     }
   );
@@ -187,3 +196,13 @@ for (let from = 0; from < ALL.length; from += GROUP) {
       checks: ["buttons"],
     }));
 }
+
+// Last: what passed above, for the programs of this engine to leave out of their own runs.
+test("QA screen list", () => {
+  keepScreenList({
+    reports: REPORTS,
+    engine: ENGINE,
+    program: PROGRAM,
+    file: join(ROOT, "qa-screens.json"),
+  });
+});

@@ -68,17 +68,19 @@ const SeriesList = (): ReactElement => (
       },
       { key: "name", label: "Ad", render: ({ name }) => name },
       {
-        key: "type",
+        key: "document_type",
         label: "Belge türü",
         render: (row) => labelOf(NUMBERED_DOCUMENTS, row.document_type),
       },
       {
-        key: "use",
-        label: "Kullanımı",
-        render: (row) => {
-          if (!row.is_active) return "Kullanımda değil";
-          return row.is_default ? "Kendiliğinden seçilir" : "–";
-        },
+        key: "is_default",
+        label: "Kendiliğinden seçilir",
+        render: (row) => (row.is_default ? "Evet" : "Hayır"),
+      },
+      {
+        key: "is_active",
+        label: "Kullanımda",
+        render: (row) => (row.is_active ? "Evet" : "Hayır"),
       },
     ]}
   />

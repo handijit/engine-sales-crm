@@ -14,6 +14,7 @@ import { ActionDialog, AskFirst } from "../dialogs/action";
 import { MessageTo } from "../dialogs/message";
 import { DayField, LongTextField, MoneyField } from "../fields";
 import { Badge, dayText, moneyText, useRun } from "../kit";
+import { Go } from "../parts/links";
 import { RecordList } from "../parts/record-list";
 import type { FollowupsTab, Route } from "../routes";
 import { followupState } from "../states";
@@ -136,16 +137,21 @@ const Contracts = (): ReactElement => {
             key: "account",
             label: "Müşteri",
             isAlwaysVisible: true,
-            render: (row) => row.account_name,
+            readOnly: "page",
+            render: (row) => (
+              <Go to={{ view: "account", id: row.account }}>
+                {row.account_name}
+              </Go>
+            ),
           },
           { key: "title", label: "Sözleşme", render: ({ title }) => title },
           {
-            key: "ends",
+            key: "ends_on",
             label: "Bitiş",
             render: (row) => dayText(row.ends_on),
           },
           {
-            key: "left",
+            key: "days_left",
             label: "Kalan gün",
             isNumeric: true,
             render: (row) =>
@@ -265,9 +271,18 @@ const FollowupsPage = ({
             key: "account",
             label: "Müşteri",
             isAlwaysVisible: true,
-            render: (row) => row.account_name,
+            readOnly: "page",
+            render: (row) => (
+              <Go to={{ view: "account", id: row.account }}>
+                {row.account_name}
+              </Go>
+            ),
           },
-          { key: "detail", label: "Neden", render: ({ detail }) => detail },
+          {
+            key: "reason",
+            label: "Neden",
+            render: ({ detail }) => detail,
+          },
           {
             key: "due_on",
             label: "Tarih",

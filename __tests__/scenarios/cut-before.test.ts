@@ -106,7 +106,8 @@ const writesIn = (folder: string): unknown => {
 /** A quote taken to `step` the old way; answers a copy of the disk at each point it could stop. */
 const cutEverywhere = (step: "send" | "decide") => {
   old.isOn = true;
-  const team = createTeam();
+  // Written in pieces, as 1.0.2 did: what the watch refuses is what this test needs.
+  const team = createTeam(undefined, { isWatched: false });
   old.isOn = false;
   const owner = team.person("Ayşe Demir");
   const deal = team.opportunity(team.customer("Kaya", { owner }), owner, {

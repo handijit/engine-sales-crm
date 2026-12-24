@@ -281,18 +281,23 @@ const stageRecord = (world: CrmWorld): RecordService => {
     },
     write: ({ previous, value }) => {
       const state = (previous?.["state"] as string | undefined) ?? "open";
+      // Won is certain, lost is nothing, one put off is in no forecast; they have no place in a row.
+      if (previous !== null && state !== "open")
+        for (const field of ["probability", "sort_order", "needs_quote"])
+          if (value(field) !== previous[field])
+            throw crmError(
+              "WRONG_STATUS",
+              "Kazanma, kaybetme ve erteleme aşamasının yalnız adı değişir.",
+              field
+            );
       return {
         ...(previous === null
           ? { stage_key: `s${newId().replaceAll("-", "").slice(-12)}`, state }
           : {}),
         ...freeName(data, "crm_stage", value("name") as string, previous?.id),
-        // Won is certain, lost is nothing, and one put off is in no forecast.
-        probability:
-          state === "open"
-            ? value("probability")
-            : (previous as RecordServiceRow)["probability"],
+        probability: value("probability"),
         sort_order: value("sort_order"),
-        needs_quote: state === "open" && value("needs_quote") === true,
+        needs_quote: value("needs_quote") === true,
       };
     },
     saved: () => {

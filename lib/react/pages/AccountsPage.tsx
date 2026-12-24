@@ -15,6 +15,7 @@ import { useState } from "react";
 import type { AccountRow, PersonRow } from "../answers";
 import { RecordDialog } from "../dialogs/record";
 import { dayText, useNamed } from "../kit";
+import { Go } from "../parts/links";
 import { useLanding } from "../landing";
 import type { Named } from "../kit";
 import { RecordList } from "../parts/record-list";
@@ -67,7 +68,14 @@ const People = (): ReactElement => (
         isAlwaysVisible: true,
         render: ({ name }) => name,
       },
-      { key: "account", label: "Müşteri", render: (row) => row.account_name },
+      {
+        key: "account",
+        label: "Müşteri",
+        readOnly: "page",
+        render: (row) => (
+          <Go to={{ view: "account", id: row.account }}>{row.account_name}</Go>
+        ),
+      },
       { key: "title", label: "Görev", render: ({ title }) => title ?? "–" },
       {
         key: "role",
@@ -144,13 +152,13 @@ const AccountsPage = ({
             render: (row) => row.owner_name ?? "Yok",
           },
           {
-            key: "open",
+            key: "open_opportunities",
             label: "Açık fırsat",
             isNumeric: true,
             render: (row) => String(row.open_opportunities),
           },
           {
-            key: "last",
+            key: "last_contact",
             label: "Son temas",
             render: (row) => dayText(row.last_contact),
           },

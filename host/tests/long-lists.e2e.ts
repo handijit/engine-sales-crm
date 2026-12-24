@@ -7,7 +7,7 @@ import { qaFolder } from "@handijitcom/qa";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { answerDialogs, button, menu, row, settings, tab } from "./drive";
+import { answerDialogs, button, menu, settings, tab, openRow } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
 const more = (scope: Page | Locator): Locator =>
@@ -82,7 +82,7 @@ test("every row of a long list comes onto the screen", async () => {
   await test.step("a customer's card", async () => {
     await menu(page, "Müşteriler");
     await tab(page, "Tümü");
-    await row(page, /Arısan Gıda/).click();
+    await openRow(page, /Arısan Gıda/);
     await tab(page, "Fırsatlar");
     await expect(page.locator("tbody tr")).toHaveCount(100);
     await more(page).click();

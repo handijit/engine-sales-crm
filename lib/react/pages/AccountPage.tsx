@@ -78,7 +78,7 @@ const People = ({ account }: { readonly account: string }): ReactElement => (
       },
       { key: "email", label: "E-posta", render: ({ email }) => email ?? "–" },
       {
-        key: "left",
+        key: "ends_on",
         label: "Ayrılış",
         render: (row) => dayText(row.ends_on),
       },

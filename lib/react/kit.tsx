@@ -53,6 +53,8 @@ const nowLocal = (): string => {
     .slice(0, 16);
 };
 
+type Call = ReturnType<typeof useEngine>["call"];
+
 type State = { readonly label: string; readonly tone: StatusTone };
 const Badge = ({ label, tone }: State): ReactElement => (
   <StatusBadge tone={tone}>{label}</StatusBadge>
@@ -171,6 +173,18 @@ const useRun = (): {
   };
 };
 
+/** Saves a table's cell: null when it is kept, else why not, said beside the cell. */
+const saveCell = async (
+  work: () => Promise<unknown>
+): Promise<string | null> => {
+  try {
+    await work();
+    return null;
+  } catch (error) {
+    return sayError(error);
+  }
+};
+
 /** An act of a question; what it is refused for is said in a message. */
 const act = async (work: () => Promise<unknown>): Promise<void> => {
   try {
@@ -209,7 +223,7 @@ const useNamed = <Item extends Named = Named>(
   return useMemo(() => load.data ?? [], [load.data]);
 };
 
-export type { Desk, Named, Page, RunOptions, State };
+export type { Call, Desk, Named, Page, RunOptions, State };
 export {
   act,
   Badge,
@@ -220,6 +234,7 @@ export {
   momentText,
   moneyText,
   nowLocal,
+  saveCell,
   useDesk,
   useNamed,
   useRun,

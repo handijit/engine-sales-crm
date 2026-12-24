@@ -6,6 +6,27 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Values entered by hand are edited in their cells in every list and on every record's tabs, checked and written as
+  the form writes them: a phone, a person responsible, an amount, a day, a price, a rate, a yes or no. An open
+  opportunity's stage moves in its cell, a draft quote's last day is written in the list. What the program works out,
+  a sent quote, a finished activity and a closed opportunity are only read.
+- A record's name opens it, and a customer's name in any list opens the customer.
+- `qa-screens.json`: the screens this engine's window tested, for its programs to leave out (qa's `qaScopes`).
+- The test world fails an operation that writes outside one transaction (`isWatched`).
+
+### Changed
+
+- A quote's lines have no VAT column. The VAT stands under the lines, with one rate for those without a card; the
+  printed quote and the kept rates are as they were.
+- Belge serileri shows "Kendiliğinden seçilir" and "Kullanımda" in columns of their own.
+
+### Fixed
+
+- Changing the chance, the place or the quote rule of the stages of winning, losing and putting off is refused with
+  its reason; it was dropped without a word.
+
 ## [1.0.4] - 2026-12-24
 
 ### Changed

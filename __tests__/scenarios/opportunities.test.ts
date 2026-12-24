@@ -143,7 +143,14 @@ it("has the stages the business says, one open at least", () => {
   const team = createFunnel();
   const won = team.named(STAGE, "Kazanıldı");
   expect(team.keeps(STAGE, won)).toBe("BLOCKED");
-  team.change(STAGE, won, { name: "Kazandık", probability: 10 });
+  team.change(STAGE, won, { name: "Kazandık" });
+  expect(
+    team.refusal(`${STAGE}:save`, {
+      id: won,
+      version: team.get(STAGE, won).version,
+      probability: 10,
+    })
+  ).toBe("WRONG_STATUS");
   expect(team.get(STAGE, won)["probability"]).toBe(10_000);
   const used = team.named(STAGE, "Yeni");
   team.opportunity(team.kaya, team.ayse);

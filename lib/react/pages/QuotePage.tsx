@@ -20,10 +20,8 @@ import {
   BUILT_IN_DOCUMENT_TYPES,
   COMMERCIAL_DOCUMENT_TEXTS,
 } from "@handijitcom/domain-commercial-document";
-import type { LineInput } from "@handijitcom/domain-commercial-document";
 import { CommercialDocumentEditor } from "@handijitcom/domain-commercial-document/react";
 import type { CommercialDocumentEditorHandle } from "@handijitcom/domain-commercial-document/react";
-import { PIECE, PRODUCT_TYPE } from "@handijitcom/engine-sales-crm";
 import {
   Alert,
   ConfirmDialog,
@@ -44,6 +42,8 @@ import { Badge, dayText, Fact, Facts, moneyText, useRun } from "../kit";
 import { useLanding } from "../landing";
 import { Go } from "../parts/links";
 import { ProductPicker } from "../parts/product-picker";
+import { draftOf, writeDraft } from "../parts/quote-draft";
+import type { QuoteDraft } from "../parts/quote-draft";
 import { writes } from "../parts/writes";
 import type { Route } from "../routes";
 import { quoteState } from "../states";
@@ -60,30 +60,6 @@ const nameOf = ({
   const name = number === null ? "Taslak teklif" : `Teklif ${number}`;
   return revision > 1 ? `${name}, sürüm ${String(revision)}` : name;
 };
-
-type Draft = Pick<
-  QuoteView,
-  "deliveryTerms" | "note" | "paymentTerms" | "validUntil" | "version"
-> & { readonly lines: readonly LineInput[] };
-
-const draftOf = (quote: QuoteView): Draft => ({
-  version: quote.version,
-  validUntil: quote.validUntil,
-  paymentTerms: quote.paymentTerms,
-  deliveryTerms: quote.deliveryTerms,
-  note: quote.note,
-  lines: quote.lines.map((line) => ({
-    id: line.id,
-    item:
-      line.product === null ? null : { type: PRODUCT_TYPE, id: line.product },
-    description: line.description,
-    quantity: line.quantity as never,
-    unitCode: line.unit,
-    unitPrice: line.unitPrice as never,
-    discountRates: line.discount === 0 ? [] : [line.discount as never],
-    vatRate: line.vatRate as never,
-  })),
-});
 
 type PageProps = {
   readonly quote: QuoteView;
@@ -174,7 +150,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
     0,
     ...draft.lines.map(({ discountRates }) => discountRates?.[0] ?? 0)
   );
-  const change = (patch: Partial<Draft>): void => {
+  const change = (patch: Partial<QuoteDraft>): void => {
     setDraft((now) => ({ ...now, ...patch }));
     setDirty(true);
     setFailure(null);
@@ -182,24 +158,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   /** Keeps what is on the page; the version to go on from comes back with it. */
   const keep = async (): Promise<number> => {
     if (!isDirty) return draft.version;
-    const saved = await call<QuoteView>("quotes.quote.write", {
-      id: quote.id,
-      version: draft.version,
-      validUntil: draft.validUntil,
-      paymentTerms: draft.paymentTerms,
-      deliveryTerms: draft.deliveryTerms,
-      note: draft.note,
-      lines: draft.lines.map((line) => ({
-        id: line.id ?? null,
-        product: line.item?.id ?? null,
-        description: line.description ?? "",
-        quantity: line.quantity,
-        unit: line.unitCode ?? PIECE,
-        unitPrice: line.unitPrice ?? 0,
-        discount: line.discountRates?.[0] ?? 0,
-        vatRate: line.vatRate ?? 0,
-      })),
-    });
+    const saved = await writeDraft(call, quote.id, draft);
     setDraft(draftOf(saved));
     setDirty(false);
     return saved.version;
@@ -276,7 +235,6 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                 )}
                 <CommercialDocumentEditor
                   ref={editor}
-                  isAmountWithoutVat
                   isSubmitHidden
                   value={{
                     type: "quote",
@@ -323,6 +281,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                   addForm={
                     <ProductPicker
                       today={today}
+                      lines={draft.lines}
                       onAdd={(line) =>
                         change({ lines: [...draft.lines, line] })
                       }
@@ -506,6 +465,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                     },
                     {
                       key: "quantity",
+                      readOnly: "final",
                       label: "Miktar",
                       isNumeric: true,
                       render: ({ quantity, unit }) =>
@@ -513,6 +473,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                     },
                     {
                       key: "price",
+                      readOnly: "final",
                       label: "Birim fiyat",
                       isMoney: true,
                       render: ({ unitPrice }) =>
@@ -520,19 +481,15 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                     },
                     {
                       key: "discount",
+                      readOnly: "final",
                       label: "İskonto",
                       isNumeric: true,
                       render: ({ discount }) =>
                         discount === 0 ? "–" : rateText(discount),
                     },
                     {
-                      key: "vat",
-                      label: "KDV",
-                      isNumeric: true,
-                      render: ({ vatRate }) => rateText(vatRate),
-                    },
-                    {
                       key: "amount",
+                      readOnly: "computed",
                       label: "Tutar (KDV hariç)",
                       isMoney: true,
                       render: ({ amount }) => moneyText(amount),
@@ -583,6 +540,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                 columns={[
                   {
                     key: "revision",
+                    readOnly: "final",
                     label: "Sürüm",
                     isAlwaysVisible: true,
                     render: ({ revision }) => String(revision),
@@ -594,6 +552,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                   },
                   {
                     key: "grand",
+                    readOnly: "computed",
                     label: "Genel toplam",
                     isMoney: true,
                     render: ({ grand }) => moneyText(grand),

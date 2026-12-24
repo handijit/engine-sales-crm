@@ -14,6 +14,7 @@ import { useState } from "react";
 import { OwnerSelect } from "../fields";
 import { useSettled } from "../kit";
 import type { Page } from "../kit";
+import { useEditableColumns } from "./editable";
 
 type ListTab<Id extends string> = {
   readonly id: Id;
@@ -44,8 +45,14 @@ type RecordListProps<Row extends { readonly id: string }, Id extends string> = {
   readonly panels?: readonly PanelTab<Id>[];
   readonly tab: Id;
   readonly onTab: (tab: Id) => void;
-  readonly columns: (tab: Id) => readonly DataTableColumn<Row>[];
+  /** The second argument reads the list again, for a cell the page saves its own way. */
+  readonly columns: (
+    tab: Id,
+    onChanged: () => void
+  ) => readonly DataTableColumn<Row>[];
   readonly onOpen: (row: Row) => void;
+  /** A row the program no longer lets change: its cells are only read. */
+  readonly isClosed?: (row: Row) => boolean;
   readonly add?: Add;
   readonly searchPlaceholder: string;
   readonly empty: (tab: Id) => {
@@ -73,6 +80,7 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
   columns,
   empty,
   instead = null,
+  isClosed,
   isOwned = false,
   moreActions,
   onOpen,
@@ -122,6 +130,16 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
     current === undefined ? {} : queryOf(current.filters),
     [round]
   );
+  const changed = (): void => {
+    load.reload();
+    // A new owner or a new day may take the row to another tab.
+    counts.reload();
+  };
+  const editable = useEditableColumns<Row>(record, {
+    isClosed,
+    onOpen,
+    onChanged: changed,
+  });
   // The rows of the tab before are of another kind: they are not drawn while the next one loads.
   const [drawn, setDrawn] = useState(tab);
   if (!load.isLoading && drawn !== tab) setDrawn(tab);
@@ -192,7 +210,7 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
         onSort={(field, direction) =>
           setSort({ field, direction: DIRECTIONS[direction] })
         }
-        columns={columns(tab).map((column) =>
+        columns={editable(columns(tab, changed)).map((column) =>
           column.key === order?.field
             ? {
                 ...column,

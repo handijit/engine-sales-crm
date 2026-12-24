@@ -21,10 +21,11 @@ type Line = {
 };
 
 /** A sales team at work for a test: its clock, its people and the steps every scenario takes. */
-const createTeam = (start = START) => {
+const createTeam = (start = START, { isWatched = true } = {}) => {
   let moment = Date.parse(start);
   let opened: CrmWorld | undefined;
   const world: TestWorld = createTestWorld({
+    isWatched,
     now: () => moment,
     sector: {
       operations: (engine) => {
@@ -130,6 +131,7 @@ const createTeam = (start = START) => {
       call<{ label: string }>("core.undo", {
         step: call<{ step: number }>("core.undo.peek").step,
       }).label,
+    now: () => moment,
     startDay: () => call("shell.day.start"),
     /** The clock moves on by days, at the same hour. */
     pass: (days: number): void => {
@@ -141,5 +143,7 @@ const createTeam = (start = START) => {
   };
 };
 
-export type { Row };
+type Team = ReturnType<typeof createTeam>;
+
+export type { Row, Team };
 export { createTeam };

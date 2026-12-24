@@ -49,7 +49,7 @@ const Sources = (): ReactElement => (
         render: ({ name }) => name,
       },
       {
-        key: "leads",
+        key: "lead_count",
         label: "Aday",
         isNumeric: true,
         render: (row) => String(row.lead_count),

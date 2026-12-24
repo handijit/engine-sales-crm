@@ -1,5 +1,6 @@
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import { formatPrice } from "@handijitcom/app-kit";
+import { cardlessVat } from "@handijitcom/domain-commercial-document";
 import type { LineInput } from "@handijitcom/domain-commercial-document";
 import { vatRateOn } from "@handijitcom/domain-tax";
 import {
@@ -19,10 +20,13 @@ const ONE = 10_000;
 
 /** Satır ekle: a product or a service by its name or code, or what was typed as it stands. */
 const ProductPicker = ({
+  lines,
   onAdd,
   today,
 }: {
   readonly today: string;
+  /** The quote's lines so far: one more without a card has the VAT chosen for them. */
+  readonly lines: readonly LineInput[];
   readonly onAdd: (line: LineInput) => void;
 }): ReactElement => {
   const { call } = useEngine();
@@ -54,8 +58,8 @@ const ProductPicker = ({
         description: asked,
         quantity: ONE as never,
         unitCode: PIECE,
-        // A line typed by hand starts at the general rate, never as exempt.
-        vatRate: vatRateOn("general", today) as never,
+        // The first typed by hand starts at the general rate, never as exempt.
+        ...cardlessVat(lines, vatRateOn("general", today) as never),
       });
     setSearch("");
   };

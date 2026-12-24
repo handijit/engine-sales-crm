@@ -2,7 +2,7 @@
 import type { QaDefinition, QaPage } from "@handijitcom/qa";
 import type { Locator, Page } from "@playwright/test";
 
-import { button, menu, row, settings, tab } from "./drive";
+import { button, menu, row, settings, tab, openRow, openLink } from "./drive";
 
 /** qa hands its structural page; the program's page is Playwright's. */
 export const asPage = (page: QaPage): Page => page as unknown as Page;
@@ -35,7 +35,7 @@ const at =
   async (page: QaPage): Promise<void> => {
     await menu(asPage(page), item);
     if (listTab !== undefined) await tab(asPage(page), listTab);
-    if (text !== undefined) await row(asPage(page), text).click();
+    if (text !== undefined) await openRow(asPage(page), text);
     if (own !== undefined) await tab(asPage(page), own);
   };
 
@@ -79,11 +79,11 @@ const SCREENS: Screen[] = [
     name: "Aktivite",
     open: at("Ajanda", "Bu hafta"),
     dialogs: [
-      { name: "Aktivite", open: (page) => waitingRow(asPage(page)).click() },
+      { name: "Aktivite", open: (page) => openLink(waitingRow(asPage(page))) },
       ...["Değiştir", "Zamanını değiştir", "Sil"].map((name) => ({
         name: `Aktivite: ${name}`,
         open: async (page: QaPage) => {
-          await waitingRow(asPage(page)).click();
+          await openLink(waitingRow(asPage(page)));
           await click(asPage(page), name);
         },
       })),

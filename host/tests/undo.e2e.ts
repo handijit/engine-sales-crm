@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { button, dialog, field, menu, row } from "./drive";
+import { button, dialog, field, menu, row, openRow } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 import { choose } from "./screens";
 
@@ -34,7 +34,7 @@ test("a message takes back its own act and no other", async () => {
 
   await test.step("not what was written after it", async () => {
     await menu(page, "Personel");
-    await row(page, /Elif Aksoy/).click();
+    await openRow(page, /Elif Aksoy/);
     await leaves();
     const box = await act(page, "Bilgileri düzenle");
     await field(box, "Ad soyad").fill("Elif Aksoy Kaya");
@@ -53,7 +53,7 @@ test("a message takes back its own act and no other", async () => {
 
   await test.step("and from another screen, which then shows it", async () => {
     await menu(page, "Personel");
-    await row(page, /Murat Çetin/).click();
+    await openRow(page, /Murat Çetin/);
     await leaves();
     await menu(page, "Personel");
     await expect(row(page, /Elif|Murat/)).toHaveCount(0);

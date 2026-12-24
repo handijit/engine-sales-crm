@@ -19,7 +19,9 @@ import type { BoardStage, OpportunityRow, StageRow } from "../answers";
 import { OpportunityDialog } from "../dialogs/opportunity";
 import { Badge, dayText, moneyText, useRun } from "../kit";
 import type { Named } from "../kit";
+import { Go } from "../parts/links";
 import { RecordList } from "../parts/record-list";
+import { isClosed, useStageCell } from "../parts/record-opportunities";
 import type { OpportunitiesTab, Route } from "../routes";
 import { opportunityState } from "../states";
 
@@ -125,7 +127,7 @@ const Stages = (): ReactElement => (
     emptyMessage="Henüz aşama yok."
     columns={[
       {
-        key: "order",
+        key: "sort_order",
         label: "Sıra",
         isNumeric: true,
         render: (row) => (row.state === "open" ? String(row.sort_order) : "–"),
@@ -148,12 +150,12 @@ const Stages = (): ReactElement => (
         render: ({ probability }) => formatPct(probability as never),
       },
       {
-        key: "quote",
+        key: "needs_quote",
         label: "Gönderilmiş teklif ister",
         render: (row) => (row.needs_quote ? "Evet" : "Hayır"),
       },
       {
-        key: "count",
+        key: "open_count",
         label: "Fırsat",
         isNumeric: true,
         render: (row) => String(row.open_count),
@@ -178,7 +180,7 @@ const LostReasons = (): ReactElement => (
         render: ({ name }) => name,
       },
       {
-        key: "count",
+        key: "lost_count",
         label: "Kaybedilen",
         isNumeric: true,
         render: (row) => String(row.lost_count),
@@ -208,7 +210,7 @@ const Competitors = (): ReactElement => (
         render: ({ name }) => name,
       },
       {
-        key: "count",
+        key: "lost_count",
         label: "Kaybedilen fırsat",
         isNumeric: true,
         render: (row) => String(row.lost_count),
@@ -229,7 +231,8 @@ const OpportunitiesPage = ({
   const [view, setView] = useState<View>("list");
   const [isAdding, setAdding] = useState(false);
   const today = todayIso();
-  const isClosed = tab === "won" || tab === "lost";
+  const isEnded = tab === "won" || tab === "lost";
+  const stageCell = useStageCell();
   return (
     <>
       <RecordList<OpportunityRow, OpportunitiesTab>
@@ -325,7 +328,8 @@ const OpportunitiesPage = ({
               }
         }
         onOpen={({ id }) => navigation.navigate({ view: "opportunity", id })}
-        columns={() => [
+        isClosed={isClosed}
+        columns={(_tab, onChanged) => [
           {
             key: "name",
             label: "Fırsat",
@@ -336,11 +340,16 @@ const OpportunitiesPage = ({
           {
             key: "account",
             label: "Müşteri",
-            render: (row) => row.account_name,
+            readOnly: "page",
+            render: (row) => (
+              <Go to={{ view: "account", id: row.account }}>
+                {row.account_name}
+              </Go>
+            ),
           },
           {
             key: "amount",
-            label: isClosed ? "Tutar" : "Beklenen tutar",
+            label: isEnded ? "Tutar" : "Beklenen tutar",
             isMoney: true,
             isSortable: true,
             render: (row) => moneyText(row.won_amount ?? row.amount),
@@ -358,12 +367,12 @@ const OpportunitiesPage = ({
           },
           tab === "lost"
             ? {
-                key: "reason",
+                key: "lost_reason",
                 label: "Neden",
                 render: (row) => row.lost_reason_name ?? "–",
               }
             : {
-                key: "last",
+                key: "last_activity",
                 label: "Son aktivite",
                 render: (row) => dayText(row.last_activity),
               },
@@ -371,6 +380,7 @@ const OpportunitiesPage = ({
             key: "stage",
             label: "Aşama",
             render: (row) => <Badge {...opportunityState(row)} />,
+            edit: stageCell(onChanged),
           },
         ]}
       />

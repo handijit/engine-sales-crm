@@ -16,7 +16,7 @@ const say = (text: string): void => {
 it.runIf(process.env["VOLUME"] === "1")(
   "searches, draws the funnel and reports in time",
   () => {
-    const team = createTeam();
+    const team = createTeam(undefined, { isWatched: false });
     const { db } = team.engine.data;
     const ayse = team.person("Ayşe");
     const first = team.customer("Örnek Müşteri", {

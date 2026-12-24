@@ -26,12 +26,19 @@ import { Badge, dayText, Fact, Facts, momentText, useRun } from "../kit";
 
 import type { Route } from "../routes";
 import { activityState } from "../states";
+import { useEditableColumns } from "./editable";
+import { Go } from "./links";
 import { MoreRows, useRows } from "./more-rows";
 
 /** The kinds a customer is told about beforehand. */
 const ANNOUNCED: ReadonlySet<string> = new Set(["meeting", "visit"]);
 
-type Listed = AgendaRow & Partial<Pick<ActivityRow, "done_at" | "outcome">>;
+/** What was done or noted changes only once "Yapılmadı" is said. */
+const isDone = ({ status }: Pick<Listed, "status">): boolean =>
+  status === "done";
+
+type Listed = AgendaRow &
+  Partial<Pick<ActivityRow, "done_at" | "lead" | "outcome">>;
 
 /** An activity's columns: the agenda's, and a record's own list of them. */
 const activityColumns = ({
@@ -66,7 +73,17 @@ const activityColumns = ({
     : {
         key: "who",
         label: "Müşteri ya da aday",
-        render: (row) => row.account_name ?? row.lead_name ?? "–",
+        readOnly: "page",
+        render: (row) =>
+          row.account !== null ? (
+            <Go to={{ view: "account", id: row.account }}>
+              {row.account_name}
+            </Go>
+          ) : row.lead ? (
+            <Go to={{ view: "lead", id: row.lead }}>{row.lead_name}</Go>
+          ) : (
+            "–"
+          ),
       },
   {
     key: "owner",
@@ -339,6 +356,11 @@ const RecordActivities = ({
     list.reload();
     onChanged();
   };
+  const editable = useEditableColumns<Listed>("activities.activity", {
+    onChanged: changed,
+    onOpen: ({ id }) => setOpened(id),
+    isClosed: isDone,
+  });
   return (
     <div className="crm-stack">
       <div className="crm-actions">
@@ -359,9 +381,9 @@ const RecordActivities = ({
         emptyMessage="Henüz aktivite yok."
         getRowKey={({ id }) => id}
         onRowActivate={({ id }) => setOpened(id)}
-        columns={[
-          ...activityColumns({ isOfRecord: true, onComplete: setCompleting }),
-        ]}
+        columns={editable(
+          activityColumns({ isOfRecord: true, onComplete: setCompleting })
+        )}
       />
       <MoreRows list={list} />
       {isAdding && (
@@ -390,4 +412,4 @@ const RecordActivities = ({
 };
 
 export type { Listed };
-export { activityColumns, ActivityDrawer, RecordActivities };
+export { activityColumns, ActivityDrawer, isDone, RecordActivities };

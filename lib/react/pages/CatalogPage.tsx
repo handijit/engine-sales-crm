@@ -99,13 +99,13 @@ const CatalogPage = ({
           },
           { key: "unit", label: "Birim", render: ({ unit }) => unitText(unit) },
           {
-            key: "price",
+            key: "sale_price",
             label: "Liste fiyatı (KDV hariç)",
             isMoney: true,
             render: priceText,
           },
           {
-            key: "vat",
+            key: "vat_rate",
             label: "KDV",
             isNumeric: true,
             render: (row) => rateText(row.vat_rate),

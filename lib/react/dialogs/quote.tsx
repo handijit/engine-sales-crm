@@ -157,12 +157,14 @@ const DiffDialog = ({
             },
             {
               key: "before",
+              readOnly: "final",
               label: `Sürüm ${String(before.revision)}`,
               isNumeric: true,
               render: (line) => side(line.before),
             },
             {
               key: "after",
+              readOnly: "final",
               label: `Sürüm ${String(after.revision)}`,
               isNumeric: true,
               render: (line) => side(line.after),

@@ -23,8 +23,9 @@ import type { AgendaRow, VisitPlanRow } from "../answers";
 import { ActivityDialog, CompleteDialog } from "../dialogs/activity";
 import { RecordPick, WORKING } from "../fields";
 import { dayText, useRun } from "../kit";
-import { activityColumns, ActivityDrawer } from "../parts/activities";
+import { activityColumns, ActivityDrawer, isDone } from "../parts/activities";
 import type { Listed } from "../parts/activities";
+import { Go } from "../parts/links";
 import { RecordList } from "../parts/record-list";
 import type { AgendaTab, Route } from "../routes";
 
@@ -194,7 +195,10 @@ const VisitPlans = (): ReactElement => (
         key: "account",
         label: "Müşteri",
         isAlwaysVisible: true,
-        render: (row) => row.account_name,
+        readOnly: "page",
+        render: (row) => (
+          <Go to={{ view: "account", id: row.account }}>{row.account_name}</Go>
+        ),
       },
       { key: "owner", label: "Sorumlu", render: (row) => row.owner_name },
       {
@@ -203,7 +207,7 @@ const VisitPlans = (): ReactElement => (
         render: ({ frequency }) => labelOf(VISIT_FREQUENCIES, frequency),
       },
       {
-        key: "next",
+        key: "next_due_on",
         label: "Sonraki ziyaret",
         render: (row) => (row.active ? dayText(row.next_due_on) : "–"),
       },
@@ -326,6 +330,7 @@ const AgendaPage = ({
         }
         columns={() => activityColumns({ onComplete: setCompleting })}
         onOpen={({ id }) => setOpened(id)}
+        isClosed={isDone}
       />
       {adding !== null && (
         <ActivityDialog

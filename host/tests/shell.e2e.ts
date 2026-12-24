@@ -1,7 +1,7 @@
 // The parts every program shares, driven in the built host as a user does.
 import { expect, test } from "@playwright/test";
 
-import { button, closeDrawer, menu, row, settings, tab } from "./drive";
+import { button, closeDrawer, menu, settings, tab, openRow } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
 test("the shared parts work in the built host", async () => {
@@ -55,7 +55,7 @@ test("the program is read-only while its license is not valid", async () => {
   const open = async (item: string, listTab: string, text?: RegExp) => {
     await menu(page, item);
     await tab(page, listTab);
-    if (text !== undefined) await row(page, text).click();
+    if (text !== undefined) await openRow(page, text);
   };
   const greyedItems = async (names: readonly string[]): Promise<void> => {
     await button(page, "Diğer işlemler").click();
