@@ -59,7 +59,8 @@ type CrmServices = {
 const createServices = (
   { data, events }: EngineContext,
   clock: CompanyClock,
-  companyRate: () => Pct2 | null
+  companyRate: () => Pct2 | null,
+  onContactUnmerge: () => void
 ): CrmServices => {
   const onEvent = events.emit;
   // Whose moments are business facts (a file's stage, a won day): they read the company's moment,
@@ -96,6 +97,7 @@ const createServices = (
         ? null
         : "Fırsatı, teklifi, aktivitesi ya da sözleşmesi olan müşteri silinmez.",
     onContactMerge: mover("party.contact"),
+    onContactUnmerge,
     onAccountMerge: mover("party.account"),
   });
 

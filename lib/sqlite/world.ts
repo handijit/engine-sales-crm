@@ -48,6 +48,8 @@ type CrmHooks = {
   readonly activityDone: ((activityId: string) => void)[];
   /** An activity said to be done was not. */
   readonly activityReopened: ((activityId: string) => void)[];
+  /** A merge of two customers was taken back: the scans run again for both. */
+  readonly contactUnmerged: (() => void)[];
 };
 
 /** One open file's services (`createWorld`). */
@@ -111,6 +113,11 @@ const createWorld = (
   });
   const companyRate = (): Pct2 | null =>
     companyVatRate(settings) as Pct2 | null;
+  const hooks: CrmHooks = {
+    activityDone: [],
+    activityReopened: [],
+    contactUnmerged: [],
+  };
   return {
     ...engine,
     program,
@@ -129,8 +136,10 @@ const createWorld = (
       company: () => companyLetterhead(data),
       stylesheet,
     }),
-    services: createServices(context, clock, companyRate),
-    hooks: { activityDone: [], activityReopened: [] },
+    services: createServices(context, clock, companyRate, () => {
+      for (const told of hooks.contactUnmerged) told();
+    }),
+    hooks,
     bridge: (definition, service) => {
       records.set(definition.id, service);
       return serviceRecordOps(definition, service, {

@@ -25,7 +25,12 @@ import { goalsModule } from "./modules/goals";
 import { leadsModule, remindFirstContacts } from "./modules/leads";
 import { partyModule } from "./modules/party";
 import { finishAccepted, quotesModule, remindExpired } from "./modules/quotes";
-import { reopenDue, salesModule } from "./modules/sales";
+import {
+  remindLost,
+  remindReopened,
+  reopenDue,
+  salesModule,
+} from "./modules/sales";
 import { sampleModule } from "./modules/sample";
 import { shellModule } from "./modules/shell";
 import { staffModule } from "./modules/staff";
@@ -33,6 +38,7 @@ import { transferModule } from "./modules/transfer";
 import { registerOutputs } from "./outputs";
 import { crmSample } from "./sample";
 import { ENGINE } from "./schema";
+import { retellTakenBack } from "./tasks";
 import { createWorld } from "./world";
 import type { CrmWorld } from "./world";
 import { createWriteLock, ROW_LOCKS } from "./write-lock";
@@ -81,14 +87,26 @@ const createCrmDataHost = ({
       engine.context.transaction(() => {
         seedLists(world.data, world.services, program.lists);
       });
-      const startDay = (): void => {
-        finishAccepted(world);
-        reopenDue(world);
+      /** Visits, tasks and follow-ups the program opens by itself, from what stands today. */
+      const remind = (): void => {
+        remindLost(world);
         generateVisits(world);
         markMissed(world);
         remindExpired(world);
         scanFollowups(world);
       };
+      const startDay = (): void => {
+        finishAccepted(world);
+        const reopened = reopenDue(world);
+        // Nobody wrote these: they do not stop a merge from being taken back.
+        world.services.party.contacts.derived(() => {
+          remindReopened(world, reopened);
+          remind();
+        });
+      };
+      world.hooks.contactUnmerged.push(() => {
+        retellTakenBack(world.data, remind);
+      });
       const startHour = (): void => {
         remindFirstContacts(world);
       };

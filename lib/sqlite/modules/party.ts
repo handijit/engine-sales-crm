@@ -28,6 +28,7 @@ import { z } from "zod";
 
 import { id } from "../input";
 import { CRM_TABLE } from "../schema";
+import { MERGE_TAKEN_BACK } from "../tasks";
 import type { CrmWorld } from "../world";
 
 /** The customer's open opportunities; `a` is their account. */
@@ -239,6 +240,7 @@ const partyModule = (world: CrmWorld): OperationTable => {
         run: ({ merge }) => {
           const { contact } = party.contacts.unmerge({
             mergeId: merge as ContactId,
+            reason: MERGE_TAKEN_BACK,
           });
           return need(accounts.idOf(contact.id) as string);
         },

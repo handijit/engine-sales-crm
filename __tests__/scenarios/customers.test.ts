@@ -223,3 +223,114 @@ it("does not take a merge back once something was written for the one that staye
   ).toBe("BLOCKED");
   expect(rowsOf(team)).toEqual(after);
 });
+
+/** The twins with something for every scan to find in the weeks ahead. */
+const createWaitingTwins = () => {
+  const team = createTwins();
+  for (const [account, name] of [
+    [team.keep, "Kaya Makina"],
+    [team.gone, "Kaya Mak."],
+  ] as const) {
+    const call = team.save("activities.activity", {
+      kind: "call",
+      subject: `${name} tanışma`,
+      account,
+      owner: team.ayse,
+      due_at: "2026-12-22T10:00",
+    });
+    team.call("activities.activity.complete", { id: call.id, outcome: "İyi" });
+    // Spoken with on different days: together they are silent since the later one.
+    team.pass(3);
+    const deal = team.opportunity(account, team.ayse, { name: `${name} dip` });
+    const offer = team.quote(deal, [{ unitPrice: 50_000 }]);
+    team.call("quotes.quote.send", {
+      id: offer,
+      version: team.get("quotes.quote", offer).version,
+    });
+    const later = team.opportunity(account, team.ayse, {
+      name: `${name} sonra`,
+    });
+    team.call("sales.opportunity.defer", { id: later, reopenOn: "2027-01-20" });
+  }
+  team.call("core.settings.save", {
+    key: "followups.inactiveDays",
+    value: 30,
+  });
+  team.pass(34);
+  // What the program opened by itself, by whom it is for; a task told again is of the day it is told on.
+  const opened = () => {
+    const rows = (sql: string) =>
+      team.engine.data.db.prepare(sql).all() as Record<string, unknown>[];
+    return {
+      tasks: rows(
+        `SELECT c.name, t.kind, t.subject, t.status,
+           CASE t.kind WHEN 'visit' THEN t.due_at END AS visit_at FROM crm_activity t
+         JOIN party_account a ON a.id = t.account_id JOIN party_contact c ON c.id = a.contact_id
+         WHERE t.origin_key IS NOT NULL AND t.deleted_at IS NULL ORDER BY 1, 3, 5, 4`
+      ),
+      followups: rows(
+        `SELECT c.name, t.reason, t.due_on, t.status, v.subject FROM crm_followup t
+         JOIN party_account a ON a.id = t.account_id JOIN party_contact c ON c.id = a.contact_id
+         LEFT JOIN crm_activity v ON v.id = t.activity_id AND v.deleted_at IS NULL
+           AND v.status = 'planned'
+         WHERE t.deleted_at IS NULL ORDER BY 1, 2, 3, 4`
+      ),
+    };
+  };
+  /** Birleştirmeyi geri al; why not, when it is refused. */
+  const part = () =>
+    team.refusal("party.duplicates.unmerge", { merge: team.merged()?.id });
+  return { ...team, opened, part };
+};
+
+it.each(["before", "after"])(
+  "gives both customers their own reminders back, first scanned %s the merge",
+  (first) => {
+    const apart = createWaitingTwins();
+    apart.startDay();
+    if (first === "before") apart.pass(1);
+    apart.startDay();
+    const team = createWaitingTwins();
+    if (first === "before") {
+      team.startDay();
+      team.pass(1);
+    }
+    team.merge();
+    team.startDay();
+    expect(team.opened()).not.toEqual(apart.opened());
+    expect(team.part()).toBeUndefined();
+    const { followups, tasks } = team.opened();
+    for (const told of [
+      "Süresi dolan teklif",
+      "Ertelenen fırsat",
+      "Yapılmayan ziyaret",
+      "Uzun süredir",
+    ])
+      expect(
+        new Set(
+          tasks
+            .filter(({ subject }) => String(subject).startsWith(told))
+            .map(({ name }) => name)
+        ).size,
+        told
+      ).toBe(2);
+    expect({ followups, tasks }).toEqual(apart.opened());
+    // Nothing is told twice the next time, and the two may be merged and parted again.
+    team.call("followups.scan");
+    expect(team.opened()).toEqual({ followups, tasks });
+    team.merge();
+    team.call("followups.scan");
+    expect(team.part()).toBeUndefined();
+    expect(team.opened()).toEqual({ followups, tasks });
+    expect(team.engine.data.journal.verify().ok).toBe(true);
+  }
+);
+
+it("stays merged once a reminder the program opened was answered", () => {
+  const team = createWaitingTwins();
+  team.merge();
+  team.startDay();
+  const [waiting] = team.list("followups.followup", { status: ["open"] });
+  team.call("followups.followup.done", { id: waiting?.id, outcome: "Aradım" });
+  expect(team.part()).toBe("BLOCKED");
+});

@@ -20,6 +20,8 @@ All notable changes to this package are documented here. The format follows
 - A merge of two customers can be taken back from the page of the one that stayed ("Birleştirmeyi geri al",
   `party.duplicates.merged`, `party.duplicates.unmerge`): every opportunity, quote, activity, task, contract and file goes
   back to the customer it came from. Refused with its reason once something new was written for the one that stayed.
+  What the program's own scans opened since (visits, tasks, follow-ups) does not stop it: it is taken back and found
+  again for both customers. One of them that was answered or changed does.
 - `qa-screens.json`: the screens this engine's window tested, for its programs to leave out (qa's `qaScopes`).
 - The test world fails an operation that writes outside one transaction (`isWatched`).
 
@@ -36,6 +38,7 @@ All notable changes to this package are documented here. The format follows
   group's, else the company's. The cards whose rate is the company's are emptied once; the others keep theirs. A
   quote's line keeps the rate it was written with, and the product's page says the rate and where it comes from.
 - Whoever left and a source no longer used are offered in no form and no cell; a record that has one keeps its name.
+- A follow-up the scan closed because its reason was over opens again when the same reason is back.
 - Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-attachment ^2.0.0 (Ekler takes
   files alone; a document without one is not offered), domain-case-file ^1.1.1, domain-commercial-document ^2.25.0, domain-party ^1.20.0,
   domain-product ^4.0.0, engine-kit ^2.27.0 and ui ^4.25.0.

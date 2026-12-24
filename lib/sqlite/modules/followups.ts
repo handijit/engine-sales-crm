@@ -136,6 +136,9 @@ const dueInactive = (
     subject: `Uzun süredir görüşülmedi: ${row.name}`,
   }));
 
+/** The journal's reason on a row the scan closed by itself, not somebody. */
+const REASON_OVER = "Nedeni kalmadı";
+
 type DueKey = Pick<Due, "account" | "day" | "reason" | "source">;
 
 /** The day a reason fell due is in its key, so it is told once however often the scan runs. */
@@ -157,7 +160,7 @@ const keptRows = (data: DataContext): readonly Kept[] =>
     )
     .all() as unknown as Kept[];
 
-/** A row and a task for each reason not told yet; how many. */
+/** A row and a task for each reason not told yet, or that came back since the scan closed it; how many. */
 const writeDue = (
   data: DataContext,
   today: string,
@@ -165,25 +168,43 @@ const writeDue = (
 ): number => {
   if (due.length === 0) return 0;
   const store = createStore(data, CRM_TABLE.followup);
-  const known = new Set(keptRows(data).map(keyOf));
-  const fresh = due.filter((row) => !known.has(keyOf(row)));
-  for (const row of fresh)
+  const known = new Map(keptRows(data).map((row) => [keyOf(row), row]));
+  const isBack = ({ id: followupId, status }: Kept): boolean =>
+    status === "done" &&
+    data.journal.read({ table: "crm_followup", rowId: followupId }).at(-1)
+      ?.reason === REASON_OVER;
+  const fresh = due.filter((row) => {
+    const kept = known.get(keyOf(row));
+    return kept === undefined || isBack(kept);
+  });
+  for (const row of fresh) {
+    const activity = writeScanned(data, {
+      key: `followup:${keyOf(row)}`,
+      kind: "task",
+      subject: row.subject,
+      ownerId: row.owner,
+      accountId: row.account,
+      dueAt: `${today}T${MORNING}`,
+    });
+    const kept = known.get(keyOf(row));
+    if (kept !== undefined) {
+      store.update(kept.id, kept.version, {
+        status: "open",
+        closed_on: null,
+        activity_id: activity,
+      });
+      continue;
+    }
     store.insert({
       account_id: row.account,
       reason: row.reason,
       source_type: row.source === null ? null : CONTRACT,
       source_id: row.source,
       due_on: row.day,
-      activity_id: writeScanned(data, {
-        key: `followup:${keyOf(row)}`,
-        kind: "task",
-        subject: row.subject,
-        ownerId: row.owner,
-        accountId: row.account,
-        dueAt: `${today}T${MORNING}`,
-      }),
+      activity_id: activity,
       status: "open",
     });
+  }
   return fresh.length;
 };
 
@@ -223,7 +244,12 @@ const scanFollowups = ({
   const current = new Set(due.map(keyOf));
   for (const row of keptRows(data)) {
     if (row.status !== "open" || current.has(keyOf(row))) continue;
-    store.update(row.id, row.version, { status: "done", closed_on: today });
+    store.update(
+      row.id,
+      row.version,
+      { status: "done", closed_on: today },
+      { reason: REASON_OVER }
+    );
     cancelTask(data, row.activity);
   }
   return writeDue(data, today, due);
@@ -376,7 +402,11 @@ const followupsModule = (world: CrmWorld): OperationTable => {
       "followups.scan": operation({
         input: nothing,
         write: true,
-        run: () => ({ written: scanFollowups(world) }),
+        run: () => ({
+          written: world.services.party.contacts.derived(() =>
+            scanFollowups(world)
+          ),
+        }),
       }),
       "followups.followup.done": operation({
         input: z.object({ id, outcome: text.min(1, "Sonucunu yazın.") }),

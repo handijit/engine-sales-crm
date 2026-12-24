@@ -399,16 +399,23 @@ const competitorRecord = ({ data }: CrmWorld): RecordService =>
     },
   });
 
-/** The night's work: what was put off comes back, and a lost one is asked again on its day. */
-const reopenDue = (
-  world: Pick<CrmWorld, "clock" | "data" | "services">
-): number => {
-  const { clock, data, services } = world;
-  const today = clock.today();
-  const { reopened } = services.opportunities.opportunities.reopenDue({
-    today,
-  });
-  const dueAt = `${today}T${MORNING}`;
+type Reopened = ReturnType<
+  CrmWorld["services"]["opportunities"]["opportunities"]["reopenDue"]
+>["reopened"];
+
+/** The night's work: what was put off comes back; which. */
+const reopenDue = ({
+  clock,
+  services,
+}: Pick<CrmWorld, "clock" | "services">): Reopened =>
+  services.opportunities.opportunities.reopenDue({ today: clock.today() })
+    .reopened;
+
+/** A task for each opportunity that came back. */
+const remindReopened = (
+  { clock, data }: Pick<CrmWorld, "clock" | "data">,
+  reopened: Reopened
+): void => {
   for (const { key, opportunity } of reopened)
     writeScanned(data, {
       key: `reopened:${key}`,
@@ -417,8 +424,16 @@ const reopenDue = (
       ownerId: opportunity.ownerUserId,
       accountId: (opportunity.party as { id: string }).id,
       related: { type: RELATED_TYPES.opportunity, id: opportunity.id },
-      dueAt,
+      dueAt: `${clock.today()}T${MORNING}`,
     });
+};
+
+/** A lost opportunity is asked again on its day. */
+const remindLost = ({
+  clock,
+  data,
+}: Pick<CrmWorld, "clock" | "data">): void => {
+  const today = clock.today();
   const lost = data.db
     .prepare(
       `SELECT t.id AS id, f.title AS name, f.owner_user_id AS owner, f.party_id AS account,
@@ -435,19 +450,16 @@ const reopenDue = (
     readonly account: string | null;
     readonly day: string;
   }[];
-  const asked = lost.filter(
-    (row) =>
-      writeScanned(data, {
-        key: `recontact:${row.id}:${row.day}`,
-        kind: "task",
-        subject: `Kaybedilen fırsat için yeniden görüşün: ${row.name}`,
-        ownerId: row.owner,
-        accountId: row.account,
-        related: { type: RELATED_TYPES.opportunity, id: row.id },
-        dueAt,
-      }) !== null
-  );
-  return reopened.length + asked.length;
+  for (const row of lost)
+    writeScanned(data, {
+      key: `recontact:${row.id}:${row.day}`,
+      kind: "task",
+      subject: `Kaybedilen fırsat için yeniden görüşün: ${row.name}`,
+      ownerId: row.owner,
+      accountId: row.account,
+      related: { type: RELATED_TYPES.opportunity, id: row.id },
+      dueAt: `${today}T${MORNING}`,
+    });
 };
 
 /** `sales`: the funnel, its board and the weighted forecast. */
@@ -727,4 +739,10 @@ const salesModule = (world: CrmWorld): OperationTable => {
   };
 };
 
-export { OPPORTUNITY_JOINS, reopenDue, salesModule };
+export {
+  OPPORTUNITY_JOINS,
+  remindLost,
+  remindReopened,
+  reopenDue,
+  salesModule,
+};
