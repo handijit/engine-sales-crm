@@ -6,8 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Ayarlar › Belge seçenekleri: the logo, the phone, the signature boxes, the VAT
+  column and a note. A quote or an order summary already issued never changes.
+
 ### Fixed
 
+- A quote is kept as it was sent and an order summary as it was accepted, not as they were first printed.
 - The general tour also tells Müşteriler, Ürün ve hizmetler, Personel, Ayarlar and Yardım; a test holds its
   steps to the sidebar.
 

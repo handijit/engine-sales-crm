@@ -320,6 +320,8 @@ const SCREENS: Screen[] = [
   })),
   ...[
     ["Firma"],
+    ["Belge seçenekleri"],
+    ["Görünüm"],
     ["Mesaj metinleri"],
     ["Belge serileri", "Yeni belge serisi"],
     ["İçe ve dışa aktarma"],

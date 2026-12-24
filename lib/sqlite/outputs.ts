@@ -8,6 +8,7 @@ import {
   CONTACT_PERSON,
   CONTACT_ROLES,
   crmError,
+  DOCUMENT_RULES,
   labelOf,
   ORDER_SUMMARY,
   OUTPUT_NAMES,
@@ -119,6 +120,7 @@ const registerOutputs = (world: CrmWorld): void => {
   outputs.register({
     code: "quote",
     layouts: { A4: QUOTE_PRINT },
+    choices: DOCUMENT_RULES.quote,
     title: (quoteId) => nameOf("quote", quoteOf(quoteId)),
     // A sent quote is what the customer has: every later printout is the first one.
     frozen: (quoteId) => quoteOf(quoteId).finalizedAt !== null,
@@ -130,6 +132,7 @@ const registerOutputs = (world: CrmWorld): void => {
   outputs.register({
     code: "order-summary",
     layouts: { A4: ORDER_SUMMARY },
+    choices: DOCUMENT_RULES["order-summary"],
     title: (quoteId) => nameOf("order-summary", quoteOf(quoteId)),
     frozen: () => true,
     data: (quoteId, company) => {

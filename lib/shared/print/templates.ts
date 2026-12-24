@@ -37,10 +37,10 @@ ${box("KONU", "{{document.subject}}", " hd-field--4")}
 </div>`;
 
 const LINES = `<table class="hd-table">
-<thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th class="num">KDV</th><th class="num">Tutar (KDV hariç)</th></tr></thead>
+<thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th class="num hd-vat">KDV</th><th class="num">Tutar (KDV hariç)</th></tr></thead>
 <tbody>
 {{#each lines as line}}
-<tr><td>{{line.position}}</td><td>{{line.description}}</td><td class="num">{{line.quantity | scaled:4}} {{line.unit}}</td><td class="num">{{line.unitPrice | price}}</td><td class="num">{{#if line.discount}}{{line.discount | pct}}<br>{{line.discountAmount | money}}{{else}}–{{/if}}</td><td class="num">{{line.vatRate | pct}}</td><td class="num">{{line.amount | money}}</td></tr>
+<tr><td>{{line.position}}</td><td>{{line.description}}</td><td class="num">{{line.quantity | scaled:4}} {{line.unit}}</td><td class="num">{{line.unitPrice | price}}</td><td class="num">{{#if line.discount}}{{line.discount | pct}}<br>{{line.discountAmount | money}}{{else}}–{{/if}}</td><td class="num hd-vat">{{line.vatRate | pct}}</td><td class="num">{{line.amount | money}}</td></tr>
 {{/each}}
 </tbody>
 </table>
@@ -67,7 +67,7 @@ ${section("KOŞULLAR")}
 <li>Birim fiyatlara ve satır tutarlarına KDV dahil değildir.</li>
 ${TERMS}
 <li>Teklifte yazmayan iş ve ürün bedele dahil değildir.</li>
-<li>Teklifi kabul ediyorsanız imzalayıp bize iletiniz.</li>
+{{#if documentChoices.signs}}<li>Teklifi kabul ediyorsanız imzalayıp bize iletiniz.</li>{{else}}<li>Teklifi kabul ediyorsanız bize yazılı olarak bildiriniz.</li>{{/if}}
 </ul>
 {{#if document.note}}<p class="hd-text">{{document.note}}</p>{{/if}}
 <div class="hd-signs">

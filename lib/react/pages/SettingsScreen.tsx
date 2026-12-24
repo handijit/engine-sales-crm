@@ -8,6 +8,7 @@ import {
   RecordListSettings,
   SampleSettings,
   useCompanySettings,
+  useDocumentChoiceSettings,
   useMessageTextSettings,
 } from "@handijitcom/app-kit/program-react";
 import {
@@ -94,11 +95,13 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
 }) => {
   const navigation = useNavigation<Route>();
   const company = useCompanySettings();
+  const documents = useDocumentChoiceSettings();
   const messages = useMessageTextSettings({ texts: MESSAGE_TEXTS });
   return (
     <SettingsPage
       sections={[
         { id: "company", ...company },
+        { id: "documents", ...documents },
         { id: "messages", ...messages },
         { id: "series", content: <SeriesList /> },
         {

@@ -21,6 +21,8 @@ const CRM_OPERATIONS: Readonly<Record<string, ChannelAccess>> = Object.freeze({
   "activities.activity.move": "write",
   "activities.activity.reopen": "write",
   "activities.agenda": "read",
+  "core.document.choices": "read",
+  "core.document.choices.save": "write",
   "core.undo": "write",
   "core.undo.peek": "read",
   "dashboard.today": "read",

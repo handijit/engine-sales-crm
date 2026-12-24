@@ -28,7 +28,7 @@ export {
 export { MESSAGE_TEXTS, SETTING_DEFAULTS } from "./shared/messages";
 export { MODULE_LIST, MODULE_NEEDS } from "./shared/modules";
 export type { CrmModule } from "./shared/modules";
-export { OUTPUT_NAMES } from "./shared/outputs";
+export { DOCUMENT_RULES, OUTPUT_NAMES } from "./shared/outputs";
 export type { OutputCode } from "./shared/outputs";
 export { defineCrmProgram, MENU_ITEMS } from "./shared/program";
 export type {

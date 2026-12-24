@@ -122,7 +122,8 @@ const remindExpired = ({
  * opportunity.
  */
 const quotesModule = (world: CrmWorld): OperationTable => {
-  const { bridge, call, clock, data, operations, services, settings } = world;
+  const { bridge, call, clock, data, operations, outputs, services, settings } =
+    world;
   const { documents } = services;
   const { opportunities } = services.opportunities;
   const reasons = createStore(data, CRM_TABLE.discount_reason);
@@ -473,9 +474,13 @@ const quotesModule = (world: CrmWorld): OperationTable => {
             });
           }
           documents.finalize(quoteId, version ?? quote.version);
-          return pageOf(
-            documents.recordSent(quoteId, { channel: "manual", date: today() })
-          );
+          const sent = documents.recordSent(quoteId, {
+            channel: "manual",
+            date: today(),
+          });
+          // Kept as it is sent: what the company changes later never reaches it.
+          outputs.render({ output: "quote", record: quoteId });
+          return pageOf(sent);
         },
       }),
       "quotes.quote.decide": operation({
@@ -510,6 +515,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
             amount: quote.totals.subtotal,
             order: quoteId,
           });
+          outputs.render({ output: "order-summary", record: quoteId });
           return pageOf(need(quoteId));
         },
       }),
