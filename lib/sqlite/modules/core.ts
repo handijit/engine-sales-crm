@@ -1,3 +1,4 @@
+import { VAT_RATE_MAX, VAT_RATE_SETTING } from "@handijitcom/app-kit";
 import {
   DOCUMENT_CHOICE_CHANNELS,
   documentChoiceOps,
@@ -38,6 +39,7 @@ const RULES: Readonly<Record<string, z.ZodType>> = {
   "quotes.discountLimit": whole(0, 10_000),
   "quotes.validDays": whole(1, 365),
   "followups.inactiveDays": whole(7, 3650),
+  [VAT_RATE_SETTING]: whole(0, VAT_RATE_MAX),
 };
 
 /** The rule of a setting's value, by its key; a setting without one keeps any JSON value. */

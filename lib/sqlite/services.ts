@@ -59,7 +59,7 @@ type CrmServices = {
 const createServices = (
   { data, events }: EngineContext,
   clock: CompanyClock,
-  companyRate: () => Pct2 | null,
+  companyRate: () => Pct2,
   onContactUnmerge: () => void
 ): CrmServices => {
   const onEvent = events.emit;

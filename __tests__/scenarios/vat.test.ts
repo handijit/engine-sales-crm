@@ -73,3 +73,11 @@ it("asks a card for no rate and gives its line the company's", () => {
   );
   expect(ratesOf(write(open(), cards))).toEqual([1000, 0, 1000]);
 });
+
+it("always has a rate for the company: neither an empty nor an impossible one is kept", () => {
+  const { team } = createShop();
+  for (const value of [null, -1, 10_001])
+    expect(
+      team.refusal("core.settings.save", { key: VAT_RATE_SETTING, value })
+    ).toBe("INVALID");
+});

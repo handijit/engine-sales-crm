@@ -62,7 +62,7 @@ type CrmWorld = EngineWorld & {
   readonly local: () => string;
   readonly settings: SettingStore;
   /** The rate of a line whose card and group have none (Ayarlar › Firma), as it is now. */
-  readonly companyRate: () => Pct2 | null;
+  readonly companyRate: () => Pct2;
   readonly outputs: Outputs;
   /** The domain packages' services. */
   readonly services: CrmServices;
@@ -111,8 +111,8 @@ const createWorld = (
       ...program.settings,
     },
   });
-  const companyRate = (): Pct2 | null =>
-    companyVatRate(settings) as Pct2 | null;
+  // Every program starts with one (`vatRate`), so there always is.
+  const companyRate = (): Pct2 => companyVatRate(settings) as Pct2;
   const hooks: CrmHooks = {
     activityDone: [],
     activityReopened: [],

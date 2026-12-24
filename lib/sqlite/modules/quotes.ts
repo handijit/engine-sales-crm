@@ -1,4 +1,4 @@
-import type { ProductId } from "@handijitcom/domain-product";
+import type { ProductId, ProductVat } from "@handijitcom/domain-product";
 import { createStore } from "@handijitcom/data/sqlite";
 import { addDays, instantToZonedTime } from "@handijitcom/date";
 import type {
@@ -208,9 +208,9 @@ const quotesModule = (world: CrmWorld): OperationTable => {
   const { documents } = services;
   /** The rate of a line written without one: its card's, else the group's, else the company's. */
   const rateOf = (card: ProductId | null): number =>
-    (card === null
+    card === null
       ? companyRate()
-      : services.products.vat.of(card, "sale")?.rate) ?? 0;
+      : (services.products.vat.of(card, "sale") as ProductVat).rate;
   const { opportunities } = services.opportunities;
   const reasons = createStore(data, CRM_TABLE.discount_reason);
   for (const [type, prefix, name] of [
@@ -485,7 +485,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
         vat: quote.totals.vatTotal,
         vatRates: quote.taxes
           .filter(({ type }) => type === "kdv")
-          .map(({ amount, rate }) => ({ rate: rate ?? 0, amount })),
+          .map(({ amount, rate }) => ({ rate: rate as number, amount })),
         grand: quote.totals.grandTotal,
       },
       discount: {

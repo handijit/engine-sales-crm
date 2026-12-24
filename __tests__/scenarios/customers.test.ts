@@ -334,3 +334,24 @@ it("stays merged once a reminder the program opened was answered", () => {
   team.call("followups.followup.done", { id: waiting?.id, outcome: "Aradım" });
   expect(team.part()).toBe("BLOCKED");
 });
+
+it("does not tell of a missed visit that was removed since", () => {
+  const team = createWaitingTwins();
+  team.merge();
+  team.startDay();
+  const [missed] = team.list("activities.activity", {
+    kind: ["visit"],
+    status: ["missed"],
+    account: [team.keep],
+  });
+  const told = () =>
+    team
+      .opened()
+      .tasks.filter(({ subject }) =>
+        String(subject).startsWith("Yapılmayan ziyaret")
+      ).length;
+  const before = told();
+  team.remove("activities.activity", missed?.id as string);
+  expect(team.part()).toBeUndefined();
+  expect(told()).toBe(before - 1);
+});

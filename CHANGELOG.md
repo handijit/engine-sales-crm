@@ -16,7 +16,7 @@ All notable changes to this package are documented here. The format follows
   a sent quote, a finished activity and a closed opportunity are only read.
 - A record's name opens it, and a customer's name in any list opens the customer.
 - Ayarlar › Firma › "KDV oranı": the rate of every line whose product and group have none. `defineCrmProgram` takes
-  the one it starts with (`vatRate`, default %20).
+  the one it starts with (`vatRate`, default %20). An empty rate or one over %100 is refused.
 - A merge of two customers can be taken back from the page of the one that stayed ("Birleştirmeyi geri al",
   `party.duplicates.merged`, `party.duplicates.unmerge`): every opportunity, quote, activity, task, contract and file goes
   back to the customer it came from. Refused with its reason once something new was written for the one that stayed.
