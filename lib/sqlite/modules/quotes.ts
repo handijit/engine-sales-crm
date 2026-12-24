@@ -21,6 +21,7 @@ import {
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   crmError,
+  DECISION_DAYS,
   NUMBER_SERIES,
   NUMBERED_DOCUMENTS,
   PIECE,
@@ -282,6 +283,22 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       );
   };
 
+  /** Whose a customer's new job is: their own person, or the only one who works here. */
+  const ownerOf = (account: string): string | null => {
+    const working = data.db
+      .prepare(
+        "SELECT id FROM employee_staff WHERE status = 'active' AND deleted_at IS NULL"
+      )
+      .all()
+      .map((row) => (row as { id: string }).id);
+    const own = call<{ owner: string | null } | null>(
+      "party.account:get",
+      account
+    )?.owner;
+    if (own !== null && own !== undefined && working.includes(own)) return own;
+    return working.length === 1 ? (working[0] as string) : null;
+  };
+
   const today = clock.today;
   const view = tableView(data, {
     table: COMMERCIAL_DOCUMENT_TABLES.document,
@@ -440,6 +457,62 @@ const quotesModule = (world: CrmWorld): OperationTable => {
     ),
     ...bridge(QUOTE, record),
     ...operationTable(operations, "quotes", {
+      /** What a customer's new quote may be for: the open opportunities, each with its live quote. */
+      "quotes.quote.startOf": operation({
+        input: z.object({ account: id }),
+        run: ({ account }) => ({
+          owner: ownerOf(account),
+          opportunities: data.db
+            .prepare(
+              `SELECT o.id AS id, f.title AS name, o.expected_amount AS amount,
+                 (SELECT t.id FROM commercialdocument_document t
+                  WHERE t.type = '${QUOTE_DOCUMENT}' AND t.deleted_at IS NULL
+                    AND t.origin_type = '${RELATED_TYPES.opportunity}' AND t.origin_id = o.id
+                    AND ${QUOTE_STATE_SQL} IN ('draft','sent','expired')
+                  ORDER BY t.created_at DESC, t.id DESC LIMIT 1) AS quote
+               FROM opportunity_opportunity o JOIN casefile_file f ON f.id = o.file_id
+               WHERE f.party_type = 'party.account' AND f.party_id = ? AND f.state = 'open'
+                 AND o.deleted_at IS NULL AND f.deleted_at IS NULL
+               ORDER BY o.created_at DESC, o.id DESC`
+            )
+            .all(account),
+        }),
+      }),
+      /** Yeni teklif: a draft for the customer's opportunity, or for one opened with it. */
+      "quotes.quote.start": operation({
+        input: z.object({
+          account: id,
+          /** None: the quote is of a new job, whose opportunity is opened behind it. */
+          opportunity: id.nullable().default(null),
+          /** Whose job a new one is; default the customer's own person. */
+          owner: id.nullable().default(null),
+        }),
+        write: true,
+        run: ({ account, opportunity, owner }) => {
+          if (opportunity !== null) {
+            const party = opportunities.get(opportunity)?.party;
+            if ((party as { id: string } | undefined)?.id !== account)
+              throw crmError(
+                "INVALID",
+                "Bu fırsat başka bir müşterinin.",
+                "opportunity"
+              );
+            return call("quotes.quote:save", { opportunity });
+          }
+          const responsible = owner ?? ownerOf(account);
+          if (responsible === null)
+            throw crmError("INVALID", "Sorumluyu seçin.", "owner");
+          const date = today();
+          return call("quotes.quote:save", {
+            opportunity: call<{ id: string }>("sales.opportunity:save", {
+              name: `${date.split("-").reverse().join(".")} teklifi`,
+              account,
+              owner: responsible,
+              decision_date: addDays(date, DECISION_DAYS),
+            }).id,
+          });
+        },
+      }),
       "quotes.quote.open": operation({
         input: z.object({ id }),
         run: ({ id: quoteId }) => pageOf(need(quoteId)),

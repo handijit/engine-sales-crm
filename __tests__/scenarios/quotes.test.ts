@@ -78,3 +78,68 @@ it("stays as it was sent, and a version begun falls with the answer", () => {
     "WRONG_STATUS"
   );
 });
+
+it("is started from the customer alone, its opportunity opened in the same act", () => {
+  const team = createTeam();
+  const ayse = team.person("Ayşe");
+  const kaya = team.customer("Kaya", { owner: ayse });
+  const start = (input: object): string =>
+    team.call<{ id: string }>(`${QUOTE}.start`, input).id;
+  const first = start({ account: kaya });
+  const [deal] = team.list("sales.opportunity");
+  expect(deal).toMatchObject({
+    name: "22.12.2026 teklifi",
+    account: kaya,
+    owner: ayse,
+    decision_date: "2027-01-21",
+    state: "open",
+  });
+  expect(team.get(QUOTE, first)["opportunity"]).toBe(deal?.id);
+
+  const open = team.opportunity(kaya, ayse);
+  const other = team.opportunity(kaya, ayse, { name: "Yedek parça" });
+  const second = start({ account: kaya, opportunity: open });
+  expect(team.get(QUOTE, second)["opportunity"]).toBe(open);
+  expect(team.list("sales.opportunity")).toHaveLength(3);
+  expect(team.call(`${QUOTE}.startOf`, { account: kaya })).toEqual({
+    owner: ayse,
+    opportunities: expect.arrayContaining([
+      expect.objectContaining({ id: open, quote: second }),
+      expect.objectContaining({ id: other, quote: null }),
+    ]) as unknown,
+  });
+});
+
+it("is not started for another customer's job, nor half", () => {
+  const team = createTeam();
+  const ayse = team.person("Ayşe");
+  const kaya = team.customer("Kaya");
+  const deniz = team.customer("Deniz");
+  const deal = team.opportunity(kaya, ayse);
+  const start = `${QUOTE}.start`;
+  expect(team.refusal(start, { account: deniz, opportunity: deal })).toBe(
+    "INVALID"
+  );
+  // The only one who works here is whose job it is; with two the user says it.
+  expect(team.call(`${QUOTE}.startOf`, { account: deniz })).toMatchObject({
+    owner: ayse,
+  });
+  const berk = team.person("Berk");
+  expect(team.refusal(start, { account: deniz })).toBe("INVALID");
+  // A quote that cannot be opened leaves no opportunity behind.
+  const [series] = team.list("sales.opportunity");
+  const { raw } = team.engine.db;
+  raw.exec(
+    `CREATE TEMP TRIGGER cut BEFORE INSERT ON main.commercialdocument_document
+     BEGIN SELECT RAISE(ABORT, 'cut off'); END`
+  );
+  expect(() => team.call(start, { account: deniz, owner: berk })).toThrow(
+    "cut off"
+  );
+  raw.exec("DROP TRIGGER cut");
+  expect(team.list("sales.opportunity").map(({ id }) => id)).toEqual([
+    series?.id,
+  ]);
+  team.call(start, { account: deniz, owner: berk });
+  expect(team.list("sales.opportunity")).toHaveLength(2);
+});

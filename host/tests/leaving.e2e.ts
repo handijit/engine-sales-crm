@@ -60,8 +60,6 @@ test("a save that ends after its page was left pulls nobody back", async () => {
     await tab(page, "Tümü");
     await openRow(page, /Tuna Bisiklet/);
     await click(page, "Müşteriye dönüştür");
-    await click(page, "İleri");
-    await click(page, "İleri");
     await click(page, "Dönüştür");
     await leaves(page, toReports);
   });

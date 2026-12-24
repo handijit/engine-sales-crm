@@ -31,13 +31,14 @@ const HELP: readonly HelpArticle<Route>[] = [
   {
     id: "convert",
     title: "Adayı müşteri ve fırsat yapmak",
-    summary: "Üç adımda, geçmişiyle birlikte.",
+    summary: "Tek ekranda, geçmişiyle birlikte.",
     body: (
       <p>
         Adayın sayfasında &quot;Müşteriye dönüştür&quot; deyin. Aynı telefon ya
         da e-postayla kayıtlı bir müşteri varsa program gösterir; onu seçebilir
-        ya da yeni müşteri açabilirsiniz. Ardından fırsatın adını, tutarını ve
-        karar tarihini yazarsınız. İlgilenmeyen adayı nedeniyle eleyebilirsiniz.
+        ya da yeni müşteri açabilirsiniz. Adayın bilgileri dolu gelir; fırsatın
+        adını yazıp &quot;Dönüştür&quot;e basmanız yeter. İlgilenmeyen adayı
+        nedeniyle eleyebilirsiniz.
       </p>
     ),
     keywords: ["dönüştür", "müşteri", "fırsat", "ele"],
@@ -73,7 +74,10 @@ const HELP: readonly HelpArticle<Route>[] = [
     summary: "Satırlar, iskonto sınırı, PDF ve sürümler.",
     body: (
       <ol>
-        <li>Fırsatın sayfasında &quot;Teklif hazırla&quot; deyin.</li>
+        <li>
+          Teklifler&apos;de &quot;Yeni teklif&quot;e basıp müşteriyi seçin ya da
+          fırsatın sayfasında &quot;Teklif hazırla&quot; deyin.
+        </li>
         <li>
           Satırları ürün listesinden seçin ya da yazın. Fiyatlar KDV hariçtir;
           KDV altta ayrıca toplanır.

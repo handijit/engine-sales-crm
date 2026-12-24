@@ -1,5 +1,5 @@
 // What a form asks and what its choices offer.
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { createTeam } from "../support/sales";
@@ -32,4 +32,96 @@ it("offers nobody who left as the person responsible, and keeps the name of one 
   await click(/^Sorumlu Elif Aksoy/);
   await screen.findByRole("option", { name: /Can Demir/ });
   expect(screen.queryByRole("option", { name: /Mert Kaya/ })).toBeNull();
+});
+
+/** Picks a record in a searched field. */
+const pick = async (label: RegExp, name: RegExp): Promise<void> => {
+  fireEvent.click(await screen.findByRole("combobox", { name: label }));
+  fireEvent.click(await screen.findByRole("option", { name }));
+};
+const quoteOf = (team: ReturnType<typeof createTeam>) =>
+  team.list("quotes.quote")[0]?.["opportunity_name"];
+
+it("starts a quote from the customer alone when they have no open opportunity", async () => {
+  const team = createTeam();
+  team.customer("Arısan Gıda", { owner: team.person("Elif Aksoy") });
+  await openProgram("Teklifler", { team });
+  fireEvent.click(
+    (
+      await screen.findAllByRole("button", { name: "Yeni teklif" })
+    )[0] as HTMLElement
+  );
+  await pick(/^Müşteri/, /Arısan Gıda/);
+  await waitFor(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Teklifi aç" }));
+    expect(quoteOf(team)).toBe("22.12.2026 teklifi");
+  });
+  await screen.findByRole("combobox", { name: /Satır ekle/ });
+});
+
+it("asks which job a quote is for when the customer has several, and says one has its quote", async () => {
+  const team = createTeam();
+  const owner = team.person("Elif Aksoy");
+  const account = team.customer("Arısan Gıda", { owner });
+  for (const name of ["Dolum hattı", "Kompresör"])
+    team.opportunity(account, owner, { name });
+  const busy = team.opportunity(account, owner, { name: "Hava hattı" });
+  team.save("quotes.quote", { opportunity: busy });
+  await openProgram("Teklifler", { team });
+  fireEvent.click(
+    (
+      await screen.findAllByRole("button", { name: "Yeni teklif" })
+    )[0] as HTMLElement
+  );
+  await pick(/^Müşteri/, /Arısan Gıda/);
+  await screen.findByText(/“Hava hattı” fırsatının sonuçlanmamış/);
+  const form = within(screen.getByRole("dialog"));
+  const jobs = form.getAllByRole("radio") as HTMLInputElement[];
+  expect(jobs).toHaveLength(3);
+  expect(jobs.some(({ checked }) => checked)).toBe(false);
+  const [submit] = form
+    .getAllByRole("button", { name: "Teklifi aç" })
+    .slice(-1);
+  fireEvent.click(submit as HTMLElement);
+  await form.findByText("Teklifin hangi iş için olduğunu seçin.");
+  fireEvent.click(form.getByRole("radio", { name: /Kompresör/ }));
+  fireEvent.click(submit as HTMLElement);
+  await waitFor(() => {
+    expect(
+      team.list("quotes.quote").map((row) => row["opportunity_name"])
+    ).toContain("Kompresör");
+  });
+});
+
+it("turns a lead into a customer and an opportunity on one screen", async () => {
+  const team = createTeam();
+  const lead = team.save("leads.lead", {
+    company_name: "Defne Kozmetik",
+    person_name: "Derya Ak",
+    phone: "05321112233",
+    source: team.named("leads.source", "Web"),
+    interest: "Dolum hattı",
+    owner: team.person("Elif Aksoy"),
+  });
+  await openProgram("Adaylar", { team });
+  fireEvent.click(await screen.findByRole("tab", { name: /^Tümü/ }));
+  await click("Defne Kozmetik");
+  await screen.findByRole("heading", { name: "Defne Kozmetik" });
+  const convert = screen.queryByRole("button", { name: "Müşteriye dönüştür" });
+  if (convert === null) {
+    await click("Diğer işlemler");
+    fireEvent.click(await screen.findByText("Müşteriye dönüştür"));
+  } else fireEvent.click(convert);
+  await screen.findByText("Diğer bilgiler");
+  expect(screen.queryByRole("button", { name: "İleri" })).toBeNull();
+  await click("Dönüştür");
+  await waitFor(() => {
+    expect(team.get("leads.lead", lead.id)["status"]).toBe("converted");
+  });
+  expect(team.list("sales.opportunity")).toMatchObject([
+    { name: "Dolum hattı", account_name: "Defne Kozmetik" },
+  ]);
+  expect(team.list("party.contact-person")).toMatchObject([
+    { name: "Derya Ak" },
+  ]);
 });

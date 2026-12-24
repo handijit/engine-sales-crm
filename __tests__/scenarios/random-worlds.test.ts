@@ -209,6 +209,14 @@ const STEPS: readonly {
       }),
   },
   {
+    name: "a quote from the customer alone",
+    run: (world, draw) =>
+      ask(world, "quotes.quote.start", {
+        account: one(world, "party_account", draw()).id,
+        owner: one(world, "employee_staff", draw()).id,
+      }),
+  },
+  {
     name: "a quote's lines",
     run: (world, draw) => {
       const { id, version } = one(
@@ -498,6 +506,7 @@ describe("random worlds (engine document section 3.4)", () => {
       "quotes.quote.decide",
       "quotes.quote.newRevision",
       "quotes.quote.send",
+      "quotes.quote.start",
       "quotes.quote.write",
       "quotes.quote:save",
       "sales.opportunity.defer",

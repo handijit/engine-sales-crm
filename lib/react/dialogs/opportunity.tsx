@@ -1,5 +1,6 @@
 import { todayIso } from "@handijitcom/app-kit";
 import { addDays } from "@handijitcom/date";
+import { DECISION_DAYS } from "@handijitcom/engine-sales-crm";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -40,7 +41,7 @@ const OpportunityDialog = ({
       row={opportunity}
       title={opportunity === null ? "Yeni fırsat" : "Fırsatı düzenle"}
       fields={FIELDS}
-      initial={{ decision_date: addDays(todayIso(), 30), ...about }}
+      initial={{ decision_date: addDays(todayIso(), DECISION_DAYS), ...about }}
       onClose={onClose}
       onSaved={({ id }) => {
         onClose();

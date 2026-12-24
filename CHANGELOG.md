@@ -20,11 +20,17 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- **"Yeni teklif" asks the customer alone.** The quote is of their open opportunity, chosen when there are several, or
+  of a new one opened in the same act (`quotes.quote.start`, `quotes.quote.startOf`); a quote not yet settled is told
+  and opened from there. The person responsible is asked only when the customer has none.
+- **"Müşteriye dönüştür" is one screen** with the lead's facts filled in; the kind, the phone, the e-mail, the amount
+  and the day of the decision stand in the closed "Diğer bilgiler".
 - A product's VAT rate is asked no more: it stands in the form's closed "Diğer bilgiler", and an empty one is its
   group's, else the company's. The cards whose rate is the company's are emptied once; the others keep theirs. A
   quote's line keeps the rate it was written with, and the product's page says the rate and where it comes from.
 - Whoever left and a source no longer used are offered in no form and no cell; a record that has one keeps its name.
-- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-commercial-document ^2.25.0, domain-party ^1.19.0,
+- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-attachment ^2.0.0 (a document
+  may be written down before its file is there), domain-case-file ^1.1.1, domain-commercial-document ^2.25.0, domain-party ^1.19.0,
   domain-product ^4.0.0, engine-kit ^2.27.0 and ui ^4.25.0.
 - A quote's lines have no VAT column. The VAT stands under the lines, with one rate for those without a card; the
   printed quote and the kept rates are as they were.

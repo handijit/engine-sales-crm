@@ -7,6 +7,7 @@ import {
   FormGridItem,
   Input,
   MoneyInput,
+  RadioCard,
   Select,
   Textarea,
 } from "@handijitcom/ui";
@@ -160,6 +161,49 @@ const ChoiceField = <Value extends string>({
         value={value}
         onChange={onChange}
       />
+    )}
+  </Entry>
+);
+
+/** One of a few, each on a card with a line under its name. */
+const Choices = ({
+  error,
+  label,
+  name,
+  onChange,
+  options,
+  value,
+}: {
+  readonly label: string;
+  /** The group's name in the form. */
+  readonly name: string;
+  readonly error?: string | undefined;
+  readonly value: string | null;
+  readonly onChange: (value: string) => void;
+  readonly options: readonly (Option & { readonly hint: string })[];
+}): ReactElement => (
+  <Entry label={label} error={error}>
+    {({ id, ...aria }) => (
+      <div
+        {...aria}
+        id={id}
+        className="crm-choices"
+        role="radiogroup"
+        aria-label={label}
+      >
+        {options.map((option) => (
+          <RadioCard
+            key={option.value}
+            name={name}
+            value={option.value}
+            isSelected={value === option.value}
+            onChange={() => onChange(option.value)}
+          >
+            <strong>{option.label}</strong>
+            <span className="crm-hint">{option.hint}</span>
+          </RadioCard>
+        ))}
+      </div>
     )}
   </Entry>
 );
@@ -342,6 +386,7 @@ const OwnerSelect = ({
 export type { Option };
 export {
   ChoiceField,
+  Choices,
   DayField,
   Entry,
   LongTextField,

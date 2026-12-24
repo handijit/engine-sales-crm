@@ -45,6 +45,8 @@ const CRM_OPERATIONS: Readonly<Record<string, ChannelAccess>> = Object.freeze({
   "quotes.quote.newRevision": "write",
   "quotes.quote.open": "read",
   "quotes.quote.send": "write",
+  "quotes.quote.start": "write",
+  "quotes.quote.startOf": "read",
   "quotes.quote.write": "write",
   "sales.board": "read",
   "sales.forecast": "read",

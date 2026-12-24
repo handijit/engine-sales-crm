@@ -1,3 +1,6 @@
+/** How long an opportunity is given when nobody has said a day. */
+const DECISION_DAYS = 30;
+
 /** What can be done with a customer or a lead (`crm_activity.kind`). */
 const ACTIVITY_KINDS = Object.freeze([
   { value: "call", label: "Arama" },
@@ -124,6 +127,7 @@ export type {
   VisitFrequency,
 };
 export {
+  DECISION_DAYS,
   ACTIVITY_KINDS,
   ACTIVITY_STATUSES,
   CONTACT_ROLES,

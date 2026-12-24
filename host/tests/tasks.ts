@@ -27,7 +27,7 @@ export const TASKS: readonly TaskSpec[] = [
   {
     name: "G2 Adayı ara, müşteriye ve fırsata dönüştür",
     start: "Bugün",
-    budget: { clicks: 8, keys: 60 },
+    budget: { clicks: 6, keys: 60 },
     run: async (page) => {
       const own = asPage(page);
       await menu(own, "Adaylar");
@@ -36,8 +36,6 @@ export const TASKS: readonly TaskSpec[] = [
       await field(box(own), "Sonuç").fill("Kapasite artıracak, teklif istedi");
       await click(box(own), "Kaydet");
       await click(own, "Müşteriye dönüştür");
-      await click(own, "İleri");
-      await click(own, "İleri");
       await click(own, "Dönüştür");
       await own.getByText("Aday müşteriye dönüştürüldü.").waitFor();
     },

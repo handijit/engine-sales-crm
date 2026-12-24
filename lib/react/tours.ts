@@ -142,7 +142,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: listRow,
         title: "Adayı açın",
         content:
-          "Adayın sayfasında önce “Görüşmeyi yaz” ile görüşmenin sonucunu, sonra “Müşteriye dönüştür” ile müşterisini ve fırsatını yazarsınız.",
+          "Adayın sayfasında önce “Görüşmeyi yaz” ile görüşmenin sonucunu, sonra “Müşteriye dönüştür” ile müşterisini ve fırsatını tek ekranda açarsınız.",
         route: { view: "leads", tab: "all" },
       },
       {
@@ -165,7 +165,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: action("Yeni teklif"),
         title: "Yeni teklif",
         content:
-          "Fırsatı seçin. Fırsatın kendi sayfasındaki “Teklif hazırla” da aynı işi yapar.",
+          "Müşteriyi seçin; açık fırsatına bağlanır, yoksa fırsatı kendiliğinden açılır. Fırsatın kendi sayfasındaki “Teklif hazırla” da aynı işi yapar.",
         route: { view: "quotes" },
       },
       {

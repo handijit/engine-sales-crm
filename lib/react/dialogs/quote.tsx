@@ -7,38 +7,172 @@ import {
 import type { RevisionComparison } from "@handijitcom/domain-commercial-document";
 import {
   Alert,
+  Button,
   ConfirmDialog,
   DataTable,
+  FormGridItem,
   Modal,
   TotalsList,
+  UISize,
+  UIVariant,
 } from "@handijitcom/ui";
 import type { ReactElement } from "react";
+import { useState } from "react";
 
 import type { QuoteView } from "../answers";
+import { Choices, RecordField, WORKING } from "../fields";
 import { act, moneyText, useRun } from "../kit";
 import { useLanding } from "../landing";
-import { RecordDialog } from "./record";
+import { ActionDialog } from "./action";
 
-/** Yeni teklif: for an open opportunity; the lines are written on the quote's own page. */
+/** What a customer's new quote may be for (`quotes.quote.startOf`). */
+type QuoteStart = {
+  readonly owner: string | null;
+  readonly opportunities: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly amount: number | null;
+    /** The quote it has already, being written or waiting for its answer. */
+    readonly quote: string | null;
+  }[];
+};
+const NEW_JOB = "new";
+
+/**
+ * Yeni teklif: the customer alone is asked. The quote is of their open opportunity, chosen when
+ * there are several, or of a new one opened behind it; its lines are written on its own page.
+ */
 const NewQuoteDialog = ({
   onClose,
 }: {
   readonly onClose: () => void;
 }): ReactElement => {
+  const { call } = useEngine();
+  const { ask } = useRun();
   const land = useLanding();
+  const [account, setAccount] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [owner, setOwner] = useState<string | null>(null);
+  const start = useLoad(
+    async () =>
+      account === null
+        ? null
+        : {
+            ...(await call<QuoteStart>("quotes.quote.startOf", { account })),
+            account,
+          },
+    [account]
+  );
+  // While another customer's are read, the ones before must not be offered.
+  const data = start.data?.account === account ? start.data : null;
+  const open = data?.opportunities ?? [];
+  const free = open.filter(({ quote }) => quote === null);
+  const busy = open.filter(({ quote }) => quote !== null);
+  const job = chosen ?? (free.length > 1 ? null : (free[0]?.id ?? NEW_JOB));
+  const isNew = job === NEW_JOB;
+  const asksOwner = data !== null && isNew && data.owner === null;
   return (
-    <RecordDialog
-      record="quote"
+    <ActionDialog
       title="Yeni teklif"
-      description="Teklif bir fırsat için verilir; satırlarını sonraki ekranda yazarsınız."
+      description="Satırlarını sonraki ekranda yazarsınız."
       submitLabel="Teklifi aç"
-      fields={["opportunity"]}
+      fields={["account", "opportunity", "owner"]}
       onClose={onClose}
-      onSaved={({ id }) => {
+      check={() => ({
+        account:
+          account === null
+            ? "Müşteriyi seçin."
+            : data === null
+              ? (start.error ?? "Müşterinin fırsatları okunuyor.")
+              : undefined,
+        opportunity:
+          data !== null && job === null
+            ? "Teklifin hangi iş için olduğunu seçin."
+            : undefined,
+        owner: asksOwner && owner === null ? "Sorumluyu seçin." : undefined,
+      })}
+      onSubmit={async () => {
+        const { id } = await ask<{ id: string }>("quotes.quote.start", {
+          account,
+          opportunity: isNew ? null : job,
+          owner: asksOwner ? owner : null,
+        });
         onClose();
-        land({ view: "quote", id: String(id) });
+        land({ view: "quote", id });
       }}
-    />
+    >
+      {(problem) => (
+        <>
+          <RecordField
+            label="Müşteri"
+            isRequired
+            record="party.account"
+            value={account}
+            error={problem("account")}
+            onChange={(id) => {
+              setAccount(id);
+              setChosen(null);
+              setOwner(null);
+            }}
+          />
+          {account !== null && free.length > 0 && (
+            <Choices
+              label="Hangi iş için"
+              name="opportunity"
+              error={problem("opportunity")}
+              value={job}
+              onChange={setChosen}
+              options={[
+                ...free.map(({ amount, id, name }) => ({
+                  value: id,
+                  label: name,
+                  hint: amount === null ? "Açık fırsat" : moneyText(amount),
+                })),
+                {
+                  value: NEW_JOB,
+                  label: "Yeni iş",
+                  hint: "Fırsatı kendiliğinden açılır.",
+                },
+              ]}
+            />
+          )}
+          {busy.map(({ id, name, quote }) => (
+            <FormGridItem key={id} span={12}>
+              <Alert
+                tone="info"
+                variant="inline"
+                action={
+                  <Button
+                    type="button"
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.XSMALL}
+                    onClick={() => {
+                      onClose();
+                      land({ view: "quote", id: quote as string });
+                    }}
+                  >
+                    Teklifi aç
+                  </Button>
+                }
+              >
+                {`“${name}” fırsatının sonuçlanmamış bir teklifi var.`}
+              </Alert>
+            </FormGridItem>
+          ))}
+          {asksOwner && (
+            <RecordField
+              label="Sorumlu"
+              isRequired
+              record="staff.employee"
+              filters={WORKING}
+              value={owner}
+              error={problem("owner")}
+              onChange={setOwner}
+            />
+          )}
+        </>
+      )}
+    </ActionDialog>
   );
 };
 
