@@ -311,7 +311,11 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
       {dialog === "remove" && (
         <AskFirst
           title="Taslak silinsin mi?"
-          description="Gönderilmemiş teklif listeden kalkar; fırsat açık kalır."
+          description={
+            quote.opportunity.goesWithDraft
+              ? "Gönderilmemiş teklif ve onunla açılan fırsat listelerden kalkar."
+              : "Gönderilmemiş teklif listeden kalkar; fırsat açık kalır."
+          }
           confirmLabel="Taslağı sil"
           onClose={() => setDialog(null)}
           onConfirm={async () => {
@@ -321,7 +325,12 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
               { done: "Taslak silindi." }
             );
             guard.release();
-            land({ view: "opportunity", id: quote.opportunity.id }, "replace");
+            land(
+              quote.opportunity.goesWithDraft
+                ? { view: "quotes" }
+                : { view: "opportunity", id: quote.opportunity.id },
+              "replace"
+            );
           }}
         />
       )}

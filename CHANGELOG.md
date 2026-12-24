@@ -23,6 +23,8 @@ All notable changes to this package are documented here. The format follows
 - **"Yeni teklif" asks the customer alone.** The quote is of their open opportunity, chosen when there are several, or
   of a new one opened in the same act (`quotes.quote.start`, `quotes.quote.startOf`); a quote not yet settled is told
   and opened from there. The person responsible is asked only when the customer has none.
+- An opportunity opened behind a quote is deleted with its draft, and comes back with it, unless anything else was put
+  on it: another quote, an activity, a note, a file, a change by hand.
 - **"Müşteriye dönüştür" is one screen** with the lead's facts filled in; the kind, the phone, the e-mail, the amount
   and the day of the decision stand in the closed "Diğer bilgiler".
 - A product's VAT rate is asked no more: it stands in the form's closed "Diğer bilgiler", and an empty one is its

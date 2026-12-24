@@ -143,3 +143,122 @@ it("is not started for another customer's job, nor half", () => {
   team.call(start, { account: deniz, owner: berk });
   expect(team.list("sales.opportunity")).toHaveLength(2);
 });
+
+const createStarted = () => {
+  const team = createTeam();
+  const ayse = team.person("Ayşe");
+  const kaya = team.customer("Kaya", { owner: ayse });
+  const quote = team.call<{ id: string }>(`${QUOTE}.start`, {
+    account: kaya,
+  }).id;
+  const deal = team.get(QUOTE, quote)["opportunity"] as string;
+  const deals = () => team.list("sales.opportunity").map(({ id }) => id);
+  const goes = () =>
+    team.call<{ opportunity: { goesWithDraft: boolean } }>(`${QUOTE}.open`, {
+      id: quote,
+    }).opportunity.goesWithDraft;
+  return { ...team, ayse, kaya, quote, deal, deals, goes };
+};
+type Started = ReturnType<typeof createStarted>;
+
+it("takes the opportunity opened behind it along when its draft is deleted, and back", () => {
+  const team = createStarted();
+  const { deal, deals, quote } = team;
+  team.write(quote, [{ unitPrice: 100_000 }]);
+  const { subtotal } = team.get(QUOTE, quote);
+  expect(subtotal).toBeGreaterThan(0);
+  expect(team.goes()).toBe(true);
+  // Taken back by the notice's step and by the record's own restore, and deleted again after each.
+  team.remove(QUOTE, quote);
+  expect([deals(), team.list(QUOTE)]).toEqual([[], []]);
+  team.undo();
+  expect(deals()).toEqual([deal]);
+  expect(team.get(QUOTE, quote)["subtotal"]).toBe(subtotal);
+  expect(team.comesBack(QUOTE, quote)["opportunity"]).toBe(deal);
+  expect(deals()).toEqual([deal]);
+  expect(team.goes()).toBe(true);
+  team.remove(QUOTE, quote);
+  expect(deals()).toEqual([]);
+});
+
+it("deletes neither the draft nor its opportunity when one of them cannot be", () => {
+  const team = createStarted();
+  const { version } = team.get(QUOTE, team.quote);
+  const { raw } = team.engine.db;
+  raw.exec(
+    `CREATE TEMP TRIGGER cut BEFORE UPDATE OF deleted_at ON main.casefile_file
+     BEGIN SELECT RAISE(ABORT, 'cut off'); END`
+  );
+  expect(() =>
+    team.call(`${QUOTE}:remove`, { id: team.quote, version })
+  ).toThrow();
+  raw.exec("DROP TRIGGER cut");
+  expect(team.deals()).toEqual([team.deal]);
+  expect(team.list(QUOTE)).toHaveLength(1);
+});
+
+const activity = (team: Started, more: object): unknown =>
+  team.save("activities.activity", {
+    account: team.kaya,
+    opportunity: team.deal,
+    owner: team.ayse,
+    subject: "Fiyat",
+    due_at: "2027-01-04T10:00",
+    ...more,
+  });
+
+it.each<[string, (team: Started) => unknown]>([
+  ["a task", (team) => activity(team, { kind: "task" })],
+  ["a talk", (team) => activity(team, { kind: "call" })],
+  ["a note", (team) => activity(team, { kind: "note" })],
+  [
+    "a file",
+    ({ deal, engine }) =>
+      engine.db.raw.exec(
+        `INSERT INTO attachment_document (id, created_at, updated_at, entity_type, entity_id, title, file_name)
+         VALUES ('${"a".repeat(36)}', '2026-12-22', '2026-12-22', 'opportunity.opportunity',
+           '${deal}', 'Şartname', 'sartname.pdf')`
+      ),
+  ],
+  [
+    "a new name",
+    ({ change, deal }) =>
+      change("sales.opportunity", deal, { name: "Dolum hattı" }),
+  ],
+  [
+    "an amount",
+    ({ change, deal }) => change("sales.opportunity", deal, { amount: 5_000 }),
+  ],
+  [
+    "another stage",
+    ({ call, deal, named }) =>
+      call("sales.opportunity.move", {
+        id: deal,
+        stage: named("sales.stage", "Görüşüldü"),
+      }),
+  ],
+])("leaves the opportunity open when it has %s", (_what, put) => {
+  const team = createStarted();
+  put(team);
+  expect(team.goes()).toBe(false);
+  team.remove(QUOTE, team.quote);
+  expect(team.deals()).toEqual([team.deal]);
+});
+
+it("leaves an opportunity the user opened, and one with another quote", () => {
+  const { call, deal, get, kaya, list, remove, write } = createQuotes();
+  remove(
+    QUOTE,
+    call<{ id: string }>(`${QUOTE}.start`, { account: kaya, opportunity: deal })
+      .id
+  );
+  expect(list("sales.opportunity")).toHaveLength(1);
+
+  const first = call<{ id: string }>(`${QUOTE}.start`, { account: kaya }).id;
+  write(first, [{ unitPrice: 100_000 }]);
+  call(`${QUOTE}.send`, { id: first });
+  const { id } = call<{ id: string }>(`${QUOTE}.newRevision`, { id: first });
+  remove(QUOTE, id);
+  expect(get(QUOTE, first)["state"]).toBe("sent");
+  expect(list("sales.opportunity")).toHaveLength(2);
+});

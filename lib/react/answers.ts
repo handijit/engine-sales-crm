@@ -214,6 +214,8 @@ type QuoteView = Row & {
     readonly id: string;
     readonly name: string;
     readonly state: StageState;
+    /** Opened behind this draft with nothing else on it: deleted with it. */
+    readonly goesWithDraft: boolean;
   };
   readonly customer: {
     readonly id: string;

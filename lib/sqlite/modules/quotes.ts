@@ -42,6 +42,9 @@ import type { CrmWorld } from "../world";
 const QUOTE_DOCUMENT = "quote";
 const ORDER_DOCUMENT = "sales_order";
 
+/** The source of an opportunity opened behind its quote; one the user opens is "manual". */
+const OPENED_WITH_QUOTE = "quote";
+
 const stateOf = (
   quote: Pick<CommercialDocument, "finalizedAt" | "outcome" | "validUntil">,
   today: string
@@ -283,6 +286,41 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       );
   };
 
+  /**
+   * Whether a draft's opportunity goes with it: it was opened behind the quote, and nothing else
+   * was put on it since. A change by hand is any write to it after its first quote's row; its own
+   * going and coming back with the quote is none.
+   */
+  const goesWithDraft = (quote: CommercialDocument): boolean =>
+    data.db
+      .prepare(
+        `SELECT 1 FROM opportunity_opportunity o
+         WHERE o.id = ?1 AND o.deleted_at IS NULL AND o.source = '${OPENED_WITH_QUOTE}'
+           AND NOT EXISTS (SELECT 1 FROM commercialdocument_document d
+             WHERE d.origin_type = '${RELATED_TYPES.opportunity}' AND d.origin_id = o.id
+               AND d.id <> ?2 AND d.deleted_at IS NULL)
+           AND NOT EXISTS (SELECT 1 FROM crm_activity v WHERE v.deleted_at IS NULL
+             AND ((v.related_type = '${RELATED_TYPES.opportunity}' AND v.related_id = o.id)
+               OR (v.related_type = '${RELATED_TYPES.quote}' AND v.related_id = ?2)))
+           AND NOT EXISTS (SELECT 1 FROM attachment_document x WHERE x.deleted_at IS NULL
+             AND ((x.entity_type = '${RELATED_TYPES.opportunity}' AND x.entity_id = o.id)
+               OR (x.entity_type = '${RELATED_TYPES.quote}' AND x.entity_id = ?2)))
+           AND NOT EXISTS (SELECT 1 FROM opportunity_contact_role r
+             WHERE r.opportunity_id = o.id AND r.deleted_at IS NULL)
+           AND NOT EXISTS (SELECT 1 FROM data_journal j
+             WHERE j.op = 'update'
+               AND ((j.table_name = 'opportunity_opportunity' AND j.row_id = o.id)
+                 OR (j.table_name = 'casefile_file' AND j.row_id = o.file_id)
+                 OR (j.table_name = 'crm_opportunity_detail' AND j.row_id IN
+                   (SELECT p.id FROM crm_opportunity_detail p WHERE p.opportunity_id = o.id)))
+               AND j.seq > (SELECT min(b.seq) FROM data_journal b
+                 WHERE b.table_name = 'commercialdocument_document' AND b.op = 'insert'
+                   AND b.row_id IN (SELECT q.id FROM commercialdocument_document q
+                     WHERE q.origin_type = '${RELATED_TYPES.opportunity}'
+                       AND q.origin_id = o.id)))`
+      )
+      .get((quote.origin as { id: string }).id, quote.id) !== undefined;
+
   /** Whose a customer's new job is: their own person, or the only one who works here. */
   const ownerOf = (account: string): string | null => {
     const working = data.db
@@ -353,10 +391,23 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       }).id;
     },
     remove: ({ id: quoteId, version }) => {
-      draftOf(quoteId);
+      const quote = draftOf(quoteId);
+      const isAlone = goesWithDraft(quote);
       documents.removeDraft(quoteId, version);
+      if (!isAlone) return;
+      const card = opportunityOf(quote);
+      opportunities.remove(card.id, card.version);
     },
     restore: ({ id: quoteId, version }) => {
+      const gone = data.db
+        .prepare(
+          `SELECT o.id AS id, o.version AS version FROM opportunity_opportunity o
+           JOIN commercialdocument_document d ON d.origin_id = o.id
+             AND d.origin_type = '${RELATED_TYPES.opportunity}'
+           WHERE d.id = ? AND o.deleted_at IS NOT NULL`
+        )
+        .get(quoteId) as { id: string; version: number } | undefined;
+      if (gone !== undefined) opportunities.restore(gone.id, gone.version);
       const quote = documents.restoreDraft(quoteId, version);
       requireNoOther((quote.origin as { id: string }).id, quoteId);
       return view.get(quoteId) as never;
@@ -417,7 +468,12 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       note: quote.note ?? "",
       state: stateOf(quote, today()),
       rejectReason: quote.decisionReason,
-      opportunity: { id: card.id, name: card.title, state: card.state },
+      opportunity: {
+        id: card.id,
+        name: card.title,
+        state: card.state,
+        goesWithDraft: quote.finalizedAt === null && goesWithDraft(quote),
+      },
       customer,
       person:
         services.opportunities.contacts.list(card.id)[0]?.contact.name ?? null,
@@ -503,14 +559,21 @@ const quotesModule = (world: CrmWorld): OperationTable => {
           if (responsible === null)
             throw crmError("INVALID", "Sorumluyu seçin.", "owner");
           const date = today();
-          return call("quotes.quote:save", {
-            opportunity: call<{ id: string }>("sales.opportunity:save", {
+          const job = call<{ id: string; version: number }>(
+            "sales.opportunity:save",
+            {
               name: `${date.split("-").reverse().join(".")} teklifi`,
               account,
               owner: responsible,
               decision_date: addDays(date, DECISION_DAYS),
-            }).id,
+            }
+          );
+          opportunities.save({
+            id: job.id,
+            version: job.version,
+            source: OPENED_WITH_QUOTE,
           });
+          return call("quotes.quote:save", { opportunity: job.id });
         },
       }),
       "quotes.quote.open": operation({
