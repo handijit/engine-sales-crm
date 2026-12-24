@@ -51,6 +51,25 @@ describe("the data process", () => {
     expect(world.call("shell.firstRun")).toMatchObject({ due: false });
   });
 
+  it("writes nothing of its own when the program is opened again", () => {
+    let count = (): unknown => undefined;
+    const world = open({
+      sector: {
+        operations: ({ data }) => {
+          count = () =>
+            JSON.stringify(
+              data.db.prepare("SELECT count(*) AS n FROM data_journal").get()
+            );
+          return {};
+        },
+      },
+    });
+    const written = (): unknown => count();
+    const before = written();
+    world.restart();
+    expect(written()).toBe(before);
+  });
+
   it("keeps a setting under its version", () => {
     const world = open();
     world.call("core.settings.save", { key: "shell.zoom", value: 2 });

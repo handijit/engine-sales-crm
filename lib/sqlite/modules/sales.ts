@@ -451,7 +451,6 @@ const salesModule = (world: CrmWorld): OperationTable => {
   const { opportunities } = services.opportunities;
   const details = createStore(data, CRM_TABLE.opportunity_detail);
   const activities = createStore(data, CRM_TABLE.activity);
-  defineFunnel(data, services);
 
   const need = (opportunityId: string): Opportunity => {
     const card = opportunities.get(opportunityId);
