@@ -1,4 +1,5 @@
 // What the engine's operations answer, as the screens read it.
+import type { ProductVat } from "@handijitcom/domain-product";
 import type {
   ActivityKind,
   ActivityStatus,
@@ -283,7 +284,10 @@ type ProductRow = Row & {
   readonly group: string | null;
   readonly unit: string;
   readonly sale_price: number | null;
-  readonly vat_rate: number;
+  /** The card's own rate; null when it has none. */
+  readonly vat_rate: number | null;
+  /** The rate its next line takes, and where it comes from. */
+  readonly vat: { readonly sale: ProductVat };
 };
 
 /** `staff.employee`. */

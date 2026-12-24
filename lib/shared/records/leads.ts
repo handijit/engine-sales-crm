@@ -43,6 +43,9 @@ const LEAD_SOURCE = defineRecord({
       { field: "active", sortable: false },
     ],
     defaultSort: { field: "name", direction: "asc" },
+    filters: [
+      { id: "active", label: "Kullanımda", field: "active", kind: "boolean" },
+    ],
   },
   import: false,
   export: false,

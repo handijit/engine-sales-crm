@@ -2,16 +2,17 @@ import {
   RecordListSettings,
   useEngine,
   useLoad,
+  useVatRateHint,
 } from "@handijitcom/app-kit/program-react";
 import { formatPrice } from "@handijitcom/app-kit";
 import { RecordPage, useNavigation } from "@handijitcom/app-kit/react";
+import { vatText } from "@handijitcom/domain-product";
 import { labelOf, PRODUCT, PRODUCT_KINDS } from "@handijitcom/engine-sales-crm";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
 import type { ProductRow } from "../answers";
 import { AskFirst } from "../dialogs/action";
-import { rateText } from "../dialogs/quote";
 import { RecordDialog } from "../dialogs/record";
 import { Fact, Facts, useNamed, useRun } from "../kit";
 import { useLanding } from "../landing";
@@ -26,6 +27,9 @@ const priceText = ({ sale_price }: Pick<ProductRow, "sale_price">): string =>
   sale_price === null ? "–" : `${formatPrice(sale_price as never)} TL`;
 const useGroups = (): ReadonlyMap<string | null, string> =>
   new Map(useNamed("catalog.group").map(({ id, name }) => [id, name]));
+
+/** Asked only when it is not the company's. */
+const SELDOM_ASKED = ["vat_rate"] as const;
 
 const Groups = (): ReactElement => (
   <RecordListSettings<Named>
@@ -55,6 +59,7 @@ const CatalogPage = ({
   const land = useLanding();
   const [isAdding, setAdding] = useState(false);
   const groups = useGroups();
+  const vatHint = useVatRateHint();
   const label = tab === "service" ? "Yeni hizmet" : "Yeni ürün";
   return (
     <>
@@ -110,6 +115,8 @@ const CatalogPage = ({
         <RecordDialog
           record="product"
           title={label}
+          more={SELDOM_ASKED}
+          hints={vatHint === undefined ? {} : { vat_rate: vatHint }}
           initial={tab === "service" ? { kind: "service", unit: "saat" } : {}}
           onClose={() => setAdding(false)}
           onSaved={({ id }) => {
@@ -132,6 +139,7 @@ const ProductPage = ({ id }: { readonly id: string }): ReactElement => {
   const [dialog, setDialog] = useState<"edit" | "remove" | null>(null);
   const load = useLoad(() => call<ProductRow>("catalog.product:get", id), [id]);
   const product = load.data;
+  const vatHint = useVatRateHint(product?.vat.sale);
   const close = (): void => setDialog(null);
   return (
     <>
@@ -170,7 +178,7 @@ const ProductPage = ({ id }: { readonly id: string }): ReactElement => {
                   <Fact label="Liste fiyatı (KDV hariç)">
                     {priceText(product)}
                   </Fact>
-                  <Fact label="KDV">{rateText(product.vat_rate)}</Fact>
+                  <Fact label="KDV">{vatText(product.vat.sale)}</Fact>
                   <Fact label="Birim">{unitText(product.unit)}</Fact>
                   <Fact label="Grup">{groups.get(product.group) ?? null}</Fact>
                 </Facts>
@@ -183,6 +191,8 @@ const ProductPage = ({ id }: { readonly id: string }): ReactElement => {
           record="product"
           title="Bilgileri düzenle"
           row={product}
+          more={SELDOM_ASKED}
+          hints={vatHint === undefined ? {} : { vat_rate: vatHint }}
           onClose={close}
           onSaved={() => {
             close();

@@ -1,6 +1,8 @@
+import { companyVatRate, VAT_RATE_SETTING } from "@handijitcom/app-kit";
 import { searchText } from "@handijitcom/data";
 import type { DataContext } from "@handijitcom/data/sqlite";
 import { instantToZonedTime } from "@handijitcom/date";
+import type { Pct2 } from "@handijitcom/decimal";
 import type { Outputs } from "@handijitcom/doc-template/sqlite";
 import {
   createDocTemplateStore,
@@ -57,6 +59,8 @@ type CrmWorld = EngineWorld & {
   /** The company's local moment, `YYYY-MM-DDTHH:MM`. */
   readonly local: () => string;
   readonly settings: SettingStore;
+  /** The rate of a line whose card and group have none (Ayarlar › Firma), as it is now. */
+  readonly companyRate: () => Pct2 | null;
   readonly outputs: Outputs;
   /** The domain packages' services. */
   readonly services: CrmServices;
@@ -97,6 +101,16 @@ const createWorld = (
   engine.db.raw.function("crm_search", { deterministic: true }, (given) =>
     searchText(String(given))
   );
+  const settings = createSettingStore(data, {
+    table: SETTING_TABLE,
+    defaults: {
+      ...SETTING_DEFAULTS,
+      [VAT_RATE_SETTING]: program.vatRate,
+      ...program.settings,
+    },
+  });
+  const companyRate = (): Pct2 | null =>
+    companyVatRate(settings) as Pct2 | null;
   return {
     ...engine,
     program,
@@ -107,17 +121,15 @@ const createWorld = (
       const { date, time } = instantToZonedTime(Date.parse(clock.now()));
       return `${date}T${time.slice(0, 5)}`;
     },
-    settings: createSettingStore(data, {
-      table: SETTING_TABLE,
-      defaults: { ...SETTING_DEFAULTS, ...program.settings },
-    }),
+    settings,
+    companyRate,
     outputs: createOutputs({
       data,
       store: createDocTemplateStore(data),
       company: () => companyLetterhead(data),
       stylesheet,
     }),
-    services: createServices(context, clock),
+    services: createServices(context, clock, companyRate),
     hooks: { activityDone: [], activityReopened: [] },
     bridge: (definition, service) => {
       records.set(definition.id, service);

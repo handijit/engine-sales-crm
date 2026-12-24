@@ -1,3 +1,4 @@
+import type { ProductId } from "@handijitcom/domain-product";
 import { createStore } from "@handijitcom/data/sqlite";
 import { addDays, instantToZonedTime } from "@handijitcom/date";
 import type {
@@ -77,7 +78,8 @@ const lineInput = z.object({
   /** KDV hariç. */
   unitPrice: z.number().int().min(0),
   discount: z.number().int().min(0).max(10_000).default(0),
-  vatRate: z.number().int().min(0).max(10_000),
+  /** Empty: the card's, its group's or the company's rate, as it is when the line is written. */
+  vatRate: z.number().int().min(0).max(10_000).nullish(),
 });
 
 /** The quotes sent whose last day is over while their opportunity still waits: one task each. */
@@ -188,9 +190,23 @@ const finishAccepted = (world: CrmWorld): void => {
  * opportunity.
  */
 const quotesModule = (world: CrmWorld): OperationTable => {
-  const { bridge, call, clock, data, operations, outputs, services, settings } =
-    world;
+  const {
+    bridge,
+    call,
+    clock,
+    companyRate,
+    data,
+    operations,
+    outputs,
+    services,
+    settings,
+  } = world;
   const { documents } = services;
+  /** The rate of a line written without one: its card's, else the group's, else the company's. */
+  const rateOf = (card: ProductId | null): number =>
+    (card === null
+      ? companyRate()
+      : services.products.vat.of(card, "sale")?.rate) ?? 0;
   const { opportunities } = services.opportunities;
   const reasons = createStore(data, CRM_TABLE.discount_reason);
   for (const [type, prefix, name] of [
@@ -468,7 +484,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
                 unitPrice: line.unitPrice as never,
                 discountRates:
                   line.discount === 0 ? [] : [line.discount as never],
-                vatRate: line.vatRate as never,
+                vatRate: (line.vatRate ?? rateOf(card?.id ?? null)) as never,
               };
             }),
           });

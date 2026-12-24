@@ -46,7 +46,7 @@ const writeDraft = (
       unit: line.unitCode ?? PIECE,
       unitPrice: line.unitPrice ?? 0,
       discount: line.discountRates?.[0] ?? 0,
-      vatRate: line.vatRate ?? 0,
+      vatRate: line.vatRate ?? null,
     })),
   });
 

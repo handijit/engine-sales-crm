@@ -2,6 +2,7 @@ import type { JsonValue } from "@handijitcom/data";
 import { checkProfile } from "@handijitcom/engine-kit";
 import type { TermWords, TextRef } from "@handijitcom/engine-kit";
 
+import { DEFAULT_VAT_RATE } from "./messages";
 import { MODULE_LIST, MODULE_NEEDS } from "./modules";
 import { STARTING_LISTS } from "./starting-lists";
 import type { StartingLists } from "./starting-lists";
@@ -39,6 +40,8 @@ type CrmProgramSpec = {
   readonly terms?: TermWords;
   /** The sector's starting values over `SETTING_DEFAULTS`. */
   readonly settings?: Readonly<Record<string, JsonValue>>;
+  /** The VAT rate Ayarlar › Firma starts with, in hundredths of a percent; default 20 %. */
+  readonly vatRate?: number;
   /** The sector's funnel, lost reasons and lead sources; default the engine's. */
   readonly lists?: Partial<StartingLists>;
 };
@@ -66,6 +69,7 @@ const defineCrmProgram = ({
   modules = MODULE_LIST,
   terms = {},
   settings = {},
+  vatRate = DEFAULT_VAT_RATE,
   lists = {},
 }: CrmProgramSpec): CrmProgramDefinition => {
   checkProfile(
@@ -85,6 +89,7 @@ const defineCrmProgram = ({
     menu,
     modules,
     settings,
+    vatRate,
     lists: { ...STARTING_LISTS, ...lists },
     terms: ENGINE_TERMS.all(terms),
     isModuleOn: (module: string) => modules.includes(module),

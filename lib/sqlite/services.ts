@@ -11,6 +11,7 @@ import type { CommercialDocumentService } from "@handijitcom/domain-commercial-d
 import { createEmployeeService } from "@handijitcom/domain-employee/sqlite";
 import { createGoalService } from "@handijitcom/domain-goal/sqlite";
 import { createOpportunityService } from "@handijitcom/domain-opportunity/sqlite";
+import type { Pct2 } from "@handijitcom/decimal";
 import type { Account, AccountId, Contact } from "@handijitcom/domain-party";
 import { createPartyStore } from "@handijitcom/domain-party/sqlite";
 import type { PartyStore } from "@handijitcom/domain-party/sqlite";
@@ -57,7 +58,8 @@ type CrmServices = {
 /** Makes the domain packages' services over the file, each told what the others need. */
 const createServices = (
   { data, events }: EngineContext,
-  clock: CompanyClock
+  clock: CompanyClock,
+  companyRate: () => Pct2 | null
 ): CrmServices => {
   const onEvent = events.emit;
   // Whose moments are business facts (a file's stage, a won day): they read the company's moment,
@@ -107,7 +109,7 @@ const createServices = (
     contacts: party.contacts,
     onEvent,
   });
-  const products = createProductService(data, { onEvent });
+  const products = createProductService(data, { companyRate, onEvent });
   const attachments = createAttachmentStore(data);
   const documents = createCommercialDocumentService(facts, {
     ledger: () => party.ledger,

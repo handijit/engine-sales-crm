@@ -33,6 +33,9 @@ const MESSAGE_TEXTS: readonly MessageText[] = Object.freeze([
   },
 ]);
 
+/** The general rate, which a sales team sells at unless its program or its company says another. */
+const DEFAULT_VAT_RATE = 2000;
+
 /** Every setting's value until the user changes it. */
 const SETTING_DEFAULTS: Readonly<Record<string, JsonValue>> = Object.freeze({
   "messaging.text.visit":
@@ -52,4 +55,4 @@ const SETTING_DEFAULTS: Readonly<Record<string, JsonValue>> = Object.freeze({
 });
 
 export type { MessageText };
-export { MESSAGE_TEXTS, SETTING_DEFAULTS };
+export { DEFAULT_VAT_RATE, MESSAGE_TEXTS, SETTING_DEFAULTS };

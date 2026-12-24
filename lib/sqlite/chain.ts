@@ -1,3 +1,4 @@
+import type { Pct2 } from "@handijitcom/decimal";
 import { ACCESS_MODULE } from "@handijitcom/access/sqlite";
 import { DOC_TEMPLATE_MODULE } from "@handijitcom/doc-template/sqlite";
 import { ATTACHMENT_MODULE } from "@handijitcom/domain-attachment/sqlite";
@@ -7,8 +8,12 @@ import { EMPLOYEE_MODULE } from "@handijitcom/domain-employee/sqlite";
 import { GOAL_MODULE } from "@handijitcom/domain-goal/sqlite";
 import { OPPORTUNITY_MODULE } from "@handijitcom/domain-opportunity/sqlite";
 import { PARTY_MODULE } from "@handijitcom/domain-party/sqlite";
-import { PRODUCT_MODULE } from "@handijitcom/domain-product/sqlite";
+import {
+  dropInheritedVatRates,
+  PRODUCT_MODULE,
+} from "@handijitcom/domain-product/sqlite";
 import { TAX_MODULE } from "@handijitcom/domain-tax/sqlite";
+import { DEFAULT_VAT_RATE } from "@handijitcom/engine-sales-crm";
 import { defineEngineModule } from "@handijitcom/engine-kit/sqlite";
 import type {
   EngineModule,
@@ -43,7 +48,15 @@ const CRM_MODULE: EngineModule = defineEngineModule({
   name: ENGINE.name,
   layer: "engine",
   tables: CRM_TABLES,
-  steps: [CRM_SCHEMA_V1_SQL],
+  steps: [
+    CRM_SCHEMA_V1_SQL,
+    // Every card had to have a rate: one like the company's goes, and follows it from now on.
+    (db) => {
+      dropInheritedVatRates(db, {
+        companyRate: () => DEFAULT_VAT_RATE as Pct2,
+      });
+    },
+  ],
 });
 
 /** The migration chain (engine document section 3.3): it only ever grows. */

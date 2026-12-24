@@ -21,7 +21,6 @@ import { useState } from "react";
 
 import type { AgendaRow, VisitPlanRow } from "../answers";
 import { ActivityDialog, CompleteDialog } from "../dialogs/activity";
-import { RecordPick, WORKING } from "../fields";
 import { dayText, useRun } from "../kit";
 import { activityColumns, ActivityDrawer, isDone } from "../parts/activities";
 import type { Listed } from "../parts/activities";
@@ -178,18 +177,6 @@ const VisitPlans = (): ReactElement => (
     emptyMessage="Henüz ziyaret planı yok."
     fields={["account", "owner", "frequency", "starts_on", "active"]}
     initial={{ frequency: "monthly", starts_on: todayIso(), active: true }}
-    renderField={{
-      owner: ({ control, label, onChange, value }) => (
-        <RecordPick
-          control={control}
-          label={label}
-          record="staff.employee"
-          filters={WORKING}
-          value={(value as string | null) ?? null}
-          onChange={onChange}
-        />
-      ),
-    }}
     columns={[
       {
         key: "account",

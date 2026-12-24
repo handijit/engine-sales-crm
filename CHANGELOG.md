@@ -13,11 +13,19 @@ All notable changes to this package are documented here. The format follows
   opportunity's stage moves in its cell, a draft quote's last day is written in the list. What the program works out,
   a sent quote, a finished activity and a closed opportunity are only read.
 - A record's name opens it, and a customer's name in any list opens the customer.
+- Ayarlar › Firma › "KDV oranı": the rate of every line whose product and group have none. `defineCrmProgram` takes
+  the one it starts with (`vatRate`, default %20).
 - `qa-screens.json`: the screens this engine's window tested, for its programs to leave out (qa's `qaScopes`).
 - The test world fails an operation that writes outside one transaction (`isWatched`).
 
 ### Changed
 
+- A product's VAT rate is asked no more: it stands in the form's closed "Diğer bilgiler", and an empty one is its
+  group's, else the company's. The cards whose rate is the company's are emptied once; the others keep theirs. A
+  quote's line keeps the rate it was written with, and the product's page says the rate and where it comes from.
+- Whoever left and a source no longer used are offered in no form and no cell; a record that has one keeps its name.
+- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-commercial-document ^2.25.0, domain-party ^1.19.0,
+  domain-product ^4.0.0, engine-kit ^2.27.0 and ui ^4.25.0.
 - A quote's lines have no VAT column. The VAT stands under the lines, with one rate for those without a card; the
   printed quote and the kept rates are as they were.
 - A sent quote says its VAT in one row, and by rate when its lines have several.

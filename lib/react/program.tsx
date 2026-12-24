@@ -43,6 +43,18 @@ import { TodayPage } from "./pages/TodayPage";
 import type { Route } from "./routes";
 import { TOURS } from "./tours";
 
+/** Whoever works here and what is in use: the rest is offered in no form and no cell. */
+const IN_USE = { active: true } as const;
+const REF_FILTERS = {
+  account: { owner: IN_USE },
+  activity: { owner: IN_USE },
+  assignment_rule: { people: IN_USE, source: IN_USE },
+  goal: { staff: IN_USE },
+  lead: { owner: IN_USE, source: IN_USE },
+  opportunity: { owner: IN_USE },
+  visit_plan: { owner: IN_USE },
+};
+
 type CrmProgramProps = {
   readonly program: CrmProgramDefinition;
   /** The page's `window.desktop` as a client (`createClient()` of electron/renderer). */
@@ -189,6 +201,7 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
           profile={program}
           terms={program.lookup}
           records={ALL_RECORDS}
+          refFilters={REF_FILTERS}
         >
           <DeskContext value={desk}>
             <DayStart channel="shell.day.start">{screenOf(route)}</DayStart>

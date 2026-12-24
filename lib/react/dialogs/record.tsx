@@ -3,14 +3,13 @@ import type { ProgramRecordDialogProps } from "@handijitcom/app-kit/program-reac
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { PeopleTicks, RecordPick, WORKING } from "../fields";
+import { PeopleTicks, RecordPick } from "../fields";
 
 const textOf = (value: unknown): string | null =>
   typeof value === "string" && value !== "" ? value : null;
 
 /**
- * A record's form with this engine's choices: whoever works here as the person responsible, and
- * the people of the customer chosen in the same form.
+ * A record's form with this engine's choice: the people of the customer chosen in the same form.
  */
 const RecordDialog = ({
   renderField,
@@ -45,17 +44,6 @@ const RecordDialog = ({
             isClearable
             onChange={onChange}
             {...(account === null ? {} : { filters: { account: [account] } })}
-          />
-        ),
-        owner: ({ control, field, label, onChange, value }) => (
-          <RecordPick
-            control={control}
-            label={label}
-            record="staff.employee"
-            filters={WORKING}
-            value={textOf(value)}
-            isClearable={field.required !== true}
-            onChange={onChange}
           />
         ),
         ...(dialog.record === "opportunity"

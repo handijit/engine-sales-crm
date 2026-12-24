@@ -25,7 +25,11 @@ export {
   CRM_OPERATIONS,
   CRM_OUTPUT_CHANNELS,
 } from "./shared/channels";
-export { MESSAGE_TEXTS, SETTING_DEFAULTS } from "./shared/messages";
+export {
+  DEFAULT_VAT_RATE,
+  MESSAGE_TEXTS,
+  SETTING_DEFAULTS,
+} from "./shared/messages";
 export { MODULE_LIST, MODULE_NEEDS } from "./shared/modules";
 export type { CrmModule } from "./shared/modules";
 export { DOCUMENT_RULES, OUTPUT_NAMES } from "./shared/outputs";

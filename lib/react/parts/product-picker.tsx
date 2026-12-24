@@ -1,8 +1,11 @@
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  useCompanyVatRate,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
 import { formatPrice } from "@handijitcom/app-kit";
 import { cardlessVat } from "@handijitcom/domain-commercial-document";
 import type { LineInput } from "@handijitcom/domain-commercial-document";
-import { vatRateOn } from "@handijitcom/domain-tax";
 import {
   lineOfProduct,
   PIECE,
@@ -22,14 +25,13 @@ const ONE = 10_000;
 const ProductPicker = ({
   lines,
   onAdd,
-  today,
 }: {
-  readonly today: string;
   /** The quote's lines so far: one more without a card has the VAT chosen for them. */
   readonly lines: readonly LineInput[];
   readonly onAdd: (line: LineInput) => void;
 }): ReactElement => {
   const { call } = useEngine();
+  const companyRate = useCompanyVatRate();
   // The box itself waits for the typing to pause.
   const [search, setSearch] = useState("");
   const asked = search.trim();
@@ -51,15 +53,18 @@ const ProductPicker = ({
         itemCode: product.code,
         quantity: ONE as never,
         unitPrice: (product.sale_price ?? 0) as never,
-        vatRate: product.vat_rate as never,
+        vatRate: product.vat.sale.rate,
       });
     else if (id === TYPED)
       onAdd({
         description: asked,
         quantity: ONE as never,
         unitCode: PIECE,
-        // The first typed by hand starts at the general rate, never as exempt.
-        ...cardlessVat(lines, vatRateOn("general", today) as never),
+        // The first typed by hand starts at the company's rate, never as exempt; one whose rate is
+        // not known yet takes it when it is written.
+        ...(companyRate === null
+          ? {}
+          : cardlessVat(lines, companyRate as never)),
       });
     setSearch("");
   };

@@ -1,9 +1,4 @@
-import {
-  fieldError,
-  formatPrice,
-  formatQuantity,
-  todayIso,
-} from "@handijitcom/app-kit";
+import { fieldError, formatPrice, formatQuantity } from "@handijitcom/app-kit";
 import {
   ReasonDialog,
   sayError,
@@ -144,7 +139,6 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   const isBusy = useRef(false);
   const editor = useRef<CommercialDocumentEditorHandle>(null);
   const guard = useLeaveGuard(isDirty);
-  const today = todayIso();
   const { limit } = quote.discount;
   const highest = Math.max(
     0,
@@ -280,7 +274,6 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                   }
                   addForm={
                     <ProductPicker
-                      today={today}
                       lines={draft.lines}
                       onAdd={(line) =>
                         change({ lines: [...draft.lines, line] })

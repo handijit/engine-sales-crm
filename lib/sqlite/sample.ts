@@ -455,7 +455,6 @@ const crmSample: SampleScript = (call, { on, today }) => {
       group: groups[group],
       unit,
       sale_price: price * 10_000,
-      vat_rate: 2000,
     }),
   }));
   const sources = list("leads.source");
@@ -575,7 +574,6 @@ const crmSample: SampleScript = (call, { on, today }) => {
         unit: unitCode,
         unitPrice: product.price,
         discount: discount * 100,
-        vatRate: 2000,
       };
     });
   const write = (quote: string, lines: readonly Line[]): void => {
