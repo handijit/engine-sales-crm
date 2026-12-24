@@ -12,7 +12,7 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { useState } from "react";
 
 import { OwnerSelect } from "../fields";
-import { useNew, useSettled } from "../kit";
+import { useSettled } from "../kit";
 import type { Page } from "../kit";
 
 type ListTab<Id extends string> = {
@@ -126,7 +126,6 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
   const [drawn, setDrawn] = useState(tab);
   if (!load.isLoading && drawn !== tab) setDrawn(tab);
   const page = drawn === tab ? load.data : null;
-  useNew((panel === undefined ? add : panel.add)?.onClick ?? null);
   const items = [
     ...tabs.map(({ id, label }) => ({
       id,

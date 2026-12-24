@@ -345,6 +345,7 @@ const RecordActivities = ({
         <WriteButton
           type="button"
           variant={UIVariant.SECONDARY}
+          isNew
           onClick={() => setAdding(true)}
         >
           Yeni aktivite

@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-24
+
+### Changed
+
+- Ctrl+N presses the open screen's own "Yeni …" button on every screen (app-kit's `newRecordKey`), on a record's tabs
+  and in Ayarlar too; a screen without one says "Bu ekranda yeni kayıt yok". Behind an open window it does nothing.
+- Requires @handijitcom/app-kit ^8.19.0.
+
 ## [1.0.3] - 2026-12-24
 
 ### Added

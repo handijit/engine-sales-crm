@@ -9,18 +9,18 @@ import {
   ProgramSearch,
 } from "@handijitcom/app-kit/program-react";
 import type { ProgramFrameProps } from "@handijitcom/app-kit/program-react";
-import type { ProgramShortcut, SearchHit } from "@handijitcom/app-kit/react";
+import type { SearchHit } from "@handijitcom/app-kit/react";
 import { createAttachmentClient } from "@handijitcom/domain-attachment";
 import {
   ALL_RECORDS,
   ATTACHMENTS_CHANNEL,
 } from "@handijitcom/engine-sales-crm";
 import type { CrmProgramDefinition } from "@handijitcom/engine-sales-crm";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { FC, ReactNode } from "react";
 
 import { HELP } from "./help";
-import { createNewKey, DeskContext } from "./kit";
+import { DeskContext } from "./kit";
 import type { Desk } from "./kit";
 import { MENU, SETTINGS_ITEM } from "./menu";
 import { AccountPage } from "./pages/AccountPage";
@@ -86,10 +86,8 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
     () => createHelpScreenOf([...items, SETTINGS_ITEM]),
     [items]
   );
-  const [newKey] = useState(createNewKey);
   const desk = useMemo(
     (): Desk => ({
-      newKey,
       files: program.isModuleOn("attachments")
         ? createAttachmentClient(
             (method, args) =>
@@ -97,19 +95,7 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
           )
         : null,
     }),
-    [bridge, newKey, program]
-  );
-  const shortcuts = useMemo(
-    (): readonly ProgramShortcut[] => [
-      {
-        id: "crm.new",
-        shortcut: "Mod+N",
-        label: "Açık listenin yenisi",
-        group: "Program",
-        run: newKey.press,
-      },
-    ],
-    [newKey]
+    [bridge, program]
   );
   const screenOf = (route: Route): ReactNode => {
     switch (route.view) {
@@ -187,7 +173,7 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
       }
       help={HELP}
       tours={TOURS}
-      shortcuts={shortcuts}
+      newRecordKey
       helpScreenOf={helpScreenOf}
       firstRun={(done) => (
         <FirstStart

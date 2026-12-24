@@ -70,6 +70,7 @@ const RecordOpportunities = ({
         <WriteButton
           type="button"
           variant={UIVariant.SECONDARY}
+          isNew
           onClick={onNew}
         >
           Yeni fırsat

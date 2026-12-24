@@ -19,7 +19,7 @@ import { useState } from "react";
 
 import type { AgendaRow, Today } from "../answers";
 import { rateText } from "../dialogs/quote";
-import { Fact, Facts, moneyText, momentText, useNew } from "../kit";
+import { Fact, Facts, moneyText, momentText } from "../kit";
 import type { Page } from "../kit";
 import { ActivityDrawer } from "../parts/activities";
 import type { Route } from "../routes";
@@ -59,7 +59,6 @@ const TodayPage = (): ReactElement => {
   const { data } = load;
   const [opened, setOpened] = useState<string | null>(null);
   const add = (): void => setAdding(true);
-  useNew(add);
   const waiting = (data?.agenda ?? []).filter(
     ({ status }) => status === "planned"
   );

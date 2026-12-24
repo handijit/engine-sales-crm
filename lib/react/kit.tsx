@@ -6,7 +6,7 @@ import {
   useLoad,
   useTakenBack,
 } from "@handijitcom/app-kit/program-react";
-import { useOnScreen, useReadOnly } from "@handijitcom/app-kit/react";
+import { useOnScreen } from "@handijitcom/app-kit/react";
 import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import { StatusBadge, toast } from "@handijitcom/ui";
 import type { StatusTone } from "@handijitcom/ui";
@@ -24,42 +24,16 @@ import {
 type Page<Row> = { readonly rows: readonly Row[]; readonly total: number };
 type Named = { readonly id: string; readonly name: string };
 
-/** Ctrl+N: the open screen says what it makes new, null when it makes nothing. */
-type NewKey = {
-  readonly set: (run: (() => void) | null) => void;
-  readonly press: () => void;
-};
-const createNewKey = (): NewKey => {
-  let run: (() => void) | null = null;
-  return {
-    set: (next) => {
-      run = next;
-    },
-    press: () => run?.(),
-  };
-};
-
 /** What the screens reach beside the engine's operations. */
 type Desk = {
   /** The files kept beside a record; null in a program without them. */
   readonly files: AttachmentApi | null;
-  readonly newKey: NewKey;
 };
 const DeskContext = createContext<Desk | null>(null);
 const useDesk = (): Desk => {
   const desk = useContext(DeskContext);
   if (desk === null) throw new Error("The screen stands outside the program.");
   return desk;
-};
-
-/** Ctrl+N of a list: its own "Yeni …", while the program can write. */
-const useNew = (run: (() => void) | null): void => {
-  const { newKey } = useDesk();
-  const isReadOnly = useReadOnly();
-  useEffect(() => {
-    newKey.set(isReadOnly === null ? run : null);
-    return () => newKey.set(null);
-  }, [isReadOnly, newKey, run]);
 };
 
 const dayText = (day: string | null | undefined): string =>
@@ -239,7 +213,6 @@ export type { Desk, Named, Page, RunOptions, State };
 export {
   act,
   Badge,
-  createNewKey,
   dayText,
   DeskContext,
   Fact,
@@ -249,7 +222,6 @@ export {
   nowLocal,
   useDesk,
   useNamed,
-  useNew,
   useRun,
   useSettled,
 };
