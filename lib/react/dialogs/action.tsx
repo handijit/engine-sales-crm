@@ -83,6 +83,7 @@ const ActionDialog = ({
 const AskFirst = ({
   confirmLabel,
   description,
+  isDestructive = true,
   onClose,
   onConfirm,
   title,
@@ -90,12 +91,14 @@ const AskFirst = ({
   readonly title: string;
   readonly description: string;
   readonly confirmLabel: string;
+  /** Something goes; false when it only comes back. */
+  readonly isDestructive?: boolean;
   readonly onConfirm: () => Promise<unknown>;
   readonly onClose: () => void;
 }): ReactElement => (
   <ConfirmDialog
     isOpen
-    variant="destructive"
+    {...(isDestructive ? { variant: "destructive" as const } : {})}
     title={title}
     description={description}
     confirmLabel={confirmLabel}

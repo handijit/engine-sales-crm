@@ -173,10 +173,12 @@ const HELP: readonly HelpArticle<Route>[] = [
       <p>
         Müşterinin sayfasında Diğer işlemler&apos;den &quot;Aynı müşteriyi
         birleştir&quot; deyip yinelenen kaydı seçin. Fırsatlar, teklifler,
-        aktiviteler ve ekler kalan müşteriye geçer.
+        aktiviteler ve ekler kalan müşteriye geçer. Yanlış müşteriyi seçtiyseniz
+        aynı yerden &quot;Birleştirmeyi geri al&quot; deyin; kalan müşteriye
+        yeni bir işlem yazıldıysa geri alınmaz.
       </p>
     ),
-    keywords: ["mükerrer", "birleştir", "aynı müşteri"],
+    keywords: ["mükerrer", "birleştir", "aynı müşteri", "geri al"],
     screens: ["account"],
     route: { view: "accounts" },
   },

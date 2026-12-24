@@ -87,7 +87,13 @@ const People = ({ account }: { readonly account: string }): ReactElement => (
 );
 
 type Dialog =
-  "activity" | "card" | "invoice" | "merge" | "opportunity" | "remove";
+  | "activity"
+  | "card"
+  | "invoice"
+  | "merge"
+  | "opportunity"
+  | "remove"
+  | "unmerge";
 
 /** A customer's page: the card, the people, what was done and what may be sold. */
 const AccountPage = ({
@@ -109,6 +115,14 @@ const AccountPage = ({
     () => call<AccountRow | null>("party.account:get", id),
     [id]
   );
+  const lastMerged = useLoad(
+    () =>
+      call<{ id: string; name: string } | null>("party.duplicates.merged", {
+        account: id,
+      }),
+    [id]
+  );
+  const merged = lastMerged.data;
   const account = load.data;
   const back = {
     label: term("account.plural"),
@@ -128,7 +142,10 @@ const AccountPage = ({
         onRetry={load.reload}
       />
     );
-  const { reload } = load;
+  const reload = (): void => {
+    load.reload();
+    lastMerged.reload();
+  };
   const close = (): void => setDialog(null);
   const edit = (title: string, fields: readonly string[]): ReactElement => (
     <RecordDialog
@@ -176,6 +193,13 @@ const AccountPage = ({
             setDialog("invoice")
           ),
           writes("merge", "Aynı müşteriyi birleştir", () => setDialog("merge")),
+          ...(merged === null
+            ? []
+            : [
+                writes("unmerge", "Birleştirmeyi geri al", () =>
+                  setDialog("unmerge")
+                ),
+              ]),
           writes("remove", "Sil", () => setDialog("remove"), {
             isDanger: true,
           }),
@@ -280,6 +304,26 @@ const AccountPage = ({
           onSaved={() => {
             reload();
             navigation.replace({ view: "account", id, tab: "activities" });
+          }}
+        />
+      )}
+      {dialog === "unmerge" && merged !== null && (
+        <AskFirst
+          title="Birleştirme geri alınsın mı?"
+          description={`${merged.name} yeniden açılır; kendi yetkilileri, aktiviteleri, fırsatları ve teklifleri ona döner.`}
+          confirmLabel="Birleştirmeyi geri al"
+          isDestructive={false}
+          onClose={close}
+          onConfirm={async () => {
+            await ask(
+              "party.duplicates.unmerge",
+              { merge: merged.id },
+              {
+                done: `Birleştirme geri alındı, ${merged.name} yeniden açıldı.`,
+              }
+            );
+            close();
+            reload();
           }}
         />
       )}

@@ -35,7 +35,7 @@ const MergeDialog = ({
   return (
     <ActionDialog
       title="Aynı müşteriyi birleştir"
-      description={`Seçtiğiniz müşterinin yetkilileri, aktiviteleri, fırsatları ve teklifleri burada açık olan ${account.name} müşterisine geçer, seçtiğiniz listeden kalkar. Bu işlem geri alınmaz.`}
+      description={`Seçtiğiniz müşterinin yetkilileri, aktiviteleri, fırsatları ve teklifleri burada açık olan ${account.name} müşterisine geçer, seçtiğiniz listeden kalkar. Yanlış müşteriyi seçtiyseniz, ${account.name} için yeni bir işlem yazılana kadar “Birleştirmeyi geri al” ile dönersiniz.`}
       submitLabel="Birleştir"
       fields={["merge"]}
       onClose={onClose}

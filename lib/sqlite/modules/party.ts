@@ -224,6 +224,25 @@ const partyModule = (world: CrmWorld): OperationTable => {
           return need(keep);
         },
       }),
+      /** The last customer merged into this one, who can still come back. */
+      "party.duplicates.merged": operation({
+        input: z.object({ account: id }),
+        run: ({ account }) => {
+          need(account);
+          return party.contacts.lastMerged(accounts.contactOf(account));
+        },
+      }),
+      /** Birleştirmeyi geri al: `merge` is the card `merged` named. */
+      "party.duplicates.unmerge": operation({
+        input: z.object({ merge: id }),
+        write: true,
+        run: ({ merge }) => {
+          const { contact } = party.contacts.unmerge({
+            mergeId: merge as ContactId,
+          });
+          return need(accounts.idOf(contact.id) as string);
+        },
+      }),
       "party.caller.lookup": operation({
         input: z.object({ phone: z.string().trim().min(3).max(30) }),
         run: ({ phone }) => {

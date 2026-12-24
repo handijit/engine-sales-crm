@@ -337,6 +337,18 @@ const STEPS: readonly {
     },
   },
   {
+    name: "the two customers parted again",
+    run: (world, draw) => {
+      const merged = world.host.answer<{ value?: { id: string } | null }>(
+        "party.duplicates.merged",
+        { account: one(world, "party_account", draw()).id }
+      ).value;
+      return merged === null || merged === undefined
+        ? "none merged"
+        : ask(world, "party.duplicates.unmerge", { merge: merged.id });
+    },
+  },
+  {
     name: "undo",
     run: (world) =>
       ask(world, "core.undo", {
@@ -503,6 +515,7 @@ describe("random worlds (engine document section 3.4)", () => {
       "leads.lead.logContact",
       "leads.lead:save",
       "party.duplicates.merge",
+      "party.duplicates.unmerge",
       "quotes.quote.decide",
       "quotes.quote.newRevision",
       "quotes.quote.send",

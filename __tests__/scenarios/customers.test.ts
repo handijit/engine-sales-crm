@@ -99,3 +99,127 @@ it("makes one of two only when they are two, as they were seen", () => {
   expect(merge({ merge: demir, version: 99 })).toBe("CONFLICT");
   expect(merge({ merge: "yok" })).toBe("NOT_FOUND");
 });
+
+/** Every live row of the file as it stands, what a write only stamps left out. */
+const rowsOf = ({ engine }: ReturnType<typeof createTeam>) => {
+  const { db } = engine.data;
+  const tables = db
+    .prepare(
+      `SELECT m.name AS name FROM sqlite_schema m WHERE m.type = 'table'
+         AND m.name NOT IN ('data_journal', 'data_merge_map')
+         AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'deleted_at')
+         ORDER BY m.name`
+    )
+    .all() as { name: string }[];
+  return Object.fromEntries(
+    tables.map(({ name }) => [
+      name,
+      (
+        db
+          .prepare(`SELECT * FROM ${name} WHERE deleted_at IS NULL ORDER BY id`)
+          .all() as Record<string, unknown>[]
+      ).map((row) => ({ ...row, version: 0, updated_at: "" })),
+    ])
+  );
+};
+
+/** Two cards of one customer, each with a row in every table that names a customer. */
+const createTwins = () => {
+  const team = createTeam();
+  const ayse = team.person("Ayşe");
+  const tag = team.save("party.tag", { name: "Bayi" }).id;
+  const [keep, gone] = ["Kaya Makina", "Kaya Mak."].map((name) => {
+    const account = team.customer(name, {
+      owner: ayse,
+      sector: "Makina",
+      phone: "+905321234567",
+      tags: [tag],
+    });
+    team.save("party.contact-person", { account, name: `${name} yetkilisi` });
+    const deal = team.opportunity(account, ayse, { name });
+    team.quote(deal, [{ unitPrice: 100_000 }]);
+    for (const kind of ["call", "task", "note"])
+      team.save("activities.activity", {
+        kind,
+        subject: name,
+        account,
+        owner: ayse,
+        due_at: "2026-12-23T10:00",
+      });
+    // Of one person and one frequency: the merge keeps one of the two.
+    team.save("activities.visit-plan", {
+      account,
+      owner: ayse,
+      frequency: "monthly",
+      starts_on: "2026-12-28",
+    });
+    team.save("followups.contract-term", {
+      account,
+      title: "Bakım",
+      starts_on: "2026-01-20",
+      ends_on: "2027-01-20",
+    });
+    for (const [type, id] of [
+      ["party.account", account],
+      ["opportunity.opportunity", deal],
+    ] as const)
+      team.engine.services.attachments.createDocument({
+        entity: { type, id },
+        title: "Şartname",
+      });
+    return account;
+  }) as [string, string];
+  team.startDay();
+  const merge = () =>
+    team.call("party.duplicates.merge", {
+      keep,
+      merge: gone,
+      version: team.get("party.account", gone).version,
+    });
+  const merged = () =>
+    team.call<{ id: string; name: string } | null>("party.duplicates.merged", {
+      account: keep,
+    });
+  return { ...team, ayse, keep, gone, merge, merged };
+};
+
+it("takes a merge back: every row of both customers is as it was", () => {
+  const team = createTwins();
+  const before = rowsOf(team);
+  for (const table of [
+    "attachment_document",
+    "casefile_file",
+    "commercialdocument_document",
+    "crm_account_profile",
+    "crm_activity",
+    "crm_contract_term",
+    "crm_visit_plan",
+    "opportunity_opportunity",
+    "party_contact_person",
+  ])
+    expect(before[table]?.length, table).toBeGreaterThan(1);
+  expect(team.merged()).toBeNull();
+  team.merge();
+  expect(rowsOf(team)).not.toEqual(before);
+  expect(team.list("sales.opportunity", { account: [team.keep] })).toHaveLength(
+    2
+  );
+  expect(team.merged()).toMatchObject({ name: "Kaya Mak." });
+  expect(
+    team.call("party.duplicates.unmerge", { merge: team.merged()?.id })
+  ).toMatchObject({ id: team.gone, name: "Kaya Mak." });
+  expect(rowsOf(team)).toEqual(before);
+  expect(team.merged()).toBeNull();
+  expect(team.engine.data.journal.verify().ok).toBe(true);
+});
+
+it("does not take a merge back once something was written for the one that stayed", () => {
+  const team = createTwins();
+  team.merge();
+  team.opportunity(team.keep, team.ayse, { name: "Yeni iş" });
+  const after = rowsOf(team);
+  expect(
+    team.refusal("party.duplicates.unmerge", { merge: team.merged()?.id })
+  ).toBe("BLOCKED");
+  expect(rowsOf(team)).toEqual(after);
+});

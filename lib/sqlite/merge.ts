@@ -93,12 +93,12 @@ const dropDoubles = (data: DataContext, from: string, to: string): void => {
   for (const { same, table } of ONE_PER_ACCOUNT) {
     const rows = data.db
       .prepare(
-        `SELECT t.id AS id FROM ${table} t WHERE t.account_id = ? AND t.deleted_at IS NULL
+        `SELECT t.id AS id, t.version AS version FROM ${table} t WHERE t.account_id = ? AND t.deleted_at IS NULL
            AND EXISTS (SELECT 1 FROM ${table} k WHERE k.account_id = ?
              AND k.deleted_at IS NULL AND ${same})`
       )
-      .all(from, to) as { id: string }[];
-    for (const { id } of rows) {
+      .all(from, to) as { id: string; version: number }[];
+    for (const { id, version } of rows) {
       const at = data.now();
       data.db
         .prepare(
@@ -109,7 +109,7 @@ const dropDoubles = (data: DataContext, from: string, to: string): void => {
         table,
         rowId: id,
         op: "delete",
-        version: null,
+        version: version + 1,
         changes: { deleted_at: [null, at] },
         reason: null,
       });

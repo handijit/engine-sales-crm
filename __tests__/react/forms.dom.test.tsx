@@ -152,3 +152,43 @@ it("offers Geri al once a draft is deleted with its opportunity, and both come b
   });
   await screen.findByText("22.12.2026 teklifi");
 });
+
+it("offers Birleştirmeyi geri al only while a merged customer can come back", async () => {
+  const team = createTeam();
+  const [keep, gone] = ["Kaya Makina", "Kaya Mak."].map((name) =>
+    team.customer(name)
+  ) as [string, string];
+  team.call("party.duplicates.merge", {
+    keep,
+    merge: gone,
+    version: team.get("party.account", gone).version,
+  });
+  await openProgram("Müşteriler", { team });
+  await screen.findByText("Kaya Makina");
+  fireEvent.click(
+    document.querySelector("[data-ui-record-link]") as HTMLElement
+  );
+  await click("Diğer işlemler");
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Birleştirmeyi geri al" })
+  );
+  await screen.findByText(/^Kaya Mak\. yeniden açılır/);
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Birleştirmeyi geri al",
+    })
+  );
+  await waitFor(() => {
+    expect(team.list("party.account")).toHaveLength(2);
+  });
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  await click("Diğer işlemler");
+  await screen.findByRole("menuitem", { name: "Aynı müşteriyi birleştir" });
+  await waitFor(() => {
+    expect(
+      screen.queryByRole("menuitem", { name: "Birleştirmeyi geri al" })
+    ).toBeNull();
+  });
+});
