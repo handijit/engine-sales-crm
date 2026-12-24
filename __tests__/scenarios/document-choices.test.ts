@@ -92,3 +92,30 @@ it("takes a choice back with Geri al, and refuses a note that is too long", () =
     team.refusal("core.document.choices.save", { note: "a".repeat(401) })
   ).not.toBe("");
 });
+
+it("keeps a quote as it is sent, one never kept only when it is handed out", () => {
+  const team = createPapers();
+  const { raw } = team.engine.db;
+  const id = team.offer("Kaya");
+  const items = [{ output: "quote", record: id }];
+  const keptCount = () =>
+    raw.prepare("SELECT count(*) AS n FROM doctemplate_print").get()?.["n"];
+  // A draft is never kept, printed or not.
+  team.call("outputs.keep", { items });
+  team.print("quote", id);
+  expect(keptCount()).toBe(0);
+  team.call("quotes.quote.send", { id });
+  expect(keptCount()).toBe(1);
+  // As 1.0.2 and before left a sent quote nobody printed.
+  raw.exec("DELETE FROM doctemplate_print");
+  team.choose({ note: "Birinci not" });
+  expect(team.print("quote", id)).toContain("Birinci not");
+  team.call("outputs.merge", { items });
+  expect(keptCount()).toBe(0);
+  team.choose({ note: "İkinci not" });
+  expect(team.print("quote", id)).toContain("İkinci not");
+  team.call("outputs.keep", { items });
+  team.choose({ note: "Üçüncü not" });
+  expect(team.print("quote", id)).toContain("İkinci not");
+  expect(keptCount()).toBe(1);
+});
