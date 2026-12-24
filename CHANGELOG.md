@@ -20,6 +20,8 @@ All notable changes to this package are documented here. The format follows
 
 - A quote's lines have no VAT column. The VAT stands under the lines, with one rate for those without a card; the
   printed quote and the kept rates are as they were.
+- A sent quote says its VAT in one row, and by rate when its lines have several.
+- The product list and the price list have no VAT column; the rate is on the card.
 - Belge serileri shows "Kendiliğinden seçilir" and "Kullanımda" in columns of their own.
 
 ### Fixed

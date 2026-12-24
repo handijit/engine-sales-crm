@@ -514,7 +514,17 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                       term: "Toplam (KDV hariç)",
                       description: moneyText(quote.totals.subtotal),
                     },
-                    { term: "KDV", description: moneyText(quote.totals.vat) },
+                    ...(quote.totals.vatRates.length > 1
+                      ? quote.totals.vatRates.map(({ amount, rate }) => ({
+                          term: `KDV ${rateText(rate)}`,
+                          description: moneyText(amount),
+                        }))
+                      : [
+                          {
+                            term: "KDV",
+                            description: moneyText(quote.totals.vat),
+                          },
+                        ]),
                     {
                       term: "Genel toplam",
                       description: moneyText(quote.totals.grand),

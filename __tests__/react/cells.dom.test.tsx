@@ -207,3 +207,33 @@ it("chooses a quote's VAT under its lines, one rate for those without a card", a
     ).toEqual([1000, 1000]);
   });
 });
+
+it("says a sent quote's VAT once under its lines, by rate when there are several", async () => {
+  const team = createTeam();
+  const owner = team.person("Elif Aksoy");
+  const account = team.customer("Arısan Gıda");
+  const send = (name: string, rates: readonly number[]): void => {
+    const id = team.quote(
+      team.opportunity(account, owner, { name }),
+      rates.map((vatRate) => ({ unitPrice: 1_000_000, vatRate }))
+    );
+    team.call("quotes.quote.send", { id });
+  };
+  send("Tek oran", [2000, 2000]);
+  send("İki oran", [2000, 1000]);
+  await openProgram("Teklifler", { team });
+  const termsOf = async (name: string): Promise<(string | null)[]> => {
+    fireEvent.click(screen.getByRole("link", { name: "Teklifler" }));
+    await openTab(/^Tümü/);
+    fireEvent.click(
+      within(await rowOf(name)).getAllByRole("button")[0] as HTMLElement
+    );
+    await screen.findByRole("table", { name: "Satırlar" });
+    return screen
+      .getAllByRole("term")
+      .map(({ textContent }) => textContent)
+      .filter((text) => text.startsWith("KDV"));
+  };
+  expect(await termsOf("Tek oran")).toEqual(["KDV"]);
+  expect((await termsOf("İki oran")).sort()).toEqual(["KDV %10", "KDV %20"]);
+});

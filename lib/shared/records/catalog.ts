@@ -53,7 +53,6 @@ const PRODUCT = defineRecord({
       { field: "name" },
       { field: "group", sortable: false, priority: 1 },
       { field: "sale_price", sortable: false },
-      { field: "vat_rate", sortable: false, priority: 2 },
     ],
     defaultSort: { field: "name", direction: "asc" },
     filters: [

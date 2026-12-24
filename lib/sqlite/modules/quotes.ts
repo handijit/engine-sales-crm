@@ -394,6 +394,9 @@ const quotesModule = (world: CrmWorld): OperationTable => {
         discount: quote.totals.discountTotal,
         subtotal: quote.totals.subtotal,
         vat: quote.totals.vatTotal,
+        vatRates: quote.taxes
+          .filter(({ type }) => type === "kdv")
+          .map(({ amount, rate }) => ({ rate: rate ?? 0, amount })),
         grand: quote.totals.grandTotal,
       },
       discount: {

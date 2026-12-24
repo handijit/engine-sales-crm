@@ -227,6 +227,11 @@ type QuoteView = Row & {
     readonly discount: number;
     readonly subtotal: number;
     readonly vat: number;
+    /** The VAT of each rate the lines have. */
+    readonly vatRates: readonly {
+      readonly rate: number;
+      readonly amount: number;
+    }[];
     readonly grand: number;
   };
   readonly discount: {

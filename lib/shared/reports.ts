@@ -474,8 +474,7 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
         p.search AS search, ${GROUP_SQL}, b.name AS unit,
         CASE p.kind WHEN 'service' THEN 'Hizmet' ELSE 'Ürün' END AS kind,
         (SELECT v.sale_price FROM product_variant v WHERE v.product_id = p.id
-          AND v.deleted_at IS NULL ORDER BY v.sort, v.id LIMIT 1) AS price,
-        p.vat_rate AS vat_rate
+          AND v.deleted_at IS NULL ORDER BY v.sort, v.id LIMIT 1) AS price
       FROM product_product p JOIN product_unit b ON b.id = p.base_unit_id
       LEFT JOIN product_group u ON u.id = p.group_id
       WHERE p.deleted_at IS NULL AND p.status = 'active'`,
@@ -493,7 +492,6 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
         currency: "TRY",
         sort: true,
       },
-      { key: "vat_rate", label: "KDV", kind: "pct" },
     ],
     filters: [
       { key: "search", label: "Ürün", type: "search", column: "search" },

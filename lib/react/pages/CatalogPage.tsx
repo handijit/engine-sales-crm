@@ -104,12 +104,6 @@ const CatalogPage = ({
             isMoney: true,
             render: priceText,
           },
-          {
-            key: "vat_rate",
-            label: "KDV",
-            isNumeric: true,
-            render: (row) => rateText(row.vat_rate),
-          },
         ]}
       />
       {isAdding && (
