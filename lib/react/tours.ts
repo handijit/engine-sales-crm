@@ -37,6 +37,14 @@ const TOURS: readonly GuidedTour<Route>[] = [
         route: { view: "leads" },
       },
       {
+        id: "accounts",
+        target: menu("Müşteriler"),
+        title: "Müşteriler",
+        content:
+          "Müşterinin yetkilileri, görüşmeleri, fırsatları ve teklifleri kendi sayfasındadır.",
+        route: { view: "accounts" },
+      },
+      {
         id: "opportunities",
         target: menu("Fırsatlar"),
         title: "Fırsatlar",
@@ -61,11 +69,35 @@ const TOURS: readonly GuidedTour<Route>[] = [
         route: { view: "followups" },
       },
       {
+        id: "catalog",
+        target: menu("Ürün ve hizmetler"),
+        title: "Ürün ve hizmetler",
+        content:
+          "Sattıklarınız ve fiyatları. Teklif satırını bu listeden seçersiniz.",
+        route: { view: "catalog" },
+      },
+      {
+        id: "staff",
+        target: menu("Personel"),
+        title: "Personel",
+        content:
+          "Aday, fırsat ve aktivitelerin sorumluları bu listeden seçilir. Satış hedefleri Hedefler sekmesindedir.",
+        route: { view: "staff-list" },
+      },
+      {
         id: "reports",
         target: menu("Raporlar"),
         title: "Raporlar",
         content: "Raporları istediğiniz tarihlerle görür, yazdırırsınız.",
         route: { view: "reports" },
+      },
+      {
+        id: "settings",
+        target: menu("Ayarlar"),
+        title: "Ayarlar",
+        content:
+          "Firma bilgileriniz, belge serileri, yedekleme ve Excel’den içe aktarma buradadır.",
+        route: { view: "settings" },
       },
     ],
   },

@@ -6,6 +6,11 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The general tour also tells Müşteriler, Ürün ve hizmetler, Personel and Ayarlar; a test holds its
+  steps to the sidebar.
+
 ## [1.0.2] - 2026-12-23
 
 ### Fixed
