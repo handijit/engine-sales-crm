@@ -99,6 +99,14 @@ const TOURS: readonly GuidedTour<Route>[] = [
           "Firma bilgileriniz, belge serileri, yedekleme ve Excel’den içe aktarma buradadır.",
         route: { view: "settings" },
       },
+      {
+        id: "help",
+        target: menu("Yardım"),
+        title: "Yardım",
+        content:
+          "Konular ve bu turlar Yardım’dadır. F1 tuşu da açar; önce bulunduğunuz ekranın konusunu gösterir.",
+        route: { view: "today" },
+      },
     ],
   },
   {
