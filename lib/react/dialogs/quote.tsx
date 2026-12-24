@@ -151,7 +151,7 @@ const NewQuoteDialog = ({
                       land({ view: "quote", id: quote as string });
                     }}
                   >
-                    Teklifi aç
+                    Eski teklife git
                   </Button>
                 }
               >

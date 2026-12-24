@@ -79,13 +79,12 @@ it("asks which job a quote is for when the customer has several, and says one ha
   const jobs = form.getAllByRole("radio") as HTMLInputElement[];
   expect(jobs).toHaveLength(3);
   expect(jobs.some(({ checked }) => checked)).toBe(false);
-  const [submit] = form
-    .getAllByRole("button", { name: "Teklifi aç" })
-    .slice(-1);
-  fireEvent.click(submit as HTMLElement);
+  form.getByRole("button", { name: "Eski teklife git" });
+  const submit = form.getByRole("button", { name: "Teklifi aç" });
+  fireEvent.click(submit);
   await form.findByText("Teklifin hangi iş için olduğunu seçin.");
   fireEvent.click(form.getByRole("radio", { name: /Kompresör/ }));
-  fireEvent.click(submit as HTMLElement);
+  fireEvent.click(submit);
   await waitFor(() => {
     expect(
       team.list("quotes.quote").map((row) => row["opportunity_name"])
