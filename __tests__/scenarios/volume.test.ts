@@ -109,7 +109,6 @@ it.runIf(process.env["VOLUME"] === "1")(
       done_at: "date('2026-12-22', '-' || (d.n % 700) || ' days') || 'T11:00'",
     });
     db.exec("PRAGMA foreign_keys = ON");
-    db.exec("ANALYZE");
     say(`written in ${((performance.now() - started) / 1000).toFixed(0)} s`);
     expect(team.call("shell.search", { text: "musteri 4242" })).not.toEqual([]);
 
