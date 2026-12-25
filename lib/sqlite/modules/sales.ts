@@ -65,7 +65,7 @@ const opportunityView = ({
       NULLIF(t.lost_note, '') AS lost_note, d.competitor_id AS competitor,
       k.name AS competitor_name, d.recontact_on AS recontact_on,
       CASE WHEN f.state = 'on_hold' THEN t.reopen_date END AS reopen_date,
-      substr(t.last_contact_at, 1, 10) AS last_activity, ${overdue(clock.today())} AS is_overdue`,
+      report_day(t.last_contact_at) AS last_activity, ${overdue(clock.today())} AS is_overdue`,
     booleans: ["is_overdue"],
     read: ({ id: opportunityId }) => {
       const people = data.db

@@ -7,7 +7,15 @@ import { qaFolder } from "@handijitcom/qa";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { answerDialogs, button, dialog, menu, settings, tab } from "./drive";
+import {
+  answerDialogs,
+  button,
+  dialog,
+  menu,
+  openLink,
+  settings,
+  tab,
+} from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 import { choose } from "./screens";
 
@@ -161,7 +169,7 @@ test("an act taken back from another screen is read again there", async () => {
   const { app, page } = await start();
   await menu(page, "Adaylar");
   await tab(page, "Yeni");
-  await page.locator("tbody tr").first().click();
+  await openLink(page.locator("tbody tr").first());
   await choose(page, "Ele");
   await dialog(page).getByRole("textbox").first().fill("Bütçesi yok");
   await button(dialog(page), /^Ele/).click();

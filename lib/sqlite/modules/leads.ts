@@ -47,6 +47,7 @@ const sourceRecord = ({ data }: CrmWorld): RecordService =>
     select: `t.name AS name, t.active AS active, (SELECT count(*) FROM crm_lead l
       WHERE l.source_id = t.id AND l.deleted_at IS NULL) AS lead_count`,
     booleans: ["active"],
+    filters: { active: "t.active" },
     keys: { name: "name_key" },
     write: ({ previous, value }) => ({
       ...freeName(

@@ -50,6 +50,10 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- "Nereden geldi" of a new lead lists the sources in use; the filter "Kullanımda" of the sources was answered by a fault.
+- A quote's later version is written the same way in the lists and on its page ("TKL…, sürüm 2").
+- The last activity of an opportunity written between 00:00 and 03:00 was shown a day early, and a contract entered
+  in those hours that had ended the day before got a renewal follow-up. Both take the day of the company's clock now.
 - Changing the chance, the place or the quote rule of the stages of winning, losing and putting off is refused with
   its reason; it was dropped without a word.
 

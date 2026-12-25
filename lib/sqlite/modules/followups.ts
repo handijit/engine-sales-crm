@@ -61,7 +61,7 @@ const dueRenewals = (
          FROM crm_contract_term t JOIN party_account a ON a.id = t.account_id
          JOIN party_contact c ON c.id = a.contact_id ${RESPONSIBLE}
          WHERE t.deleted_at IS NULL AND date(t.ends_on, '-' || t.notice_days || ' days') <= ?1
-           AND t.ends_on >= substr(t.created_at, 1, 10)
+           AND t.ends_on >= report_day(t.created_at)
            AND (?2 IS NULL OR t.id = ?2)`
       )
       .all(today, contractId ?? null) as unknown as (Found & {

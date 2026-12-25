@@ -43,3 +43,38 @@ it("agrees on every channel between the list, the data process and the screens",
 it("asks for every field a record keeps", () => {
   expect(auditRecordFields({ records: ALL_RECORDS, pages: PAGES })).toEqual([]);
 });
+
+it("answers every filter a record's list or a field's choice asks with", () => {
+  const team = createTeam();
+  const ayse = team.person("Ayşe");
+  const wrong: string[] = [];
+  for (const { channel, fields, id, list } of ALL_RECORDS)
+    for (const filter of list.filters ?? []) {
+      const field = fields[filter.field];
+      const value =
+        filter.kind === "boolean"
+          ? true
+          : filter.kind === "date-range"
+            ? { from: "2026-12-01", to: "2026-12-31" }
+            : field?.kind === "choice"
+              ? [field.options[0]?.value]
+              : [ayse];
+      try {
+        team.list(channel ?? id, { [filter.id]: value });
+      } catch (error) {
+        wrong.push(`${id}.${filter.id}: ${String(error)}`);
+      }
+    }
+  expect(wrong).toEqual([]);
+});
+
+it("offers a new lead the sources in use, and no other", () => {
+  const team = createTeam();
+  const inUse = { active: true };
+  const before = team.list("leads.source", inUse);
+  expect(before.map(({ name }) => name)).toContain("Telefon");
+  const [gone] = before as [(typeof before)[number]];
+  team.change("leads.source", gone.id, { active: false });
+  expect(team.list("leads.source", inUse)).toHaveLength(before.length - 1);
+  expect(team.list("leads.source")).toHaveLength(before.length);
+});

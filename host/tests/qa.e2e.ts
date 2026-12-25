@@ -29,9 +29,11 @@ const ENGINE = engineOf(ROOT);
 
 /**
  * Where a button leads that is not named after its page: a home page's box is a count, its list a
- * filter of a menu's page; an opportunity's quote opens under Teklifler.
+ * filter of a menu's page; an opportunity's quote opens under Teklifler, and a lead turned into a
+ * customer at its opportunity.
  */
 const TARGETS = {
+  Dönüştür: "Fırsatlar",
   "Teklif hazırla": "Teklifler",
   "Teklifi aç": "Teklifler",
   "Taslağı sil": "Fırsatlar",

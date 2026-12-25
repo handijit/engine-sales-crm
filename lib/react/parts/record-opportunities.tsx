@@ -13,6 +13,7 @@ import { useEditableColumns } from "./editable";
 import { Go } from "./links";
 import { MoreRows, useRows } from "./more-rows";
 import { draftOf, writeDraft } from "./quote-draft";
+import { quoteNo } from "./quote-name";
 
 /** A quote's columns; only a draft's last day is written in its cell, the rest on its page. */
 const quoteColumns = (
@@ -23,12 +24,7 @@ const quoteColumns = (
     key: "number",
     label: "No",
     isAlwaysVisible: true,
-    render: ({ number, revision }) =>
-      number === null
-        ? "Taslak"
-        : revision > 1
-          ? `${number} (sürüm ${String(revision)})`
-          : number,
+    render: quoteNo,
   },
   {
     key: "opportunity",

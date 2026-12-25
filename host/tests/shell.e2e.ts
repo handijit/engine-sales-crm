@@ -1,7 +1,15 @@
 // The parts every program shares, driven in the built host as a user does.
 import { expect, test } from "@playwright/test";
 
-import { button, closeDrawer, menu, settings, tab, openRow } from "./drive";
+import {
+  button,
+  closeDrawer,
+  menu,
+  openLink,
+  openRow,
+  settings,
+  tab,
+} from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
 test("the shared parts work in the built host", async () => {
@@ -91,7 +99,7 @@ test("the program is read-only while its license is not valid", async () => {
     });
   await open("Ajanda", "Gecikmiş");
   await greyed("Sonucu yaz");
-  await page.locator("tbody tr").first().click();
+  await openLink(page.locator("tbody tr").first());
   await greyed("Değiştir");
   await greyed("İptal et");
   await closeDrawer(page);

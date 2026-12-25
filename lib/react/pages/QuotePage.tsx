@@ -39,6 +39,7 @@ import { Go } from "../parts/links";
 import { ProductPicker } from "../parts/product-picker";
 import { draftOf, writeDraft } from "../parts/quote-draft";
 import type { QuoteDraft } from "../parts/quote-draft";
+import { quoteTitle } from "../parts/quote-name";
 import { writes } from "../parts/writes";
 import type { Route } from "../routes";
 import { quoteState } from "../states";
@@ -47,14 +48,6 @@ const QUOTE_TYPE =
   BUILT_IN_DOCUMENT_TYPES.find(({ id }) => id === "quote") ?? null;
 const UNIT_NAMES: Readonly<Record<string, string>> =
   COMMERCIAL_DOCUMENT_TEXTS.print.units;
-
-const nameOf = ({
-  number,
-  revision,
-}: Pick<QuoteView, "number" | "revision">): string => {
-  const name = number === null ? "Taslak teklif" : `Teklif ${number}`;
-  return revision > 1 ? `${name}, sürüm ${String(revision)}` : name;
-};
 
 type PageProps = {
   readonly quote: QuoteView;
@@ -191,7 +184,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   return (
     <>
       <RecordPage
-        title={nameOf(quote)}
+        title={quoteTitle(quote)}
         status={quoteState("draft")}
         meta={<For quote={quote} />}
         back={back}
@@ -377,7 +370,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
   return (
     <>
       <RecordPage
-        title={nameOf(quote)}
+        title={quoteTitle(quote)}
         status={quoteState(state)}
         meta={<For quote={quote} />}
         back={back}
