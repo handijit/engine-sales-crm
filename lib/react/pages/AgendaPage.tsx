@@ -280,7 +280,7 @@ const AgendaPage = ({
             id: "print",
             label: "Haftayı yazdır",
             onSelect: () =>
-              void print({
+              print({
                 output: "agenda",
                 record: today,
                 params: { to: week.at(-1) },

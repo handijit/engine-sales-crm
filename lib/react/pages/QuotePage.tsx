@@ -278,12 +278,12 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                     />
                   }
                   onSaveDraft={() =>
-                    void once(async () => {
+                    once(async () => {
                       await keep();
                       toast.success("Taslak kaydedildi.");
                     })
                   }
-                  onSubmit={() => void once(() => send(null))}
+                  onSubmit={() => once(() => send(null))}
                   submitLabel="Gönder"
                   problem={
                     failure === null || hasOwnField ? null : sayError(failure)
@@ -361,10 +361,10 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
   const pdf = {
     id: "print",
     label: "Teklifi yazdır",
-    onSelect: () => void print({ output: "quote", record: quote.id }),
+    onSelect: () => print({ output: "quote", record: quote.id }),
   };
-  const orderSummary = (): void =>
-    void print({ output: "order-summary", record: quote.id });
+  const orderSummary = (): Promise<void> =>
+    print({ output: "order-summary", record: quote.id });
   const revise = async (): Promise<void> => {
     const next = await run<{ id: string }>("quotes.quote.newRevision", {
       id: quote.id,

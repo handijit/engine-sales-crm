@@ -186,7 +186,7 @@ const AccountPage = ({
           {
             id: "print",
             label: "Müşteri özetini yazdır",
-            onSelect: () => void print({ output: "account-card", record: id }),
+            onSelect: () => print({ output: "account-card", record: id }),
           },
           writes("card", "Bilgileri düzenle", () => setDialog("card")),
           writes("invoice", "Vergi ve adresi düzenle", () =>

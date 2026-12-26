@@ -3,6 +3,8 @@ import { REPORTS } from "@handijitcom/engine-sales-crm";
 import { initialValues } from "@handijitcom/report";
 import { expect, it } from "vitest";
 
+import { RELATED_TYPES } from "../../lib/shared/lists";
+import { noteContacts } from "../../lib/sqlite/schema";
 import { createTeam } from "../support/sales";
 
 const ACCOUNTS = 50_000;
@@ -109,6 +111,7 @@ it.runIf(process.env["VOLUME"] === "1")(
     copy("opportunity_opportunity", deal, OPPORTUNITIES, {
       id: key("o"),
       file_id: key("f"),
+      last_contact_at: "'2026-12-20T09:00:00.000Z'",
     });
     copy("crm_opportunity_detail", detail, OPPORTUNITIES, {
       id: key("d"),
@@ -148,6 +151,8 @@ it.runIf(process.env["VOLUME"] === "1")(
       subject: "'Arama ' || d.n",
       search: "'arama ' || d.n",
       account_id: some(ACCOUNTS),
+      related_type: `'${RELATED_TYPES.opportunity}'`,
+      related_id: key("o", `1 + (d.n * 7919) % ${String(OPPORTUNITIES)}`),
       due_at: "date('2026-12-22', '-' || (d.n % 700) || ' days') || 'T11:00'",
       done_at: "date('2026-12-22', '-' || (d.n % 700) || ' days') || 'T11:00'",
     });
@@ -162,6 +167,14 @@ it.runIf(process.env["VOLUME"] === "1")(
       say(`${name}: ${took.toFixed(0)} ms (limit ${String(limit)})`);
       expect.soft(took, name).toBeLessThan(limit);
     };
+    // Once, as a file made before the contacts were kept is opened.
+    timed("the contacts of an older file", 10_000, () => noteContacts(db));
+    const { noted } = db
+      .prepare(
+        "SELECT count(*) AS noted FROM opportunity_opportunity WHERE contact_log <> '[]'"
+      )
+      .get() as { noted: number };
+    expect(noted).toBeGreaterThanOrEqual(OPPORTUNITIES);
     timed("search", 150, () => team.call("shell.search", { text: "4242" }));
     timed("the board", 300, () => team.call("sales.board"));
     timed("the forecast", 300, () => team.call("sales.forecast"));

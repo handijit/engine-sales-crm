@@ -37,3 +37,18 @@ it("shows a record's step at work until its answer, and takes no second press", 
   });
   expect(returns()).toBe(1);
 });
+
+it("prints a week once, and says so while it is laid out", async () => {
+  const team = createTeam();
+  const answer = vi.spyOn(team, "answer");
+  await openProgram("Ajanda", { team });
+  const print = await screen.findByRole("button", { name: "Haftayı yazdır" });
+  fireEvent.click(print);
+  expect(print.getAttribute("aria-busy")).toBe("true");
+  fireEvent.click(print);
+  await screen.findByRole("dialog");
+  expect(print.getAttribute("aria-busy")).not.toBe("true");
+  expect(
+    answer.mock.calls.filter(([channel]) => channel === "outputs.render")
+  ).toHaveLength(1);
+});

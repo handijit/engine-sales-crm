@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-26
+
+### Fixed
+
+- Printing says it is at work until the document is there and takes no second press: "Müşteri özetini yazdır",
+  "Haftayı yazdır", "Teklifi yazdır" and "Sipariş özetini yazdır". So do a quote's "Taslağı kaydet" and the editor's
+  own "Gönder".
+
+### Changed
+
+- Requires @handijitcom/app-kit ^8.25.2 and @handijitcom/domain-commercial-document ^2.26.1.
+
 ## [1.1.2] - 2026-12-26
 
 ### Fixed
