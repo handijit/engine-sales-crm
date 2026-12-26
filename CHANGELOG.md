@@ -6,6 +6,28 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-26
+
+### Fixed
+
+- **A month that is over no longer changes when an opportunity is opened again.** Every closing is kept on its day as
+  it was (`crm_closing`); one opened again is taken off on the day it is opened, in "Kazanılan ve kaybedilen fırsatlar"
+  and in the goals alike. Opened again on the day it closed, it never closed.
+- "Teklif dönüşümü" says whose a quote was, and of which product group, when it was sent (`crm_quote_sent`): giving the
+  opportunity to another later leaves the past alone.
+- Deleting a draft quote no longer takes with it an opportunity somebody worked on whose entries the journal had packed
+  since. Where it cannot be told, the opportunity stays.
+- The search in the top bar stays quick in a file with thousands of quotes.
+
+### Changed
+
+- A won or lost opportunity is not deleted: "Yeniden aç" comes first, and the message says so.
+- The descriptions of "Teklif dönüşümü", "Aktivite dökümü" and "Adayların geliş yolu ve ilk temas" say what of them is
+  today's.
+- A file made before this version notes the opportunities closed now on the day they carry, and its sent quotes with
+  the person and group they have today. The days of one closed and opened again before are not known and not made up.
+- Requires @handijitcom/app-kit ^8.25.0.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

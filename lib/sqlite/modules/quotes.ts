@@ -34,7 +34,7 @@ import type { QuoteLine, QuoteState } from "@handijitcom/engine-sales-crm";
 import { z } from "zod";
 
 import { day, id, reason } from "../input";
-import { CRM_TABLE } from "../schema";
+import { CRM_TABLE, SENT_FROM_SQL, SENT_SQL } from "../schema";
 import { MORNING, writeScanned } from "../tasks";
 import type { CrmWorld } from "../world";
 
@@ -213,6 +213,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       : (services.products.vat.of(card, "sale") as ProductVat).rate;
   const { opportunities } = services.opportunities;
   const reasons = createStore(data, CRM_TABLE.discount_reason);
+  const sendings = createStore(data, CRM_TABLE.quote_sent);
   for (const [type, prefix, name] of [
     [QUOTE_DOCUMENT, "TKL", "Teklif"],
     [ORDER_DOCUMENT, "SIP", "Sipariş özeti"],
@@ -287,6 +288,41 @@ const quotesModule = (world: CrmWorld): OperationTable => {
   };
 
   /**
+   * Whether an opportunity was written to by hand since its first quote was made. Read through the
+   * journal, which answers its packed entries too; a file that no longer says when that was says yes.
+   */
+  const isWorkedOn = (opportunityId: string): boolean => {
+    const entries = (table: string, sql: string) =>
+      (data.db.prepare(sql).all(opportunityId) as { id: string }[]).flatMap(
+        ({ id: rowId }) =>
+          data.journal.read({ table, rowId, limit: Number.MAX_SAFE_INTEGER })
+      );
+    const begun = entries(
+      "commercialdocument_document",
+      `SELECT id FROM commercialdocument_document
+       WHERE origin_type = '${RELATED_TYPES.opportunity}' AND origin_id = ?`
+    )
+      .filter(({ op }) => op === "insert")
+      .map(({ seq }) => seq);
+    if (begun.length === 0) return true;
+    const first = Math.min(...begun);
+    return [
+      ...entries(
+        "opportunity_opportunity",
+        "SELECT id FROM opportunity_opportunity WHERE id = ?"
+      ),
+      ...entries(
+        "casefile_file",
+        "SELECT file_id AS id FROM opportunity_opportunity WHERE id = ?"
+      ),
+      ...entries(
+        "crm_opportunity_detail",
+        "SELECT id FROM crm_opportunity_detail WHERE opportunity_id = ?"
+      ),
+    ].some(({ op, seq }) => op === "update" && seq > first);
+  };
+
+  /**
    * Whether a draft's opportunity goes with it: it was opened behind the quote, and nothing else
    * was put on it since. A change by hand is any write to it after its first quote's row; its own
    * going and coming back with the quote is none.
@@ -306,20 +342,10 @@ const quotesModule = (world: CrmWorld): OperationTable => {
              AND ((x.entity_type = '${RELATED_TYPES.opportunity}' AND x.entity_id = o.id)
                OR (x.entity_type = '${RELATED_TYPES.quote}' AND x.entity_id = ?2)))
            AND NOT EXISTS (SELECT 1 FROM opportunity_contact_role r
-             WHERE r.opportunity_id = o.id AND r.deleted_at IS NULL)
-           AND NOT EXISTS (SELECT 1 FROM data_journal j
-             WHERE j.op = 'update'
-               AND ((j.table_name = 'opportunity_opportunity' AND j.row_id = o.id)
-                 OR (j.table_name = 'casefile_file' AND j.row_id = o.file_id)
-                 OR (j.table_name = 'crm_opportunity_detail' AND j.row_id IN
-                   (SELECT p.id FROM crm_opportunity_detail p WHERE p.opportunity_id = o.id)))
-               AND j.seq > (SELECT min(b.seq) FROM data_journal b
-                 WHERE b.table_name = 'commercialdocument_document' AND b.op = 'insert'
-                   AND b.row_id IN (SELECT q.id FROM commercialdocument_document q
-                     WHERE q.origin_type = '${RELATED_TYPES.opportunity}'
-                       AND q.origin_id = o.id)))`
+             WHERE r.opportunity_id = o.id AND r.deleted_at IS NULL)`
       )
-      .get((quote.origin as { id: string }).id, quote.id) !== undefined;
+      .get((quote.origin as { id: string }).id, quote.id) !== undefined &&
+    !isWorkedOn((quote.origin as { id: string }).id);
 
   /** Whose a customer's new job is: their own person, or the only one who works here. */
   const ownerOf = (account: string): string | null => {
@@ -712,6 +738,11 @@ const quotesModule = (world: CrmWorld): OperationTable => {
             channel: "manual",
             date: today(),
           });
+          sendings.insert(
+            data.db
+              .prepare(`SELECT ${SENT_SQL} FROM ${SENT_FROM_SQL} AND t.id = ?`)
+              .get(quoteId) as Record<string, unknown>
+          );
           // Kept as it is sent: what the company changes later never reaches it.
           outputs.render({ output: "quote", record: quoteId });
           return pageOf(sent);

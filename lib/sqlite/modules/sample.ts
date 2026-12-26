@@ -16,7 +16,9 @@ const PARTS: readonly SamplePart[] = [
   ["crm_account_profile", "account_id"],
   ["crm_person_profile", "person_id"],
   ["crm_opportunity_detail", "opportunity_id"],
+  ["crm_closing", "opportunity_id"],
   ["crm_discount_reason", "document_id"],
+  ["crm_quote_sent", "document_id"],
 ];
 
 /** The rows the scans write by themselves: what they are about, by its column. */

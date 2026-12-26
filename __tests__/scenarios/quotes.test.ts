@@ -181,6 +181,28 @@ it("takes the opportunity opened behind it along when its draft is deleted, and 
   expect(deals()).toEqual([]);
 });
 
+it("knows an opportunity worked on after the journal of that time is packed", () => {
+  const untouched = createStarted();
+  untouched.pack();
+  expect(untouched.goes()).toBe(true);
+  const team = createStarted();
+  team.change("sales.opportunity", team.deal, { name: "Büyük iş" });
+  expect(team.goes()).toBe(false);
+  team.pack();
+  expect(team.goes()).toBe(false);
+  team.remove(QUOTE, team.quote);
+  expect(team.deals()).toEqual([team.deal]);
+});
+
+it("keeps the opportunity of a file that no longer says when its quote was made", () => {
+  const team = createStarted();
+  expect(team.goes()).toBe(true);
+  team.engine.data.db.exec("DELETE FROM data_journal");
+  expect(team.goes()).toBe(false);
+  team.remove(QUOTE, team.quote);
+  expect(team.deals()).toEqual([team.deal]);
+});
+
 it("deletes neither the draft nor its opportunity when one of them cannot be", () => {
   const team = createStarted();
   const { version } = team.get(QUOTE, team.quote);

@@ -14,6 +14,7 @@ import {
 import { GOAL_PERIODS } from "./records/goals";
 import { QUOTE_STATES } from "./records/quotes";
 import {
+  CLOSING_MOVES_SQL,
   GOAL_ACHIEVED_SQL,
   labelSql,
   LAST_CONTACT_SQL,
@@ -158,23 +159,27 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     id: "won-lost",
     group: "sales",
     title: "Kazanılan ve kaybedilen fırsatlar",
-    description: "Kapanan fırsatlar, kayıp nedenleri ve rakipler.",
+    description:
+      "Kapanan fırsatlar, kayıp nedenleri ve rakipler; yeniden açılan, açıldığı gün eksi yazılır.",
     keywords: "kazanma kayıp neden rakip",
-    source: `SELECT o.id AS id, f.actual_date AS closed_on,
-        CASE f.state WHEN 'done' THEN 'Kazanıldı' ELSE 'Kaybedildi' END AS result,
-        f.title AS name, ${ACCOUNT_SQL}, ${OWNER_SQL}, ${GROUP_SQL},
-        CASE f.state WHEN 'cancelled' THEN coalesce(r.label, '–') ELSE '–' END AS reason,
-        CASE f.state WHEN 'cancelled' THEN coalesce(k.name, '–') ELSE '–' END AS competitor,
-        f.state = 'done' AS won_count, f.state = 'cancelled' AS lost_count,
-        CASE f.state WHEN 'done' THEN coalesce(o.won_amount, 0) ELSE 0 END AS won,
-        CASE f.state WHEN 'cancelled' THEN coalesce(o.expected_amount, 0) ELSE 0 END AS lost
-      FROM ${OPPORTUNITIES}
-      LEFT JOIN opportunity_lost_reason r ON r.id = o.lost_reason_id
-      LEFT JOIN crm_competitor k ON k.id = d.competitor_id
-      WHERE o.deleted_at IS NULL AND f.state IN ('done', 'cancelled')`,
+    source: `SELECT m.id || m.sign AS id, m.day AS closed_on,
+        CASE WHEN m.sign < 0 THEN 'Yeniden açıldı' WHEN m.state = 'done' THEN 'Kazanıldı'
+          ELSE 'Kaybedildi' END AS result,
+        m.title AS name, ${ACCOUNT_SQL}, ${OWNER_SQL}, ${GROUP_SQL},
+        coalesce(r.label, '–') AS reason, coalesce(k.name, '–') AS competitor,
+        m.sign * (m.state = 'done') AS won_count, m.sign * (m.state = 'cancelled') AS lost_count,
+        CASE m.state WHEN 'done' THEN m.sign * m.amount ELSE 0 END AS won,
+        CASE m.state WHEN 'cancelled' THEN m.sign * m.amount ELSE 0 END AS lost
+      FROM ${CLOSING_MOVES_SQL} m
+      LEFT JOIN product_group u ON u.id = m.product_group_id
+      LEFT JOIN employee_staff s ON s.id = m.owner_id
+      LEFT JOIN party_account a ON a.id = m.account_id
+      LEFT JOIN party_contact c ON c.id = a.contact_id
+      LEFT JOIN opportunity_lost_reason r ON r.id = m.lost_reason_id
+      LEFT JOIN crm_competitor k ON k.id = m.competitor_id`,
     rowKey: "id",
     columns: [
-      date("closed_on", "Kapanış"),
+      date("closed_on", "Gün"),
       words("result", "Sonuç"),
       words("name", "Fırsat"),
       ACCOUNT,
@@ -187,11 +192,7 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
       money("won", "Kazanılan tutar"),
       money("lost", "Kaybedilen tutar"),
     ],
-    filters: [
-      period("closed_on", "Kapanış", "year"),
-      SEARCH_OWNER,
-      SEARCH_GROUP,
-    ],
+    filters: [period("closed_on", "Tarih", "year"), SEARCH_OWNER, SEARCH_GROUP],
     groupings: [
       BY_OWNER,
       { key: "reason", label: "Kayıp nedenine göre", columns: ["reason"] },
@@ -205,21 +206,19 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     group: "sales",
     title: "Teklif dönüşümü",
     description:
-      "Gönderilen teklifler ve sonuçları; iskonto sınırını aşanlar ve gerekçeleri.",
+      "Gönderilen teklifler, iskonto sınırını aşanlar ve gerekçeleri. Sonuçlar bugünkü hâliyle.",
     keywords: "teklif kabul ret süresi dolan iskonto gerekçe",
     source: `SELECT x.*, x.state = 'accepted' AS accepted, x.state = 'rejected' AS rejected,
         x.state = 'expired' AS expired, 1 AS sent,
         ${labelSql("x.state", QUOTE_STATES)} AS state_name
       FROM (SELECT t.id AS id, t.number AS number, t.revision_no + 1 AS revision,
-          t.date AS sent_on, f.title AS opportunity, ${ACCOUNT_SQL}, ${OWNER_SQL}, ${GROUP_SQL},
+          t.date AS sent_on, k.title AS opportunity, ${ACCOUNT_SQL}, ${OWNER_SQL}, ${GROUP_SQL},
           t.subtotal AS subtotal, w.max_discount_pct AS discount,
           coalesce(w.reason, '–') AS reason, ${QUOTE_STATE_SQL} AS state
         FROM commercialdocument_document t
-        JOIN opportunity_opportunity o ON o.id = t.origin_id
-        JOIN casefile_file f ON f.id = o.file_id
-        LEFT JOIN crm_opportunity_detail d ON d.opportunity_id = o.id AND d.deleted_at IS NULL
-        LEFT JOIN product_group u ON u.id = d.product_group_id
-        LEFT JOIN employee_staff s ON s.id = f.owner_user_id
+        JOIN crm_quote_sent k ON k.document_id = t.id AND k.deleted_at IS NULL
+        LEFT JOIN product_group u ON u.id = k.product_group_id
+        LEFT JOIN employee_staff s ON s.id = k.owner_id
         LEFT JOIN party_account a ON a.id = t.account_id
         LEFT JOIN party_contact c ON c.id = a.contact_id
         LEFT JOIN crm_discount_reason w ON w.document_id = t.id AND w.deleted_at IS NULL
@@ -260,7 +259,8 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     id: "activities",
     group: "activities",
     title: "Aktivite dökümü",
-    description: "Yapılan ve planlanan aramalar, toplantılar, ziyaretler.",
+    description:
+      "Aramalar, toplantılar, ziyaretler: yapılan iş yapıldığı günde, yapılmayan günü geldiği yerde.",
     keywords: "arama toplantı ziyaret görev",
     source: `SELECT v.id AS id, substr(coalesce(v.done_at, v.due_at), 1, 10) AS day,
         ${labelSql("v.kind", ACTIVITY_KINDS)} AS kind, v.subject AS subject, ${ACCOUNT_SQL},
@@ -424,7 +424,7 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     group: "followups",
     title: "Adayların geliş yolu ve ilk temas",
     description:
-      "Adaylar nereden geliyor, zamanında aranıyor mu, kaçı müşteri oluyor.",
+      "Adaylar nereden geliyor, zamanında aranıyor mu, kaçı müşteri oluyor. Sonuç, ilk temas ve sorumlu bugünkü hâliyle.",
     keywords: "aday kaynak geliş yolu web fuar ilk temas süresi dönüşüm",
     source: `SELECT l.id AS id, report_day(l.received_at) AS day, l.code AS code,
         CASE WHEN l.company_name <> '' THEN l.company_name ELSE l.person_name END AS name,

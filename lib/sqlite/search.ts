@@ -6,6 +6,7 @@ import {
   OPPORTUNITY,
   PRODUCT,
   QUOTE,
+  RELATED_TYPES,
 } from "@handijitcom/engine-sales-crm";
 import type {
   RecordDefinition,
@@ -44,10 +45,10 @@ const listed =
 const byIds =
   (
     record: string,
-    query: (text: string) => ReturnType<typeof searchClause>
+    query: (text: string, world: CrmWorld) => ReturnType<typeof searchClause>
   ): Finder =>
   (world, text, limit) => {
-    const { params, sql } = query(text);
+    const { params, sql } = query(text, world);
     return (
       world.data.db
         .prepare(`${sql} LIMIT ?`)
@@ -57,34 +58,83 @@ const byIds =
 
 const accountsByText = byIds(ACCOUNT.id, (text) => {
   const name = searchClause("c.search", text);
-  const sector = searchClause("crm_search(s.sector)", text);
+  const sector = searchClause("crm_search(sector)", text);
   return {
     sql: `SELECT a.id AS id FROM party_contact c
       CROSS JOIN party_account a
-      LEFT JOIN crm_account_profile s ON s.account_id = a.id AND s.deleted_at IS NULL
       WHERE a.contact_id = c.id AND a.deleted_at IS NULL AND c.deleted_at IS NULL
-        AND ((${name.sql}) OR (s.sector <> '' AND ${sector.sql}))
+        AND ((${name.sql}) OR a.id IN (SELECT account_id FROM crm_account_profile
+          WHERE sector <> '' AND deleted_at IS NULL AND ${sector.sql}))
       ORDER BY c.name_sort, a.id`,
     params: [...name.params, ...sector.params],
   };
 });
 
-/** Each word starts a word of the opportunity's name or of its customer's. */
-const opportunitiesByText = byIds(OPPORTUNITY.id, (text) => {
+/** A word starts one of the text's. */
+const STARTS = "LIKE '% ' || ? || '%'";
+type Customers = { readonly key: string; readonly ids: readonly string[] };
+const lastCustomers = new WeakMap<CrmWorld, Customers>();
+
+/**
+ * For each word the customers whose name has it, as a JSON list: the opportunities and the quotes of
+ * one search ask for the same ones, and a large file's names are read once for both. The file's count
+ * of changes says whether what was read still stands.
+ */
+const customersOf = (
+  world: CrmWorld,
+  words: readonly string[]
+): readonly string[] => {
+  const { db } = world.data;
+  const { n } = db.prepare("SELECT total_changes() AS n").get() as {
+    n: number;
+  };
+  const key = `${String(n)} ${words.join(" ")}`;
+  const last = lastCustomers.get(world);
+  if (last?.key === key) return last.ids;
+  const read = db.prepare(
+    `SELECT json_group_array(a.id) AS ids FROM party_account a WHERE a.contact_id IN (
+      SELECT c.id FROM party_contact c WHERE (' ' || c.search) ${STARTS})`
+  );
+  const ids = words.map((word) => (read.get(word) as { ids: string }).ids);
+  lastCustomers.set(world, { key, ids });
+  return ids;
+};
+
+const opportunitiesByText = byIds(OPPORTUNITY.id, (text, world) => {
   const words = searchText(text).split(" ");
-  const starts = "LIKE '% ' || ? || '%'";
+  const customers = customersOf(world, words);
   return {
     sql: `SELECT t.id AS id FROM casefile_file f
       JOIN opportunity_opportunity t ON t.file_id = f.id AND t.deleted_at IS NULL
       WHERE f.deleted_at IS NULL AND ${words
         .map(
-          () => `((' ' || f.search) ${starts} OR f.party_id IN (
-            SELECT a.id FROM party_account a WHERE a.contact_id IN (
-              SELECT c.id FROM party_contact c WHERE (' ' || c.search) ${starts})))`
+          () => `((' ' || f.search) ${STARTS}
+            OR f.party_id IN (SELECT value FROM json_each(?)))`
         )
         .join(" AND ")}
       ORDER BY f.title, t.id`,
-    params: words.flatMap((word) => [word, word]),
+    params: words.flatMap((word, at) => [word, customers[at] as string]),
+  };
+});
+
+/** A quote's own text is its number and the customer's name written on it. */
+const quotesByText = byIds(QUOTE.id, (text, world) => {
+  const words = searchText(text).split(" ");
+  const customers = customersOf(world, words);
+  return {
+    sql: `SELECT t.id AS id FROM commercialdocument_document t
+      WHERE t.type = 'quote' AND t.origin_type = '${RELATED_TYPES.opportunity}'
+        AND t.deleted_at IS NULL AND ${words
+          .map(
+            () => `((' ' || coalesce(t.search, '')) ${STARTS}
+              OR t.account_id IN (SELECT value FROM json_each(?))
+              OR t.origin_id IN (SELECT o.id FROM casefile_file f
+                JOIN opportunity_opportunity o ON o.file_id = f.id
+                WHERE (' ' || f.search) ${STARTS}))`
+          )
+          .join(" AND ")}
+      ORDER BY t.date DESC, t.id`,
+    params: words.flatMap((word, at) => [word, customers[at] as string, word]),
   };
 });
 
@@ -111,7 +161,11 @@ const SUBTITLES: readonly Found[] = [
     (row) => [row["account_name"], row["stage_name"]],
     opportunitiesByText
   ),
-  found(QUOTE, (row) => [row["account_name"], row["opportunity_name"]]),
+  found(
+    QUOTE,
+    (row) => [row["account_name"], row["opportunity_name"]],
+    quotesByText
+  ),
   found(PRODUCT, (row) => [row["code"]]),
 ];
 

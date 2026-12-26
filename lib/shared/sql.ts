@@ -19,14 +19,20 @@ const QUOTE_STATE_SQL = `CASE
   WHEN t.valid_until < ${TODAY_SQL} THEN 'expired'
   ELSE 'sent' END`;
 
+/**
+ * What was won and lost, each on its day: a closing as it was, and one opened again taken off on the
+ * day it was. A past month never changes; one opened again on the day it closed never closed.
+ */
+const CLOSING_MOVES_SQL = `(SELECT k.*, k.closed_on AS day, 1 AS sign FROM crm_closing k
+    WHERE k.deleted_at IS NULL AND k.reopened_on IS NOT k.closed_on
+  UNION ALL SELECT k.*, k.reopened_on AS day, -1 AS sign FROM crm_closing k
+    WHERE k.deleted_at IS NULL AND k.reopened_on > k.closed_on)`;
+
 /** What a target's person, or the whole team, won in its days; `t` is the target. */
-const GOAL_ACHIEVED_SQL = `(SELECT coalesce(sum(o.won_amount), 0) FROM opportunity_opportunity o
-  JOIN casefile_file f ON f.id = o.file_id AND f.deleted_at IS NULL
-  LEFT JOIN crm_opportunity_detail d ON d.opportunity_id = o.id AND d.deleted_at IS NULL
-  WHERE o.deleted_at IS NULL AND f.state = 'done'
-    AND f.actual_date BETWEEN t.starts_on AND t.ends_on
-    AND (t.subject_type = 'data.company' OR f.owner_user_id = t.subject_id)
-    AND (t.product_group IS NULL OR d.product_group_id = t.product_group))`;
+const GOAL_ACHIEVED_SQL = `(SELECT coalesce(sum(m.sign * m.amount), 0) FROM ${CLOSING_MOVES_SQL} m
+  WHERE m.state = 'done' AND m.day BETWEEN t.starts_on AND t.ends_on
+    AND (t.subject_type = 'data.company' OR m.owner_id = t.subject_id)
+    AND (t.product_group IS NULL OR m.product_group_id = t.product_group))`;
 
 /** A talk with the customer that took place. */
 const TALKED_SQL =
@@ -46,6 +52,7 @@ const labelSql = (
     .join(" ")} END`;
 
 export {
+  CLOSING_MOVES_SQL,
   GOAL_ACHIEVED_SQL,
   labelSql,
   LAST_CONTACT_SQL,

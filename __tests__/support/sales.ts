@@ -1,3 +1,4 @@
+import { packJournal } from "@handijitcom/data/sqlite";
 import type { CrmWorld } from "@handijitcom/engine-sales-crm/sqlite";
 import { createTestWorld } from "@handijitcom/engine-sales-crm/testing";
 import type { TestWorld } from "@handijitcom/engine-sales-crm/testing";
@@ -136,6 +137,27 @@ const createTeam = (start = START, { isWatched = true } = {}) => {
     /** The clock moves on by days, at the same hour. */
     pass: (days: number): void => {
       moment += days * DAY;
+    },
+    /** What the program does at rest with a journal older than 90 days: its rows are packed away. */
+    pack: (): void => {
+      const { data } = opened as CrmWorld;
+      moment += 100 * DAY;
+      data.transaction(() => {
+        for (let count = 0; count < 2500; count += 1)
+          data.journal.event({
+            type: "test.filler",
+            table: "crm_setting",
+            rowId: "filler",
+          });
+      });
+      moment += 100 * DAY;
+      if (
+        packJournal(data.db, data.transaction, {
+          before: data.now(),
+          limit: 100,
+        }) === 0
+      )
+        throw new Error("Nothing was packed");
     },
     passMinutes: (minutes: number): void => {
       moment += minutes * 60_000;

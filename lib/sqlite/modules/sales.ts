@@ -28,7 +28,7 @@ import { defineFunnel, stagesOf } from "../funnel";
 import type { Stage } from "../funnel";
 import { day, id } from "../input";
 import { freeName } from "../names";
-import { CRM_TABLE } from "../schema";
+import { CLOSED_FROM_SQL, CLOSED_SQL, CRM_TABLE } from "../schema";
 import { FUNNEL } from "../services";
 import { MORNING, writeScanned } from "../tasks";
 import type { CrmWorld } from "../world";
@@ -208,6 +208,12 @@ const opportunityRecord = (world: CrmWorld): RecordService => {
         throw crmError(
           "BLOCKED",
           "Teklifi olan fırsat silinmez; “Kaybedildi” deyin."
+        );
+      const { state } = opportunities.get(opportunityId) as Opportunity;
+      if (state === "done" || state === "cancelled")
+        throw crmError(
+          "BLOCKED",
+          "Kapanan fırsat raporlarda sayılır, silinmez; önce “Yeniden aç” deyin."
         );
       opportunities.remove(opportunityId, version);
     },
@@ -468,6 +474,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
   const { opportunities } = services.opportunities;
   const details = createStore(data, CRM_TABLE.opportunity_detail);
   const activities = createStore(data, CRM_TABLE.activity);
+  const closings = createStore(data, CRM_TABLE.closing);
 
   const need = (opportunityId: string): Opportunity => {
     const card = opportunities.get(opportunityId);
@@ -493,6 +500,23 @@ const salesModule = (world: CrmWorld): OperationTable => {
       params: [opportunityId],
     }) as unknown as [RecordServiceRow];
     details.update(detail.id, detail.version, patch);
+  };
+  /** Keeps a closing as it is today: what is changed once it is open again never reaches it. */
+  const noteClosing = (opportunityId: string): void => {
+    closings.insert({
+      ...(data.db
+        .prepare(`SELECT ${CLOSED_SQL} FROM ${CLOSED_FROM_SQL} AND o.id = ?`)
+        .get(opportunityId) as object),
+      closed_on: clock.today(),
+    });
+  };
+  /** The closing of one that is opened again; one put off never closed. */
+  const noteReopening = (opportunityId: string): void => {
+    for (const row of closings.list({
+      where: "opportunity_id = ? AND reopened_on IS NULL",
+      params: [opportunityId],
+    }) as unknown as RecordServiceRow[])
+      closings.update(row.id, row.version, { reopened_on: clock.today() });
   };
 
   hooks.activityDone.push((activityId) => {
@@ -541,6 +565,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
               ? { target: { type: RELATED_TYPES.quote, id: order } }
               : {}),
           });
+          noteClosing(opportunityId);
           return {};
         },
       }),
@@ -580,6 +605,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
             competitor_id: competitor ?? null,
             recontact_on: recontactOn ?? null,
           });
+          noteClosing(opportunityId);
           return {};
         },
       }),
@@ -622,6 +648,7 @@ const salesModule = (world: CrmWorld): OperationTable => {
             competitor_id: null,
             recontact_on: null,
           });
+          noteReopening(opportunityId);
           return {};
         },
       }),

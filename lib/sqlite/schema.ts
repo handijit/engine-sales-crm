@@ -1,4 +1,6 @@
+import { newId } from "@handijitcom/data";
 import type { TableDefinition } from "@handijitcom/data";
+import type { SqlConnection } from "@handijitcom/data/sqlite";
 import {
   ACTIVITY_KINDS,
   ACTIVITY_STATUSES,
@@ -7,10 +9,15 @@ import {
   FOLLOWUP_STATUSES,
   LEAD_STATUSES,
   STAGE_STATES,
+  RELATED_TYPES,
   TALKED_SQL,
   VISIT_FREQUENCIES,
 } from "@handijitcom/engine-sales-crm";
-import { column, defineSchema } from "@handijitcom/engine-kit/sqlite";
+import {
+  column,
+  defineSchema,
+  defineTables,
+} from "@handijitcom/engine-kit/sqlite";
 import type { SchemaTable } from "@handijitcom/engine-kit/sqlite";
 
 /** The engine's catalog short name and its tables' prefix (engine document section 1). */
@@ -250,6 +257,121 @@ const TABLES = {
 
 const SCHEMA = defineSchema(ENGINE.prefix, TABLES);
 
+/** The tables a later step makes. */
+const KEPT = defineTables(ENGINE.prefix, {
+  /**
+   * Every time an opportunity was won or lost, as it was that day, and the day it was opened again:
+   * what the reports of won and lost and the goals count (`CLOSING_MOVES_SQL`). A row is written
+   * once; only the day it was opened again is added.
+   */
+  closing: {
+    columns: {
+      opportunity_id: ref("opportunity_opportunity"),
+      state: choice(["done", "cancelled"]),
+      closed_on: day,
+      reopened_on: optionalDay,
+      title: required,
+      account_id: optionalRef("party_account"),
+      owner_id: optionalRef("employee_staff"),
+      product_group_id: optionalRef("product_group"),
+      lost_reason_id: optionalRef("opportunity_lost_reason"),
+      competitor_id: optionalRef("crm_competitor"),
+      /** Won: the amount it was won for. Lost: the amount that was expected. */
+      amount: scaled("kurus"),
+    },
+    index: [
+      ["opportunity_id"],
+      ["closed_on"],
+      ["reopened_on"],
+      ["account_id"],
+      ["competitor_id"],
+    ],
+    checks: ["reopened_on IS NULL OR reopened_on >= closed_on"],
+  },
+  /** Whose a quote was as it was sent; the opportunity given to another later leaves it alone. */
+  quote_sent: {
+    columns: {
+      document_id: ref("commercialdocument_document"),
+      title: required,
+      owner_id: optionalRef("employee_staff"),
+      product_group_id: optionalRef("product_group"),
+    },
+    index: [["document_id"]],
+  },
+});
+
+/** What an opportunity closed now is kept as; `o` is it, over `CLOSED_FROM_SQL`. */
+const CLOSED_SQL = `o.id AS opportunity_id, f.state AS state, f.actual_date AS closed_on,
+  f.title AS title, f.party_id AS account_id, f.owner_user_id AS owner_id,
+  d.product_group_id AS product_group_id, o.lost_reason_id AS lost_reason_id,
+  d.competitor_id AS competitor_id,
+  coalesce(CASE f.state WHEN 'done' THEN o.won_amount ELSE o.expected_amount END, 0) AS amount`;
+const CLOSED_FROM_SQL = `opportunity_opportunity o JOIN casefile_file f ON f.id = o.file_id
+  LEFT JOIN crm_opportunity_detail d ON d.opportunity_id = o.id AND d.deleted_at IS NULL
+  WHERE o.deleted_at IS NULL AND f.deleted_at IS NULL AND f.state IN ('done', 'cancelled')`;
+
+/** Whose a quote is while it is sent; `t` is it, over `SENT_FROM_SQL`. */
+const SENT_SQL = `t.id AS document_id, f.title AS title, f.owner_user_id AS owner_id,
+  d.product_group_id AS product_group_id`;
+const SENT_FROM_SQL = `commercialdocument_document t
+  JOIN opportunity_opportunity o ON o.id = t.origin_id JOIN casefile_file f ON f.id = o.file_id
+  LEFT JOIN crm_opportunity_detail d ON d.opportunity_id = o.id AND d.deleted_at IS NULL
+  WHERE t.type = 'quote' AND t.origin_type = '${RELATED_TYPES.opportunity}'
+    AND t.finalized_at IS NOT NULL AND t.deleted_at IS NULL`;
+
+/** Writes the rows a file made before a table was kept is known by; the sample's go with the sample. */
+const noteRows = (
+  db: SqlConnection,
+  table: string,
+  rows: readonly Readonly<Record<string, string | number | null>>[],
+  of: { readonly column: string; readonly table: string }
+): void => {
+  const at = new Date().toISOString();
+  const mark = db.prepare(
+    `INSERT INTO data_sample (table_name, row_id, created_at)
+     SELECT ?, ?, created_at FROM data_sample WHERE table_name = ? AND row_id = ?`
+  );
+  for (const row of rows) {
+    const id = newId();
+    const entries = Object.entries({
+      ...row,
+      id,
+      created_at: at,
+      updated_at: at,
+    });
+    db.prepare(
+      `INSERT INTO ${table} (${entries.map(([name]) => name).join(", ")})
+       VALUES (${entries.map(() => "?").join(", ")})`
+    ).run(...entries.map(([, value]) => value));
+    mark.run(table, id, of.table, row[of.column] as string);
+  }
+};
+
+/**
+ * Makes the tables kept for the past and notes what a file made before them still knows: the
+ * opportunities closed now, on the day they carry, and whose each sent quote is today. One opened
+ * again since left no day behind, so none is written for it.
+ */
+const keepPast = (db: SqlConnection): void => {
+  db.exec(KEPT.sql);
+  const read = (sql: string): Record<string, string | number | null>[] =>
+    db.prepare(sql).all() as Record<string, string | number | null>[];
+  noteRows(
+    db,
+    "crm_closing",
+    read(
+      `SELECT ${CLOSED_SQL} FROM ${CLOSED_FROM_SQL} AND f.actual_date IS NOT NULL`
+    ),
+    { column: "opportunity_id", table: "opportunity_opportunity" }
+  );
+  noteRows(
+    db,
+    "crm_quote_sent",
+    read(`SELECT ${SENT_SQL} FROM ${SENT_FROM_SQL}`),
+    { column: "document_id", table: "commercialdocument_document" }
+  );
+};
+
 /**
  * The engine's tables (engine document section 3.1) as one migration step. Until the engine is
  * published this step may change; once a program has shipped, every change is a new step.
@@ -257,11 +379,25 @@ const SCHEMA = defineSchema(ENGINE.prefix, TABLES);
 const CRM_SCHEMA_V1_SQL = SCHEMA.sql;
 
 /** The declarations of the tables, for the undo stack, the sample and the backup. */
-const CRM_TABLES: readonly TableDefinition[] = SCHEMA.tables;
+const CRM_TABLES: readonly TableDefinition[] = Object.freeze([
+  ...SCHEMA.tables,
+  ...KEPT.tables,
+]);
 
 /** The tables by their short name. */
-const CRM_TABLE = SCHEMA.table;
+const CRM_TABLE = Object.freeze({ ...SCHEMA.table, ...KEPT.table });
 
 const SETTING_TABLE = SCHEMA.table.setting;
 
-export { CRM_SCHEMA_V1_SQL, CRM_TABLE, CRM_TABLES, ENGINE, SETTING_TABLE };
+export {
+  CLOSED_FROM_SQL,
+  CLOSED_SQL,
+  CRM_SCHEMA_V1_SQL,
+  CRM_TABLE,
+  CRM_TABLES,
+  ENGINE,
+  keepPast,
+  SENT_FROM_SQL,
+  SENT_SQL,
+  SETTING_TABLE,
+};

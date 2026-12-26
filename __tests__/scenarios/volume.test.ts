@@ -33,6 +33,20 @@ it.runIf(process.env["VOLUME"] === "1")(
     }).id;
     team.call("activities.activity.complete", { id: call, outcome: "Olumlu" });
 
+    const lost = team.opportunity(first, ayse, { name: "Örnek fırsat" });
+    team.call("sales.opportunity.lose", {
+      id: lost,
+      reason: team.named("sales.lost-reason", "Fiyat"),
+    });
+    const sent = team.quote(deal, [{ unitPrice: 500_000 }]);
+    team.call("quotes.quote.send", { id: sent });
+    team.save("goals.goal", {
+      period: "month",
+      starts_on: "2026-12-01",
+      staff: ayse,
+      amount: 18_000_000,
+    });
+
     /** A copy's id, as long as a real one. */
     const key = (letter: string, number = "d.n"): string =>
       `printf('${letter}%035d', ${number})`;
@@ -100,6 +114,35 @@ it.runIf(process.env["VOLUME"] === "1")(
       id: key("d"),
       opportunity_id: key("o"),
     });
+    // Every other one opened again a month later, so the report reads both of its days.
+    const on = `date('2026-12-22', '-' || (d.n % 700) || ' days')`;
+    const closing = value(
+      "SELECT id FROM crm_closing WHERE opportunity_id = ?",
+      lost
+    );
+    copy("crm_closing", closing, OPPORTUNITIES, {
+      id: key("k"),
+      opportunity_id: key("o"),
+      account_id: some(ACCOUNTS),
+      state: "CASE d.n % 3 WHEN 0 THEN 'cancelled' ELSE 'done' END",
+      closed_on: on,
+      reopened_on: `CASE d.n % 2 WHEN 0 THEN date(${on}, '+30 days') END`,
+    });
+    copy("commercialdocument_document", sent, OPPORTUNITIES, {
+      id: key("q"),
+      number: "'Q' || d.n",
+      number_key: "'q' || d.n",
+      root_id: key("q"),
+      origin_id: key("o"),
+      account_id: some(ACCOUNTS),
+      date: on,
+    });
+    copy(
+      "crm_quote_sent",
+      value("SELECT id FROM crm_quote_sent WHERE document_id = ?", sent),
+      OPPORTUNITIES,
+      { id: key("s"), document_id: key("q") }
+    );
     copy("crm_activity", call, ACTIVITIES, {
       id: key("v"),
       subject: "'Arama ' || d.n",
