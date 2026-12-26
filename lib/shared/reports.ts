@@ -100,6 +100,13 @@ const OWNER_SQL = `coalesce(s.name, 'Sorumlusu yok') AS owner,
   coalesce(s.name_sort, '') AS owner_sort, coalesce(s.search, '') AS owner_search`;
 const ACCOUNT_SQL =
   "coalesce(c.name, '–') AS account, coalesce(c.name_sort, '') AS account_sort";
+/**
+ * A column of an activity's customer, `v`: read for the rows a page shows alone, where a join
+ * would look the customer up of every activity ever done.
+ */
+const accountOf = (column: "name" | "name_sort"): string =>
+  `(SELECT c.${column} FROM party_account a JOIN party_contact c ON c.id = a.contact_id
+          WHERE a.id = v.account_id)`;
 const GROUP_SQL =
   "coalesce(u.name, 'Grupsuz') AS product_group, crm_search(coalesce(u.name, '')) AS group_search";
 
@@ -263,13 +270,13 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
       "Aramalar, toplantılar, ziyaretler: yapılan iş yapıldığı günde, yapılmayan günü geldiği yerde.",
     keywords: "arama toplantı ziyaret görev",
     source: `SELECT v.id AS id, substr(coalesce(v.done_at, v.due_at), 1, 10) AS day,
-        ${labelSql("v.kind", ACTIVITY_KINDS)} AS kind, v.subject AS subject, ${ACCOUNT_SQL},
+        ${labelSql("v.kind", ACTIVITY_KINDS)} AS kind, v.subject AS subject,
+        coalesce(${accountOf("name")}, '–') AS account,
+        coalesce(${accountOf("name_sort")}, '') AS account_sort,
         ${OWNER_SQL}, ${labelSql("v.status", ACTIVITY_STATUSES)} AS status,
         coalesce(NULLIF(v.outcome, ''), '–') AS outcome, 1 AS activities,
         v.status = 'done' AS done
       FROM crm_activity v LEFT JOIN employee_staff s ON s.id = v.owner_id
-      LEFT JOIN party_account a ON a.id = v.account_id
-      LEFT JOIN party_contact c ON c.id = a.contact_id
       WHERE v.deleted_at IS NULL AND v.status <> 'cancelled'`,
     rowKey: "id",
     columns: [
@@ -302,9 +309,11 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     title: "Hedef ve gerçekleşme",
     description: "Her dönemin hedefi, kazanılan tutar ve oranı (KDV hariç).",
     keywords: "hedef kota gerçekleşen prim",
+    // DISTINCT drops no row: it keeps SQLite from adding a goal's closings up again for each
+    // of the three columns read from their sum, and still lets a filter in first.
     source: `SELECT x.*, max(0, x.amount - x.achieved) AS remaining,
         (x.achieved * 10000 + x.amount / 2) / x.amount AS rate
-      FROM (SELECT t.id AS id, t.starts_on AS starts_on,
+      FROM (SELECT DISTINCT t.id AS id, t.starts_on AS starts_on,
           ${labelSql("g.period_kind", GOAL_PERIODS)} AS period,
           coalesce(s.name, 'Ekip') AS owner, coalesce(s.name_sort, '') AS owner_sort,
           coalesce(s.search, 'ekip') AS owner_search,

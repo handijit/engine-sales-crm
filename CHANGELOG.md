@@ -17,6 +17,7 @@ All notable changes to this package are documented here. The format follows
 ### Changed
 
 - The contacts of a file made before 1.1.2 are read faster when it is first opened.
+- "Aktivite dökümü" and "Hedef ve gerçekleşme" open faster over a long history; their rows are the same.
 - Requires @handijitcom/app-kit ^8.25.2 and @handijitcom/domain-commercial-document ^2.26.1.
 
 ## [1.1.2] - 2026-12-26
