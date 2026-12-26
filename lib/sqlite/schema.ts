@@ -395,14 +395,19 @@ const noteContacts = (db: SqlConnection): void => {
     last: string;
   }[];
   const logs = new Map<string, { at: string; source: string }[]>();
+  // In the order of their minutes: many of a large file share one.
+  let minute = "";
+  let at = "";
   for (const { done_at: doneAt, last, opportunity, source } of contacts) {
-    const at = new Date(
-      zonedTimeToInstant(doneAt.slice(0, 10), doneAt.slice(11, 16))
-    ).toISOString();
-    logs.set(opportunity, [
-      ...(logs.get(opportunity) ?? []),
-      { at: at.slice(0, 16) === last.slice(0, 16) ? last : at, source },
-    ]);
+    if (doneAt !== minute) {
+      minute = doneAt;
+      at = new Date(
+        zonedTimeToInstant(doneAt.slice(0, 10), doneAt.slice(11, 16))
+      ).toISOString();
+    }
+    const log = logs.get(opportunity) ?? [];
+    log.push({ at: at.slice(0, 16) === last.slice(0, 16) ? last : at, source });
+    logs.set(opportunity, log);
   }
   const write = db.prepare(
     "UPDATE opportunity_opportunity SET contact_log = ? WHERE id = ?"

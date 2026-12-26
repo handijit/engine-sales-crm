@@ -65,8 +65,10 @@ it("takes the day and the activity back together with Geri al", () => {
 });
 
 it("knows the contacts of a file 1.1.1 wrote, and leaves its days as they are", () => {
-  const { team, reopen, last, calls } = world();
+  const { team, done, reopen, last, calls } = world();
   const [, , third] = calls();
+  // Another one in the same minute.
+  const fourth = done("Dördüncü");
   const { raw } = team.engine.db;
   const { user_version: version } = raw
     .prepare("PRAGMA user_version")
@@ -78,5 +80,7 @@ it("knows the contacts of a file 1.1.1 wrote, and leaves its days as they are", 
   team.restart();
   expect(last()).toBe("2026-09-28");
   reopen(third);
+  expect(last()).toBe("2026-09-28");
+  reopen(fourth);
   expect(last()).toBe("2026-09-23");
 });
