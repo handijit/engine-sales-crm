@@ -136,10 +136,7 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
     isWrite: true,
     onClick: () => navigation.navigate({ view: "lead-convert", id }),
   };
-  const step = (
-    channel: "qualify" | "reopen",
-    done: string
-  ): Promise<unknown> =>
+  const step = (channel: "qualify" | "reopen", done: string): Promise<void> =>
     run(`leads.lead.${channel}`, { lead: id }, { done, onUndone: reload }).then(
       reload
     );
@@ -157,7 +154,7 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
         ? {
             label: "Yeniden aç",
             isWrite: true,
-            onClick: () => void step("reopen", "Aday yeniden açıldı."),
+            onClick: () => step("reopen", "Aday yeniden açıldı."),
           }
         : status === "new"
           ? contact
@@ -193,10 +190,8 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
         actions={[
           ...(status === "new" || status === "contacted"
             ? [
-                writes(
-                  "qualify",
-                  "Uygun",
-                  () => void step("qualify", "Aday uygun bulundu.")
+                writes("qualify", "Uygun", () =>
+                  step("qualify", "Aday uygun bulundu.")
                 ),
               ]
             : []),

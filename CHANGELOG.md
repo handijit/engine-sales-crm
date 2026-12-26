@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-26
+
+### Fixed
+
+- **An activity marked "Yapılmadı" gives its opportunity the last contact it had before**, or none; a later contact
+  stays. In a file made before this version the contacts are read once from the activities done; no day changes.
+- A new activity's day and hour are the company's, on a computer set to another time zone too.
+- A button that writes by the press alone ("Yeniden aç", "Uygun", "Teklif hazırla", "Geri döndü", "Yapılmadı",
+  "İptal et", a quote's "Gönder") says it is at work until the answer and takes no second press.
+
+### Changed
+
+- Requires @handijitcom/domain-opportunity ^1.1.1, @handijitcom/app-kit ^8.25.1 and @handijitcom/report ^1.8.2.
+
 ## [1.1.1] - 2026-12-26
 
 ### Fixed

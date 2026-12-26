@@ -1,6 +1,7 @@
 import { newId } from "@handijitcom/data";
 import type { TableDefinition } from "@handijitcom/data";
 import type { SqlConnection } from "@handijitcom/data/sqlite";
+import { zonedTimeToInstant } from "@handijitcom/date";
 import {
   ACTIVITY_KINDS,
   ACTIVITY_STATUSES,
@@ -373,6 +374,44 @@ const keepPast = (db: SqlConnection): void => {
 };
 
 /**
+ * Tells each opportunity of a file made before its contacts were kept which done activities they
+ * were, so that one opened again gives the last contact its earlier day there too. The last contact
+ * itself stays as it is; the activity of its minute is the one that wrote it.
+ */
+const noteContacts = (db: SqlConnection): void => {
+  const contacts = db
+    .prepare(
+      `SELECT v.id AS source, v.related_id AS opportunity, v.done_at AS done_at,
+         o.last_contact_at AS last
+       FROM crm_activity v JOIN opportunity_opportunity o ON o.id = v.related_id
+       WHERE v.related_type = '${RELATED_TYPES.opportunity}' AND v.kind <> 'note'
+         AND v.status = 'done' AND v.deleted_at IS NULL AND o.last_contact_at IS NOT NULL
+       ORDER BY v.done_at, v.id`
+    )
+    .all() as {
+    source: string;
+    opportunity: string;
+    done_at: string;
+    last: string;
+  }[];
+  const logs = new Map<string, { at: string; source: string }[]>();
+  for (const { done_at: doneAt, last, opportunity, source } of contacts) {
+    const at = new Date(
+      zonedTimeToInstant(doneAt.slice(0, 10), doneAt.slice(11, 16))
+    ).toISOString();
+    logs.set(opportunity, [
+      ...(logs.get(opportunity) ?? []),
+      { at: at.slice(0, 16) === last.slice(0, 16) ? last : at, source },
+    ]);
+  }
+  const write = db.prepare(
+    "UPDATE opportunity_opportunity SET contact_log = ? WHERE id = ?"
+  );
+  for (const [opportunity, log] of logs)
+    write.run(JSON.stringify(log), opportunity);
+};
+
+/**
  * The engine's tables (engine document section 3.1) as one migration step. Until the engine is
  * published this step may change; once a program has shipped, every change is a new step.
  */
@@ -397,6 +436,7 @@ export {
   CRM_TABLES,
   ENGINE,
   keepPast,
+  noteContacts,
   SENT_FROM_SQL,
   SENT_SQL,
   SETTING_TABLE,

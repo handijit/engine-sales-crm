@@ -272,7 +272,7 @@ const StaffPage = ({ id }: { readonly id: string }): ReactElement => {
                 : {
                     label: "Geri döndü",
                     isWrite: true,
-                    onClick: () => void comeBack(),
+                    onClick: comeBack,
                   },
               actions: [
                 person.active

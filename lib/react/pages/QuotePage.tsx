@@ -130,6 +130,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   const [failure, setFailure] = useState<unknown>(null);
   const [dialog, setDialog] = useState<"reason" | "remove" | null>(null);
   const isBusy = useRef(false);
+  const [isWorking, setWorking] = useState(false);
   const editor = useRef<CommercialDocumentEditorHandle>(null);
   const guard = useLeaveGuard(isDirty);
   const { limit } = quote.discount;
@@ -153,6 +154,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   const once = async (work: () => Promise<void>): Promise<void> => {
     if (isBusy.current) return;
     isBusy.current = true;
+    setWorking(true);
     setFailure(null);
     try {
       await work();
@@ -161,6 +163,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
       else setDialog("reason");
     } finally {
       isBusy.current = false;
+      setWorking(false);
     }
   };
   const send = async (reason: string | null): Promise<void> => {
@@ -192,6 +195,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
         nextStep={{
           label: "Gönder",
           isWrite: true,
+          isLoading: isWorking,
           onClick: () => editor.current?.submit(),
         }}
         actions={[
@@ -199,7 +203,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
             id: "print",
             label: "Taslağı yazdır",
             onSelect: () =>
-              void once(async () => {
+              once(async () => {
                 await keep();
                 await print({ output: "quote", record: quote.id });
               }),
@@ -405,7 +409,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
         actions={[
           ...(isWaiting
             ? [
-                writes("revise", "Yeni sürüm", () => void revise()),
+                writes("revise", "Yeni sürüm", revise),
                 writes("refuse", "Reddedildi", () => setDialog("refuse")),
               ]
             : []),

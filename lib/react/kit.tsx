@@ -7,6 +7,7 @@ import {
   useTakenBack,
 } from "@handijitcom/app-kit/program-react";
 import { useOnScreen } from "@handijitcom/app-kit/react";
+import { instantToZonedTime } from "@handijitcom/date";
 import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import { StatusBadge, toast } from "@handijitcom/ui";
 import type { StatusTone } from "@handijitcom/ui";
@@ -45,12 +46,10 @@ const momentText = (moment: string | null | undefined): string =>
   moment === null || moment === undefined
     ? "–"
     : `${formatDay(moment.slice(0, 10))} ${moment.slice(11, 16)}`;
-/** The computer's own wall clock now, as the engine keeps an activity's moment. */
+/** The company's wall clock now, whatever the computer's zone, as the engine keeps a moment. */
 const nowLocal = (): string => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
+  const { date, time } = instantToZonedTime(Date.now());
+  return `${date}T${time.slice(0, 5)}`;
 };
 
 type Call = ReturnType<typeof useEngine>["call"];

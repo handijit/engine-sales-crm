@@ -23,7 +23,13 @@ import { PRINT_MODULE } from "@handijitcom/print/sqlite";
 import { REPORT_MODULE } from "@handijitcom/report/sqlite";
 import { WORKFLOW_MODULE } from "@handijitcom/workflow/sqlite";
 
-import { CRM_SCHEMA_V1_SQL, CRM_TABLES, ENGINE, keepPast } from "./schema";
+import {
+  CRM_SCHEMA_V1_SQL,
+  CRM_TABLES,
+  ENGINE,
+  keepPast,
+  noteContacts,
+} from "./schema";
 
 /** The packages' tables, in the engine document's order (section 3.3). */
 const PACKAGE_MODULES: readonly EngineModuleSpec[] = [
@@ -57,6 +63,7 @@ const CRM_MODULE: EngineModule = defineEngineModule({
       });
     },
     keepPast,
+    noteContacts,
   ],
 });
 

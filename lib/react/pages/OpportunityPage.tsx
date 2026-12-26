@@ -137,8 +137,8 @@ const OpportunityPage = ({
     });
     if (quote !== undefined) land({ view: "quote", id: quote.id });
   };
-  const reopen = (): void =>
-    void run(
+  const reopen = (): Promise<void> =>
+    run(
       "sales.opportunity.reopen",
       { id },
       { done: "Fırsat yeniden açıldı." }
@@ -153,7 +153,7 @@ const OpportunityPage = ({
       ? {
           label: "Teklif hazırla",
           isWrite: true,
-          onClick: () => void prepare(),
+          onClick: prepare,
         }
       : {
           label: "Kazanıldı",

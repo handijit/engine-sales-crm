@@ -4,7 +4,7 @@ import type { RecordAction } from "@handijitcom/app-kit/react";
 const writes = (
   id: string,
   label: string,
-  onSelect: () => void,
+  onSelect: RecordAction["onSelect"],
   { isDanger = false }: { readonly isDanger?: boolean } = {}
 ): RecordAction => ({
   id,

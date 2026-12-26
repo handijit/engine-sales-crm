@@ -144,7 +144,10 @@ const ActivityDrawer = ({
     onChanged();
   };
   const closeDialog = (): void => setDialog(null);
-  const button = (label: string, onClick: () => void): ReactElement => (
+  const button = (
+    label: string,
+    onClick: () => void | Promise<void>
+  ): ReactElement => (
     <WriteButton type="button" variant={UIVariant.SECONDARY} onClick={onClick}>
       {label}
     </WriteButton>
@@ -178,14 +181,12 @@ const ActivityDrawer = ({
                 </WriteButton>
               )}
               {isOpen &&
-                button(
-                  "İptal et",
-                  () =>
-                    void run(
-                      "activities.activity.cancel",
-                      { id },
-                      { done: "Aktivite iptal edildi.", onUndone: changed }
-                    ).then(changed)
+                button("İptal et", () =>
+                  run(
+                    "activities.activity.cancel",
+                    { id },
+                    { done: "Aktivite iptal edildi.", onUndone: changed }
+                  ).then(changed)
                 )}
               {activity.status !== "done" &&
                 button("Değiştir", () => setDialog("edit"))}
@@ -195,7 +196,7 @@ const ActivityDrawer = ({
                 button(
                   activity.status === "done" ? "Yapılmadı" : "Yeniden aç",
                   () =>
-                    void run(
+                    run(
                       "activities.activity.reopen",
                       { id },
                       { done: "Aktivite yeniden açıldı.", onUndone: changed }

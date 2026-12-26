@@ -519,14 +519,23 @@ const salesModule = (world: CrmWorld): OperationTable => {
       closings.update(row.id, row.version, { reopened_on: clock.today() });
   };
 
+  /** The opportunity an activity speaks of with the customer; null when there is none. */
+  const spokenOf = (activityId: string): string | null => {
+    const activity = activities.require(activityId);
+    const id = activity["related_id"] as string;
+    return activity["related_type"] === RELATED_TYPES.opportunity &&
+      activity["kind"] !== "note" &&
+      opportunities.get(id) !== null
+      ? id
+      : null;
+  };
   hooks.activityDone.push((activityId) => {
-    const done = activities.require(activityId);
-    if (
-      done["related_type"] === RELATED_TYPES.opportunity &&
-      done["kind"] !== "note" &&
-      opportunities.get(done["related_id"] as string) !== null
-    )
-      opportunities.recordContact(done["related_id"] as string, clock.now());
+    const id = spokenOf(activityId);
+    if (id !== null) opportunities.recordContact(id, clock.now(), activityId);
+  });
+  hooks.activityReopened.push((activityId) => {
+    const id = spokenOf(activityId);
+    if (id !== null) opportunities.takeBackContact(id, activityId);
   });
 
   return {
