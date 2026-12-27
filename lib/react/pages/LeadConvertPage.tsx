@@ -270,6 +270,7 @@ const LeadConvertPage = ({ id }: { readonly id: string }): ReactElement => {
       isLoading={load.isLoading}
       error={load.error}
       onRetry={load.reload}
+      reads={[load]}
     >
       {null}
     </NewRecordPage>

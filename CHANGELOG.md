@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-27
+
+### Changed
+
+- "Müşteriye dönüştür" names the lead and its look-alikes as what its save waits for; it offered none before either.
+- A company's file goes to schema step 5 of `@handijitcom/domain-employee`: a staff account's entry taken back on a later
+  day stays on its own, so a past month's account does not change.
+- Requires @handijitcom/app-kit ^8.27.0 and @handijitcom/domain-employee ^1.8.1.
+
 ## [1.1.3] - 2026-12-26
 
 ### Fixed
