@@ -68,7 +68,7 @@ it("gives a new activity to the only one who works here", async () => {
   await openFirst("Arısan Gıda");
   await click("Yeni aktivite");
   const form = within(await screen.findByRole("dialog"));
-  await form.findByText("Ayşe Kaya");
+  await form.findByDisplayValue("Ayşe Kaya");
   fireEvent.change(form.getByLabelText(/^Konu/), {
     target: { value: "Arama" },
   });
