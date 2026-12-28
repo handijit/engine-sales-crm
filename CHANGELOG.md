@@ -23,6 +23,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- Ürün ve hizmetler opens with its first tab, Tümü.
 - The lists tell the work without the record being opened: the customer and what was offered first, then the amount, the
   discount and the state, then days, telephones and who is responsible. New fields: `work`, `account_phone`, `discount`,
   `discount_rate` of a quote, `account_phone` of an opportunity, `open_amount`, `last_quote` and `person` of a customer.
