@@ -75,7 +75,14 @@ it("keeps what was closed and sent, and nothing of one opened again", () => {
   team.change("sales.opportunity", won, { owner: can });
   expect(report(team, "won-lost")).toEqual(expect.arrayContaining(before));
   expect(report(team, "won-lost")).toHaveLength(3);
-  expect(report(team, "quotes")).toEqual(quotes);
+  // Its quote waits for an answer again; the day it was sent and its amount are as they were.
+  expect(report(team, "quotes")).toEqual([
+    {
+      ...quotes[0],
+      accepted: 0,
+      state_name: "Gönderildi",
+    },
+  ]);
 });
 
 it("lets the sample of an old file go whole", () => {
