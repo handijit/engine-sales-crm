@@ -1,5 +1,6 @@
 import { useEngine } from "@handijitcom/app-kit/program-react";
 import { useNavigation } from "@handijitcom/app-kit/react";
+import { formatPhone } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -51,12 +52,12 @@ const QuotesPage = ({
         })}
         onOpen={({ id }) => navigation.navigate({ view: "quote", id })}
         columns={(_tab, onChanged) => {
-          const [number, ...others] = quoteColumns(call, onChanged);
+          const others = quoteColumns(call, onChanged);
           return [
-            number as (typeof others)[number],
             {
               key: "account",
               label: "Müşteri",
+              isAlwaysVisible: true,
               readOnly: "page",
               render: (row) => (
                 <Go to={{ view: "account", id: row.account }}>
@@ -65,6 +66,13 @@ const QuotesPage = ({
               ),
             },
             ...others,
+            {
+              key: "account_phone",
+              label: "Telefon",
+              readOnly: "page",
+              render: ({ account_phone: phone }) =>
+                phone === null ? "–" : formatPhone(phone),
+            },
           ];
         }}
       />

@@ -18,6 +18,7 @@ import {
 } from "@handijitcom/domain-commercial-document";
 import { CommercialDocumentEditor } from "@handijitcom/domain-commercial-document/react";
 import type { CommercialDocumentEditorHandle } from "@handijitcom/domain-commercial-document/react";
+import { discountTogether } from "@handijitcom/engine-sales-crm";
 import {
   Alert,
   ConfirmDialog,
@@ -34,9 +35,17 @@ import { useRef, useState } from "react";
 import type { QuoteView } from "../answers";
 import { AskFirst } from "../dialogs/action";
 import { MessageTo } from "../dialogs/message";
-import { DecideDialog, DiffDialog, rateText } from "../dialogs/quote";
+import { DecideDialog, DiffDialog } from "../dialogs/quote";
 import { DayField, LongTextField, TextField } from "../fields";
-import { Badge, dayText, Fact, Facts, moneyText, useRun } from "../kit";
+import {
+  Badge,
+  dayText,
+  Fact,
+  Facts,
+  moneyText,
+  rateText,
+  useRun,
+} from "../kit";
 import { useLanding } from "../landing";
 import { Go } from "../parts/links";
 import { ProductPicker } from "../parts/product-picker";
@@ -118,6 +127,7 @@ const For = ({ quote }: { readonly quote: QuoteView }): ReactElement => (
     <Go to={{ view: "opportunity", id: quote.opportunity.id }}>
       {quote.opportunity.name}
     </Go>
+    {quote.totals.grand === 0 ? null : ` · ${moneyText(quote.totals.grand)}`}
   </>
 );
 
@@ -139,7 +149,9 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   const { limit } = quote.discount;
   const highest = Math.max(
     0,
-    ...draft.lines.map(({ discountRates }) => discountRates?.[0] ?? 0)
+    ...draft.lines.map(({ discountRates }) =>
+      discountTogether(discountRates?.[0] ?? 0, quote.discount.whole)
+    )
   );
   const change = (patch: Partial<QuoteDraft>): void => {
     setDraft((now) => ({ ...now, ...patch }));
@@ -238,6 +250,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                     accountId: quote.customer.id,
                     party: { name: quote.customer.name },
                     pricesIncludeVat: false,
+                    documentDiscount: quote.wholeDiscount,
                     lines: draft.lines,
                   }}
                   onChange={({ lines }) => change({ lines })}
@@ -512,16 +525,35 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                 />
                 <TotalsList
                   items={[
+                    ...(quote.totals.discount + quote.totals.wholeDiscount === 0
+                      ? []
+                      : [
+                          {
+                            term: "Ara toplam",
+                            description: moneyText(quote.totals.lines),
+                          },
+                        ]),
                     ...(quote.totals.discount === 0
                       ? []
                       : [
                           {
-                            term: "Mal / hizmet toplamı",
-                            description: moneyText(quote.totals.lines),
-                          },
-                          {
-                            term: "İskonto",
+                            term:
+                              quote.totals.wholeDiscount > 0
+                                ? "Satır iskontoları"
+                                : "İskonto",
                             description: moneyText(quote.totals.discount),
+                          },
+                        ]),
+                    ...(quote.totals.wholeDiscount === 0
+                      ? []
+                      : [
+                          {
+                            term:
+                              quote.wholeDiscount !== null &&
+                              "rate" in quote.wholeDiscount
+                                ? `İskonto (${rateText(quote.wholeDiscount.rate)})`
+                                : "İskonto",
+                            description: moneyText(quote.totals.wholeDiscount),
                           },
                         ]),
                     {

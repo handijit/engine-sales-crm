@@ -5,7 +5,14 @@ import type { DataTableCellEdit, DataTableColumn } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 
 import type { OpportunityRow, QuoteRow, QuoteView, StageRow } from "../answers";
-import { Badge, dayText, moneyText, saveCell, useNamed } from "../kit";
+import {
+  Badge,
+  dayText,
+  moneyText,
+  rateText,
+  saveCell,
+  useNamed,
+} from "../kit";
 import type { Call } from "../kit";
 import type { Route } from "../routes";
 import { opportunityState, quoteState } from "../states";
@@ -15,11 +22,44 @@ import { MoreRows, useRows } from "./more-rows";
 import { draftOf, writeDraft } from "./quote-draft";
 import { quoteNo } from "./quote-name";
 
+/** "–", "250,00 TL", or with its rate when it was given as one: "%10 · 250,00 TL". */
+const discountCellText = ({
+  discount,
+  discount_rate: rate,
+}: Pick<QuoteRow, "discount" | "discount_rate">): string =>
+  discount === null
+    ? "–"
+    : `${rate === null ? "" : `${rateText(rate)} · `}${moneyText(discount)}`;
+
 /** A quote's columns; only a draft's last day is written in its cell, the rest on its page. */
 const quoteColumns = (
   call: Call,
   onChanged: () => void
 ): readonly DataTableColumn<QuoteRow>[] => [
+  {
+    key: "work",
+    label: "Teklif edilen",
+    isAlwaysVisible: true,
+    render: (row) => row.work ?? "–",
+  },
+  {
+    key: "grand_total",
+    label: "Genel toplam",
+    isMoney: true,
+    render: (row) => moneyText(row.grand_total),
+  },
+  {
+    key: "discount",
+    label: "İskonto",
+    isMoney: true,
+    readOnly: "page",
+    render: (row) => discountCellText(row),
+  },
+  {
+    key: "state",
+    label: "Durum",
+    render: ({ state }) => <Badge {...quoteState(state)} />,
+  },
   {
     key: "number",
     label: "No",
@@ -68,15 +108,10 @@ const quoteColumns = (
     }),
   },
   {
-    key: "grand_total",
-    label: "Genel toplam",
-    isMoney: true,
-    render: (row) => moneyText(row.grand_total),
-  },
-  {
-    key: "state",
-    label: "Durum",
-    render: ({ state }) => <Badge {...quoteState(state)} />,
+    key: "owner",
+    label: "Sorumlu",
+    readOnly: "page",
+    render: (row) => row.owner_name ?? "Yok",
   },
 ];
 
@@ -164,6 +199,12 @@ const RecordOpportunities = ({
             render: (row) => moneyText(row.won_amount ?? row.amount),
           },
           {
+            key: "stage",
+            label: "Aşama",
+            render: (row) => <Badge {...opportunityState(row)} />,
+            edit: stageCell(list.reload),
+          },
+          {
             key: "decision_date",
             label: "Karar tarihi",
             render: (row) => dayText(row.decision_date),
@@ -174,10 +215,21 @@ const RecordOpportunities = ({
             render: (row) => row.owner_name ?? "Yok",
           },
           {
-            key: "stage",
-            label: "Aşama",
-            render: (row) => <Badge {...opportunityState(row)} />,
-            edit: stageCell(list.reload),
+            key: "last_activity",
+            label: "Son aktivite",
+            render: (row) => dayText(row.last_activity),
+          },
+          {
+            key: "probability",
+            label: "Olasılık",
+            isNumeric: true,
+            readOnly: "computed",
+            render: (row) => rateText(row.probability),
+          },
+          {
+            key: "product_group",
+            label: "Ürün grubu",
+            render: (row) => row.product_group_name ?? "–",
           },
         ])}
       />

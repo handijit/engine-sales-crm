@@ -5,7 +5,7 @@ import {
 import { useNavigation, WriteButton } from "@handijitcom/app-kit/react";
 import { addDays } from "@handijitcom/date";
 import type { FollowupReason } from "@handijitcom/engine-sales-crm";
-import { UISize, UIVariant } from "@handijitcom/ui";
+import { formatPhone, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -146,6 +146,12 @@ const Contracts = (): ReactElement => {
           },
           { key: "title", label: "Sözleşme", render: ({ title }) => title },
           {
+            key: "amount",
+            label: "Tutar",
+            isMoney: true,
+            render: ({ amount }) => moneyText(amount),
+          },
+          {
             key: "ends_on",
             label: "Bitiş",
             render: (row) => dayText(row.ends_on),
@@ -158,10 +164,9 @@ const Contracts = (): ReactElement => {
               row.days_left < 0 ? "Bitti" : String(row.days_left),
           },
           {
-            key: "amount",
-            label: "Tutar",
-            isMoney: true,
-            render: ({ amount }) => moneyText(amount),
+            key: "starts_on",
+            label: "Başlangıç",
+            render: (row) => dayText(row.starts_on),
           },
           {
             key: "actions",
@@ -284,10 +289,21 @@ const FollowupsPage = ({
             render: ({ detail }) => detail,
           },
           {
+            key: "status",
+            label: "Durum",
+            render: (row) => <Badge {...followupState(row)} />,
+          },
+          {
             key: "due_on",
             label: "Tarih",
             isSortable: true,
             render: (row) => dayText(row.due_on),
+          },
+          {
+            key: "phone",
+            label: "Telefon",
+            render: (row) =>
+              row.phone === null ? "–" : formatPhone(row.phone),
           },
           {
             key: "owner",
@@ -295,9 +311,9 @@ const FollowupsPage = ({
             render: (row) => row.owner_name ?? "Yok",
           },
           {
-            key: "status",
-            label: "Durum",
-            render: (row) => <Badge {...followupState(row)} />,
+            key: "contract_ends_on",
+            label: "Sözleşme bitişi",
+            render: (row) => dayText(row.contract_ends_on),
           },
           {
             key: "actions",

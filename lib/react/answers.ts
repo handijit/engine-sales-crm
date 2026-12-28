@@ -1,3 +1,4 @@
+import type { DocumentDiscount } from "@handijitcom/domain-commercial-document";
 // What the engine's operations answer, as the screens read it.
 import type { ProductVat } from "@handijitcom/domain-product";
 import type {
@@ -103,6 +104,9 @@ type AccountRow = Row & {
   readonly owner_name: string | null;
   readonly tags: readonly string[];
   readonly open_opportunities: number;
+  readonly open_amount: number | null;
+  readonly last_quote: string | null;
+  readonly person: string | null;
   readonly last_contact: string | null;
 };
 
@@ -131,6 +135,7 @@ type OpportunityRow = Row & {
   readonly name: string;
   readonly account: string;
   readonly account_name: string;
+  readonly account_phone: string | null;
   readonly people_names: readonly string[];
   readonly stage: string;
   readonly stage_name: string;
@@ -192,6 +197,10 @@ type QuoteRow = Row & {
   readonly account: string;
   readonly account_name: string;
   readonly owner_name: string | null;
+  readonly account_phone: string | null;
+  readonly work: string | null;
+  readonly discount: number | null;
+  readonly discount_rate: number | null;
   readonly date: string;
   readonly valid_until: string;
   readonly subtotal: number;
@@ -224,10 +233,14 @@ type QuoteView = Row & {
   };
   readonly person: string | null;
   readonly lines: readonly QuoteLine[];
+  readonly wholeDiscount: DocumentDiscount | null;
   readonly totals: {
     /** Before any discount. */
     readonly lines: number;
+    /** The lines' own discounts. */
     readonly discount: number;
+    /** The discount of the whole quote. */
+    readonly wholeDiscount: number;
     readonly subtotal: number;
     readonly vat: number;
     /** The VAT of each rate the lines have. */
@@ -239,6 +252,8 @@ type QuoteView = Row & {
   };
   readonly discount: {
     readonly limit: number;
+    /** What the discount of the whole quote is of it, in `Pct2`. */
+    readonly whole: number;
     readonly highest: number;
     readonly reason: string | null;
   };

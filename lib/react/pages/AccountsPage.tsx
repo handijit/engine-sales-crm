@@ -14,7 +14,7 @@ import { useState } from "react";
 
 import type { AccountRow, PersonRow } from "../answers";
 import { RecordDialog } from "../dialogs/record";
-import { dayText, useNamed } from "../kit";
+import { dayText, moneyText, useNamed } from "../kit";
 import { Go } from "../parts/links";
 import { useLanding } from "../landing";
 import type { Named } from "../kit";
@@ -88,6 +88,12 @@ const People = (): ReactElement => (
         label: "Telefon",
         render: ({ phone }) => (phone === null ? "–" : formatPhone(phone)),
       },
+      { key: "email", label: "E-posta", render: (row) => row.email ?? "–" },
+      {
+        key: "ends_on",
+        label: "Ayrılış",
+        render: (row) => dayText(row.ends_on),
+      },
     ]}
   />
 );
@@ -142,14 +148,17 @@ const AccountsPage = ({
             render: ({ name }) => name,
           },
           {
-            key: "phone",
-            label: "Telefon",
-            render: ({ phone }) => (phone === null ? "–" : formatPhone(phone)),
+            key: "last_quote",
+            label: "Son teklif",
+            readOnly: "computed",
+            render: (row) => row.last_quote ?? "–",
           },
           {
-            key: "owner",
-            label: "Sorumlu",
-            render: (row) => row.owner_name ?? "Yok",
+            key: "open_amount",
+            label: "Açık fırsat tutarı",
+            isMoney: true,
+            readOnly: "computed",
+            render: (row) => moneyText(row.open_amount),
           },
           {
             key: "open_opportunities",
@@ -161,6 +170,28 @@ const AccountsPage = ({
             key: "last_contact",
             label: "Son temas",
             render: (row) => dayText(row.last_contact),
+          },
+          {
+            key: "phone",
+            label: "Telefon",
+            render: ({ phone }) => (phone === null ? "–" : formatPhone(phone)),
+          },
+          {
+            key: "person",
+            label: "Yetkili",
+            readOnly: "page",
+            render: (row) => row.person ?? "–",
+          },
+          {
+            key: "owner",
+            label: "Sorumlu",
+            render: (row) => row.owner_name ?? "Yok",
+          },
+          { key: "city", label: "İl", render: (row) => row.city ?? "–" },
+          {
+            key: "sector",
+            label: "Sektör",
+            render: (row) => row.sector ?? "–",
           },
           {
             key: "tags",

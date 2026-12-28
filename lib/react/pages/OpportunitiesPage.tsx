@@ -11,13 +11,19 @@ import {
 } from "@handijitcom/app-kit/react";
 import { endOfMonth, startOfMonth } from "@handijitcom/date";
 import { labelOf, STAGE_STATES } from "@handijitcom/engine-sales-crm";
-import { Button, SegmentedControl, UISize, UIVariant } from "@handijitcom/ui";
+import {
+  Button,
+  formatPhone,
+  SegmentedControl,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
 import type { BoardStage, OpportunityRow, StageRow } from "../answers";
 import { OpportunityDialog } from "../dialogs/opportunity";
-import { Badge, dayText, moneyText, useRun } from "../kit";
+import { Badge, dayText, moneyText, rateText, useRun } from "../kit";
 import type { Named } from "../kit";
 import { Go } from "../parts/links";
 import { RecordList } from "../parts/record-list";
@@ -331,15 +337,9 @@ const OpportunitiesPage = ({
         isClosed={isClosed}
         columns={(_tab, onChanged) => [
           {
-            key: "name",
-            label: "Fırsat",
-            isAlwaysVisible: true,
-            isSortable: true,
-            render: ({ name }) => name,
-          },
-          {
             key: "account",
             label: "Müşteri",
+            isAlwaysVisible: true,
             readOnly: "page",
             render: (row) => (
               <Go to={{ view: "account", id: row.account }}>
@@ -348,11 +348,24 @@ const OpportunitiesPage = ({
             ),
           },
           {
+            key: "name",
+            label: "Fırsat",
+            isAlwaysVisible: true,
+            isSortable: true,
+            render: ({ name }) => name,
+          },
+          {
             key: "amount",
             label: isEnded ? "Tutar" : "Beklenen tutar",
             isMoney: true,
             isSortable: true,
             render: (row) => moneyText(row.won_amount ?? row.amount),
+          },
+          {
+            key: "stage",
+            label: "Aşama",
+            render: (row) => <Badge {...opportunityState(row)} />,
+            edit: stageCell(onChanged),
           },
           {
             key: "decision_date",
@@ -364,6 +377,13 @@ const OpportunitiesPage = ({
             key: "owner",
             label: "Sorumlu",
             render: (row) => row.owner_name ?? "Yok",
+          },
+          {
+            key: "account_phone",
+            label: "Telefon",
+            readOnly: "page",
+            render: (row) =>
+              row.account_phone === null ? "–" : formatPhone(row.account_phone),
           },
           tab === "lost"
             ? {
@@ -377,10 +397,21 @@ const OpportunitiesPage = ({
                 render: (row) => dayText(row.last_activity),
               },
           {
-            key: "stage",
-            label: "Aşama",
-            render: (row) => <Badge {...opportunityState(row)} />,
-            edit: stageCell(onChanged),
+            key: "probability",
+            label: "Olasılık",
+            isNumeric: true,
+            readOnly: "computed",
+            render: (row) => rateText(row.probability),
+          },
+          {
+            key: "product_group",
+            label: "Ürün grubu",
+            render: (row) => row.product_group_name ?? "–",
+          },
+          {
+            key: "source",
+            label: "Nereden geldi",
+            render: (row) => row.source ?? "–",
           },
         ]}
       />

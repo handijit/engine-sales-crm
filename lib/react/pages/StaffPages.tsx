@@ -12,10 +12,17 @@ import { useState } from "react";
 
 import type { GoalRow, StaffRow } from "../answers";
 import { ActionDialog, AskFirst } from "../dialogs/action";
-import { rateText } from "../dialogs/quote";
 import { RecordDialog } from "../dialogs/record";
 import { DayField } from "../fields";
-import { Badge, dayText, Fact, Facts, moneyText, useRun } from "../kit";
+import {
+  Badge,
+  dayText,
+  Fact,
+  Facts,
+  moneyText,
+  useRun,
+  rateText,
+} from "../kit";
 import type { State } from "../kit";
 import { useLanding } from "../landing";
 import { RecordList } from "../parts/record-list";

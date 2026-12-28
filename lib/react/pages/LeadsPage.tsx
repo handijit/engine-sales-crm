@@ -151,16 +151,20 @@ const LeadsPage = ({
         onOpen={({ id }) => navigation.navigate({ view: "lead", id })}
         columns={() => [
           {
-            key: "code",
-            label: "No",
-            isSortable: true,
-            render: ({ code }) => code,
-          },
-          {
             key: "name",
             label: "Ad",
             isAlwaysVisible: true,
             render: ({ name }) => name,
+          },
+          {
+            key: "interest",
+            label: "Ne istiyor",
+            render: (row) => row.interest ?? "–",
+          },
+          {
+            key: "status",
+            label: "Durum",
+            render: (row) => <Badge {...leadState(row)} />,
           },
           {
             key: "phone",
@@ -168,14 +172,14 @@ const LeadsPage = ({
             render: ({ phone }) => (phone === null ? "–" : formatPhone(phone)),
           },
           {
-            key: "source",
-            label: "Nereden geldi",
-            render: (row) => row.source_name,
-          },
-          {
             key: "owner",
             label: "Sorumlu",
             render: (row) => row.owner_name ?? "Yok",
+          },
+          {
+            key: "source",
+            label: "Nereden geldi",
+            render: (row) => row.source_name,
           },
           {
             key: "received_at",
@@ -184,9 +188,16 @@ const LeadsPage = ({
             render: (row) => formatDateTime(row.received_at),
           },
           {
-            key: "status",
-            label: "Durum",
-            render: (row) => <Badge {...leadState(row)} />,
+            key: "person_name",
+            label: "Kişi",
+            render: (row) => row.person_name ?? "–",
+          },
+          { key: "email", label: "E-posta", render: (row) => row.email ?? "–" },
+          {
+            key: "code",
+            label: "No",
+            isSortable: true,
+            render: ({ code }) => code,
           },
         ]}
       />

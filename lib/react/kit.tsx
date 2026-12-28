@@ -1,4 +1,4 @@
-import { formatDay, formatMoney } from "@handijitcom/app-kit";
+import { formatDay, formatMoney, formatPct } from "@handijitcom/app-kit";
 import {
   sayError,
   readAll,
@@ -41,6 +41,8 @@ const dayText = (day: string | null | undefined): string =>
   day === null || day === undefined ? "–" : formatDay(day);
 const moneyText = (kurus: number | null | undefined): string =>
   kurus === null || kurus === undefined ? "–" : formatMoney(kurus as never);
+/** "%15": a rate kept in hundredths of a percent. */
+const rateText = (rate: number): string => formatPct(rate as never);
 /** A wall-clock moment (`YYYY-MM-DDTHH:MM`): "23.12.2026 10:00". */
 const momentText = (moment: string | null | undefined): string =>
   moment === null || moment === undefined
@@ -233,6 +235,7 @@ export {
   momentText,
   moneyText,
   nowLocal,
+  rateText,
   saveCell,
   useDesk,
   useNamed,

@@ -18,8 +18,7 @@ import type { ReactElement } from "react";
 import { useState } from "react";
 
 import type { AgendaRow, Today } from "../answers";
-import { rateText } from "../dialogs/quote";
-import { Fact, Facts, moneyText, momentText } from "../kit";
+import { Fact, Facts, moneyText, momentText, rateText } from "../kit";
 import type { Page } from "../kit";
 import { ActivityDrawer } from "../parts/activities";
 import type { Route } from "../routes";
