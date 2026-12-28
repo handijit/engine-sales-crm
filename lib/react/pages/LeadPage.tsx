@@ -6,17 +6,18 @@ import {
 } from "@handijitcom/app-kit/program-react";
 import { RecordPage, useNavigation } from "@handijitcom/app-kit/react";
 import type { ActivityKind } from "@handijitcom/engine-sales-crm";
-import { formatPhone } from "@handijitcom/ui";
+import { Alert, formatPhone } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import type { LeadRow } from "../answers";
+import type { LeadRow, Twin } from "../answers";
 import { ActionDialog, AskFirst } from "../dialogs/action";
 import { RecordDialog } from "../dialogs/record";
 import { ChoiceField, LongTextField } from "../fields";
 import { Fact, Facts, useRun } from "../kit";
 import { useLanding } from "../landing";
 import { RecordActivities } from "../parts/activities";
+import { Go } from "../parts/links";
 import { writes } from "../parts/writes";
 import type { Route } from "../routes";
 import { leadState } from "../states";
@@ -105,6 +106,16 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const load = useLoad(() => call<LeadRow | null>("leads.lead:get", id), [id]);
   const lead = load.data;
+  const { data: twins } = useLoad(
+    async () =>
+      lead === null || lead.phone === null || lead.status === "converted"
+        ? []
+        : await call<readonly Twin[]>("party.duplicates.find", {
+            phone: lead.phone,
+          }),
+    [lead?.id, lead?.phone, lead?.status]
+  );
+  const known = twins?.[0];
   const back = {
     label: term("lead.plural"),
     onClick: () => navigation.navigate({ view: "leads" }),
@@ -212,36 +223,45 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
             id: "summary",
             label: "Özet",
             content: (
-              <Facts>
-                <Fact label="Firma">{lead.company_name}</Fact>
-                <Fact label="Kişi">{lead.person_name}</Fact>
-                <Fact label="Telefon">
-                  {lead.phone === null ? null : formatPhone(lead.phone)}
-                </Fact>
-                <Fact label="E-posta">{lead.email}</Fact>
-                <Fact label="Nereden geldi">{lead.source_name}</Fact>
-                <Fact label="Sorumlu">{lead.owner_name}</Fact>
-                <Fact label="Alındı">{formatDateTime(lead.received_at)}</Fact>
-                <Fact
-                  label={
-                    lead.first_contact_at === null
-                      ? "İlk temas için son zaman"
-                      : "İlk temas"
-                  }
-                >
-                  {formatDateTime(
-                    lead.first_contact_at ?? lead.first_contact_due_at ?? ""
-                  )}
-                </Fact>
-                {lead.disqualify_reason !== null && (
-                  <Fact label="Elenme nedeni" isWide>
-                    {lead.disqualify_reason}
-                  </Fact>
+              <div className="crm-stack">
+                {known !== undefined && (
+                  <Alert tone="warning" variant="inline">
+                    Bu telefon kayıtlı bir müşterinizde var:{" "}
+                    <Go to={{ view: "account", id: known.id }}>{known.name}</Go>
+                    . Aynı kişiyse “Müşteriye dönüştür” derken onu seçin.
+                  </Alert>
                 )}
-                <Fact label="İlgilendiği konu" isWide>
-                  {lead.interest}
-                </Fact>
-              </Facts>
+                <Facts>
+                  <Fact label="Firma">{lead.company_name}</Fact>
+                  <Fact label="Kişi">{lead.person_name}</Fact>
+                  <Fact label="Telefon">
+                    {lead.phone === null ? null : formatPhone(lead.phone)}
+                  </Fact>
+                  <Fact label="E-posta">{lead.email}</Fact>
+                  <Fact label="Nereden geldi">{lead.source_name}</Fact>
+                  <Fact label="Sorumlu">{lead.owner_name}</Fact>
+                  <Fact label="Alındı">{formatDateTime(lead.received_at)}</Fact>
+                  <Fact
+                    label={
+                      lead.first_contact_at === null
+                        ? "İlk temas için son zaman"
+                        : "İlk temas"
+                    }
+                  >
+                    {formatDateTime(
+                      lead.first_contact_at ?? lead.first_contact_due_at ?? ""
+                    )}
+                  </Fact>
+                  {lead.disqualify_reason !== null && (
+                    <Fact label="Elenme nedeni" isWide>
+                      {lead.disqualify_reason}
+                    </Fact>
+                  )}
+                  <Fact label="İlgilendiği konu" isWide>
+                    {lead.interest}
+                  </Fact>
+                </Facts>
+              </div>
             ),
           },
           {

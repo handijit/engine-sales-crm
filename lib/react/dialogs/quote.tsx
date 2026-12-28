@@ -43,14 +43,17 @@ const NEW_JOB = "new";
  * there are several, or of a new one opened behind it; its lines are written on its own page.
  */
 const NewQuoteDialog = ({
+  customer = null,
   onClose,
 }: {
+  /** The customer whose page it was opened on. */
+  readonly customer?: string | null;
   readonly onClose: () => void;
 }): ReactElement => {
   const { call } = useEngine();
   const { ask } = useRun();
   const land = useLanding();
-  const [account, setAccount] = useState<string | null>(null);
+  const [account, setAccount] = useState(customer);
   const [chosen, setChosen] = useState<string | null>(null);
   const [owner, setOwner] = useState<string | null>(null);
   const start = useLoad(
@@ -89,7 +92,6 @@ const NewQuoteDialog = ({
           data !== null && job === null
             ? "Teklifin hangi iş için olduğunu seçin."
             : undefined,
-        owner: asksOwner && owner === null ? "Sorumluyu seçin." : undefined,
       })}
       onSubmit={async () => {
         const { id } = await ask<{ id: string }>("quotes.quote.start", {
@@ -162,7 +164,7 @@ const NewQuoteDialog = ({
           {asksOwner && (
             <RecordField
               label="Sorumlu"
-              isRequired
+              isClearable
               record="staff.employee"
               filters={WORKING}
               value={owner}

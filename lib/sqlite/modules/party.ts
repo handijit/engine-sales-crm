@@ -28,6 +28,7 @@ import { z } from "zod";
 
 import { id } from "../input";
 import { CRM_TABLE } from "../schema";
+import { whyKept } from "../services";
 import { MERGE_TAKEN_BACK } from "../tasks";
 import type { CrmWorld } from "../world";
 
@@ -169,6 +170,14 @@ const partyModule = (world: CrmWorld): OperationTable => {
     ...bridge(ACCOUNT, accounts),
     ...bridge(CONTACT_PERSON, personRecord(world, accounts)),
     ...operationTable(operations, "party", {
+      /** Asked before "Sil" is: why the customer cannot go, or null. */
+      "party.account.kept": operation({
+        input: z.object({ account: id }),
+        run: ({ account }) => {
+          need(account);
+          return { reason: whyKept(data, accounts.contactOf(account)) };
+        },
+      }),
       "party.duplicates.find": operation({
         input: z.object({
           name: z.string().nullish(),

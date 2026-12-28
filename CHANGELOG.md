@@ -6,6 +6,24 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- "Yeni müşteri" and "Yeni personel" stand under an empty choice, so the first quote is started without leaving its form.
+- "Yeni teklif" on a customer's "Teklifler" tab.
+- A lead whose number is a customer's says so on its page; that customer is chosen when it is converted.
+
+### Changed
+
+- Nobody has to be named as responsible, except for a visit plan. The only one who works here is chosen in every new
+  record.
+- An activity saved with its result is done; one opened again stays open until another result is written.
+- "Gönder" opens the quote's paper once it has its number. "Düzelt (yeni sürüm)" stands as a button on a sent quote.
+- A converted lead's opportunity comes with a name.
+- A product that is in the quote already is still added on a row of its own, and it is said.
+- A customer who cannot go is said so before the question.
+- The leads' tabs "Geciken" and "Görüşülen" are shorter, so all of them fit.
+- `react-dom` is a peer dependency: the form of a new customer or worker opens over the one that asks for it.
+
 ## [1.1.4] - 2026-12-27
 
 ### Changed

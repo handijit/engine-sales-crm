@@ -1,4 +1,9 @@
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  ProgramRecordDialog,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
+import { WriteButton } from "@handijitcom/app-kit/react";
 import {
   Checkbox,
   Combobox,
@@ -10,10 +15,13 @@ import {
   RadioCard,
   Select,
   Textarea,
+  UISize,
+  UIVariant,
 } from "@handijitcom/ui";
 import type { FieldChildProps, FormGridSpan } from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 
 import type { PersonRow } from "./answers";
 import { useNamed } from "./kit";
@@ -214,6 +222,69 @@ type FoundRow = Named & {
   readonly account_name?: string | null;
 };
 
+/** What may be written without leaving the form that asks for it, by the channels' base. */
+const ADDED = {
+  "party.account": {
+    record: "account",
+    label: "Yeni müşteri",
+    fields: ["kind", "name", "phone", "email"],
+    initial: { kind: "company" },
+  },
+  "staff.employee": {
+    record: "employee",
+    label: "Yeni personel",
+    fields: ["name", "title", "phone"],
+    initial: {},
+  },
+} as const;
+const isAdded = (record: string): record is keyof typeof ADDED =>
+  Object.hasOwn(ADDED, record);
+
+/** "Yeni müşteri" under an empty choice: the card is opened over the form and chosen in it. */
+const AddRecord = ({
+  onAdded,
+  typed,
+  what,
+}: {
+  readonly what: keyof typeof ADDED;
+  /** What was looked for last: the new card starts with it. */
+  readonly typed: string;
+  readonly onAdded: (row: FoundRow) => void;
+}): ReactElement => {
+  const [isOpen, setOpen] = useState(false);
+  const { fields, initial, label, record } = ADDED[what];
+  return (
+    // Its submit is not the form's, in whose tree it stands for React.
+    <span onSubmit={(event) => event.stopPropagation()}>
+      <WriteButton
+        type="button"
+        variant={UIVariant.GHOST}
+        size={UISize.SMALL}
+        isNew
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </WriteButton>
+      {/* On the page itself: a form cannot stand in another form. */}
+      {isOpen &&
+        createPortal(
+          <ProgramRecordDialog
+            record={record}
+            title={label}
+            fields={fields}
+            initial={typed === "" ? initial : { ...initial, name: typed }}
+            onClose={() => setOpen(false)}
+            onSaved={(row) => {
+              setOpen(false);
+              onAdded(row as unknown as FoundRow);
+            }}
+          />,
+          document.body
+        )}
+    </span>
+  );
+};
+
 /** A record picked by typing its name; whom it belongs to stands under it. */
 const RecordPick = ({
   control,
@@ -236,6 +307,7 @@ const RecordPick = ({
   const { call } = useEngine();
   // The box itself waits for the typing to pause.
   const [search, setSearch] = useState("");
+  const [typed, setTyped] = useState("");
   const found = useLoad(
     () =>
       call<Page<FoundRow>>(`${record}:list`, {
@@ -264,7 +336,7 @@ const RecordPick = ({
     };
   };
   const { id, ...aria } = control;
-  return (
+  const box = (
     <Combobox<string>
       {...aria}
       id={id}
@@ -277,7 +349,10 @@ const RecordPick = ({
       onChange={(picked) =>
         onChange(picked, rows.find((row) => row.id === picked) ?? null)
       }
-      onSearch={setSearch}
+      onSearch={(text) => {
+        setSearch(text);
+        if (text.trim() !== "") setTyped(text.trim());
+      }}
       isLoading={found.isLoading}
       isClearable={isClearable}
       labels={{
@@ -287,6 +362,18 @@ const RecordPick = ({
         clearLabel: "Seçimi kaldır",
       }}
     />
+  );
+  return isAdded(record) && value === null ? (
+    <div className="crm-pick">
+      {box}
+      <AddRecord
+        what={record}
+        typed={typed}
+        onAdded={(row) => onChange(row.id, row)}
+      />
+    </div>
+  ) : (
+    box
   );
 };
 

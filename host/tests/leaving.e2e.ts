@@ -51,7 +51,7 @@ test("a save that ends after its page was left pulls nobody back", async () => {
   await test.step("a quote's new version", async () => {
     await tab(page, "Gönderildi");
     await openRow(page, /Kardelen Un/);
-    await choose(page, "Yeni sürüm");
+    await click(page, "Düzelt (yeni sürüm)");
     await leaves(page, toReports);
   });
 

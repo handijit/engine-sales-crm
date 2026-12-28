@@ -123,6 +123,7 @@ test("the program is read-only while its license is not valid", async () => {
   await open("Teklifler", "Gönderildi", /Kardelen Un/);
   await greyed("Kabul edildi");
   await expect(button(page, "Teklifi yazdır")).toBeEnabled();
-  await greyedItems(["Yeni sürüm", "Reddedildi"]);
+  await greyed("Düzelt (yeni sürüm)");
+  await greyedItems(["Reddedildi"]);
   await app.close();
 });

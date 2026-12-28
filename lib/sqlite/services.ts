@@ -55,6 +55,27 @@ type CrmServices = {
   readonly goals: ReturnType<typeof createGoalService>;
 };
 
+/** Why a customer's card stays: what was written on it; null when it may go. */
+const whyKept = (
+  { db }: Pick<EngineContext["data"], "db">,
+  contactId: string
+): string | null =>
+  db
+    .prepare(
+      `SELECT 1 FROM party_account a WHERE a.contact_id = ? AND (
+         EXISTS (SELECT 1 FROM casefile_file f WHERE f.party_type = 'party.account'
+           AND f.party_id = a.id AND f.deleted_at IS NULL)
+         OR EXISTS (SELECT 1 FROM commercialdocument_document d WHERE d.account_id = a.id
+           AND d.deleted_at IS NULL)
+         OR EXISTS (SELECT 1 FROM crm_activity v WHERE v.account_id = a.id
+           AND v.deleted_at IS NULL)
+         OR EXISTS (SELECT 1 FROM crm_contract_term k WHERE k.account_id = a.id
+           AND k.deleted_at IS NULL))`
+    )
+    .get(contactId) === undefined
+    ? null
+    : "Fırsatı, teklifi, aktivitesi ya da sözleşmesi olan müşteri silinmez.";
+
 /** Makes the domain packages' services over the file, each told what the others need. */
 const createServices = (
   { data, events }: EngineContext,
@@ -80,22 +101,7 @@ const createServices = (
     };
   const party = createPartyStore(data, {
     onEvent,
-    isContactInUse: (contactId) =>
-      data.db
-        .prepare(
-          `SELECT 1 FROM party_account a WHERE a.contact_id = ? AND (
-             EXISTS (SELECT 1 FROM casefile_file f WHERE f.party_type = 'party.account'
-               AND f.party_id = a.id AND f.deleted_at IS NULL)
-             OR EXISTS (SELECT 1 FROM commercialdocument_document d WHERE d.account_id = a.id
-               AND d.deleted_at IS NULL)
-             OR EXISTS (SELECT 1 FROM crm_activity v WHERE v.account_id = a.id
-               AND v.deleted_at IS NULL)
-             OR EXISTS (SELECT 1 FROM crm_contract_term k WHERE k.account_id = a.id
-               AND k.deleted_at IS NULL))`
-        )
-        .get(contactId) === undefined
-        ? null
-        : "Fırsatı, teklifi, aktivitesi ya da sözleşmesi olan müşteri silinmez.",
+    isContactInUse: (contactId) => whyKept(data, contactId),
     onContactMerge: mover("party.contact"),
     onContactUnmerge,
     onAccountMerge: mover("party.account"),
@@ -151,4 +157,4 @@ const createServices = (
 };
 
 export type { CrmServices };
-export { createServices, FUNNEL };
+export { createServices, FUNNEL, whyKept };

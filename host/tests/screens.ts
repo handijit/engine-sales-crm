@@ -99,9 +99,9 @@ const SCREENS: Screen[] = [
     open: at("Adaylar", "Tümü"),
     tabs: [
       "Yeni",
-      "İlk temas gecikti",
+      "Geciken",
       "Sorumlusuz",
-      "Temas kuruldu",
+      "Görüşülen",
       "Uygun",
       "Elenen",
       "Tümü",

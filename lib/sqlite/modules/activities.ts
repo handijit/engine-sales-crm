@@ -48,6 +48,31 @@ const ACTIVITY_JOINS = `LEFT JOIN party_account a ON a.id = t.account_id
   LEFT JOIN commercialdocument_document q ON t.related_type = '${RELATED_TYPES.quote}'
     AND q.id = t.related_id`;
 
+/** Whether a save writes what came of it; one opened again keeps its old result and stays open. */
+const isResultNew = (
+  previous: Readonly<Record<string, unknown>> | null,
+  outcome: unknown
+): boolean =>
+  (outcome ?? "") !== "" && outcome !== (previous?.["outcome"] ?? null);
+
+/** What an activity that was done lets go of, and whom it is told to. */
+const finished = (
+  { data, hooks }: Pick<CrmWorld, "data" | "hooks">,
+  activityId: string
+): void => {
+  const store = createStore(data, CRM_TABLE.activity);
+  // The reminder of a visit that was made after all has nothing to say any more.
+  const [reminder] = store.list({
+    where: "origin_key = ? AND status = 'planned'",
+    params: [`missed:${activityId}`],
+  });
+  if (reminder !== undefined)
+    store.update(reminder["id"] as string, reminder["version"] as number, {
+      status: "cancelled",
+    });
+  for (const told of hooks.activityDone) told(activityId);
+};
+
 /** The lead's name as the lists say it: the business, else the person. */
 const LEAD_NAME =
   "CASE WHEN l.company_name <> '' THEN l.company_name ELSE l.person_name END";
@@ -55,12 +80,11 @@ const LEAD_NAME =
 const lateOf = (now: string): string =>
   `(t.status = 'planned' AND t.due_at < '${now}')`;
 
-const activityRecord = ({
-  data,
-  hooks,
-  local,
-}: CrmWorld): Required<Omit<RecordService, "undoInsert">> =>
-  tableRecord(data, {
+const activityRecord = (
+  world: CrmWorld
+): Required<Omit<RecordService, "undoInsert">> => {
+  const { data, local } = world;
+  return tableRecord(data, {
     table: CRM_TABLE.activity,
     joins: ACTIVITY_JOINS,
     select:
@@ -100,6 +124,7 @@ const activityRecord = ({
       const opportunity = value("opportunity") as string | null;
       const account = value("account") as string | null;
       const isNote = value("kind") === "note";
+      const hasResult = isResultNew(previous, value("outcome"));
       if (
         value("contact") !== null &&
         data.db
@@ -130,18 +155,24 @@ const activityRecord = ({
         due_at: value("due_at"),
         outcome: value("outcome") ?? "",
         // A note is written when it happened; the others are planned until they are done.
-        ...(isNote ? { status: "done", done_at: local() } : {}),
-        ...(previous?.["status"] === "missed" &&
+        // One whose result is written is done too: it is not asked for a second time.
+        ...(isNote || hasResult ? { status: "done", done_at: local() } : {}),
+        ...(!hasResult &&
+        previous?.["status"] === "missed" &&
         String(value("due_at")) >= local().slice(0, 10)
           ? { status: "planned" }
           : {}),
       };
     },
     saved: (activityId, { previous, value }) => {
-      if (previous === null && value("kind") === "note")
-        for (const told of hooks.activityDone) told(activityId);
+      if (
+        (previous === null && value("kind") === "note") ||
+        isResultNew(previous, value("outcome"))
+      )
+        finished(world, activityId);
     },
   });
+};
 
 /** Beyond a quarter: no rule's next visit is farther. */
 const FARTHEST = 120;
@@ -351,16 +382,7 @@ const activitiesModule = (world: CrmWorld): OperationTable => {
       done_at: local(),
       outcome,
     });
-    // The reminder of a visit that was made after all has nothing to say any more.
-    const [reminder] = store.list({
-      where: "origin_key = ? AND status = 'planned'",
-      params: [`missed:${activityId}`],
-    });
-    if (reminder !== undefined)
-      store.update(reminder["id"] as string, reminder["version"] as number, {
-        status: "cancelled",
-      });
-    for (const told of hooks.activityDone) told(activityId);
+    finished(world, activityId);
     if (next === null) return { next: null };
     const stored = store.require(activityId);
     return {

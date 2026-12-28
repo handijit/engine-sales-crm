@@ -56,7 +56,7 @@ const ACTIVITY = defineRecord({
       table: "opportunity_opportunity",
     },
     quote: { kind: "text", label: "Teklif", readOnly: true },
-    owner: { ...OWNER, required: true },
+    owner: OWNER,
     due_at: { kind: "wall-time", label: "Tarih ve saat" },
     due_on: { kind: "date", label: "Gün", readOnly: true },
     done_at: { kind: "wall-time", label: "Yapıldı", readOnly: true },

@@ -71,7 +71,7 @@ const OPPORTUNITY = defineRecord({
       min: 0,
     },
     decision_date: { kind: "date", label: "Karar tarihi", required: true },
-    owner: { ...OWNER, required: true },
+    owner: OWNER,
     product_group: GROUP_REF,
     source: { kind: "text", label: "Nereden geldi", readOnly: true },
     note: {

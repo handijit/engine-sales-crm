@@ -173,7 +173,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: tab("Taslak"),
         title: "Satırları yazın",
         content:
-          "Satırı ürün listesinden seçin ya da yazın. “Gönder” teklife numara verir; sonra yazdırır ya da PDF olarak kaydedersiniz.",
+          "Satırı ürün listesinden seçin ya da yazın. “Gönder” teklife numara verir ve yazdırma penceresini açar; oradan PDF olarak kaydedip müşteriye iletirsiniz.",
         route: { view: "quotes", tab: "draft" },
       },
     ],
@@ -188,7 +188,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: tab("Gönderildi"),
         title: "Gönderilen teklifi açın",
         content:
-          "Teklifin sayfasında Diğer işlemler'den “Yeni sürüm” deyin. Yeni sürümde “Önceki sürümle farkı” neyin değiştiğini gösterir.",
+          "Teklifin sayfasında “Düzelt (yeni sürüm)” deyin. Yeni sürümde “Önceki sürümle farkı” neyin değiştiğini gösterir.",
         route: { view: "quotes", tab: "sent" },
       },
     ],

@@ -237,7 +237,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
     if (quote.finalizedAt !== null)
       throw crmError(
         "WRONG_STATUS",
-        "Gönderilen teklif değişmez; “Yeni sürüm” çıkarın."
+        "Gönderilen teklif değişmez; “Düzelt (yeni sürüm)” deyin."
       );
     return quote;
   };
@@ -581,16 +581,13 @@ const quotesModule = (world: CrmWorld): OperationTable => {
               );
             return call("quotes.quote:save", { opportunity });
           }
-          const responsible = owner ?? ownerOf(account);
-          if (responsible === null)
-            throw crmError("INVALID", "Sorumluyu seçin.", "owner");
           const date = today();
           const job = call<{ id: string; version: number }>(
             "sales.opportunity:save",
             {
               name: `${date.split("-").reverse().join(".")} teklifi`,
               account,
-              owner: responsible,
+              owner: owner ?? ownerOf(account),
               decision_date: addDays(date, DECISION_DAYS),
             }
           );

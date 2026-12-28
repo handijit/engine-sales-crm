@@ -189,7 +189,10 @@ const RecordOpportunities = ({
 /** The quotes of a customer or an opportunity. */
 const RecordQuotes = ({
   filters,
+  onNew,
 }: {
+  /** Opens a new one; without it the page has its own button. */
+  readonly onNew?: () => void;
   readonly filters: Readonly<Record<string, readonly string[]>>;
 }): ReactElement => {
   const navigation = useNavigation<Route>();
@@ -200,13 +203,29 @@ const RecordQuotes = ({
     onOpen: ({ id }) => navigation.navigate({ view: "quote", id }),
   });
   return (
-    <>
+    <div className="crm-stack">
+      {onNew !== undefined && (
+        <div className="crm-actions">
+          <WriteButton
+            type="button"
+            variant={UIVariant.SECONDARY}
+            isNew
+            onClick={onNew}
+          >
+            Yeni teklif
+          </WriteButton>
+        </div>
+      )}
       <DataTable<QuoteRow>
         label="Teklifler"
         rows={list.data?.rows ?? []}
         isLoading={list.isLoading && list.data === null}
         error={list.error}
-        emptyMessage="Henüz teklif yok; fırsatın sayfasında “Teklif hazırla” deyin."
+        emptyMessage={
+          onNew === undefined
+            ? "Henüz teklif yok; “Teklif hazırla” deyin."
+            : "Henüz teklif yok."
+        }
         getRowKey={({ id }) => id}
         onRowActivate={({ id }) => navigation.navigate({ view: "quote", id })}
         columns={editable(quoteColumns(call, list.reload)).map((column) => ({
@@ -215,7 +234,7 @@ const RecordQuotes = ({
         }))}
       />
       <MoreRows list={list} />
-    </>
+    </div>
   );
 };
 

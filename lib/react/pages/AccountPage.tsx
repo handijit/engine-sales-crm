@@ -2,6 +2,7 @@ import {
   RecordListSettings,
   useEngine,
   useLoad,
+  sayError,
 } from "@handijitcom/app-kit/program-react";
 import { RecordPage, useNavigation } from "@handijitcom/app-kit/react";
 import {
@@ -9,7 +10,7 @@ import {
   CONTACT_ROLES,
   labelOf,
 } from "@handijitcom/engine-sales-crm";
-import { formatPhone } from "@handijitcom/ui";
+import { formatPhone, toast } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -18,6 +19,7 @@ import { AskFirst } from "../dialogs/action";
 import { ActivityDialog } from "../dialogs/activity";
 import { MergeDialog } from "../dialogs/merge";
 import { OpportunityDialog } from "../dialogs/opportunity";
+import { NewQuoteDialog } from "../dialogs/quote";
 import { RecordDialog } from "../dialogs/record";
 import { dayText, Fact, Facts, useNamed, useRun } from "../kit";
 import { useLanding } from "../landing";
@@ -92,6 +94,7 @@ type Dialog =
   | "invoice"
   | "merge"
   | "opportunity"
+  | "quote"
   | "remove"
   | "unmerge";
 
@@ -103,7 +106,7 @@ const AccountPage = ({
   readonly id: string;
   readonly tab?: AccountPageTab;
 }): ReactElement => {
-  const { call, lower, print, term } = useEngine();
+  const { call, print, term } = useEngine();
   const { ask } = useRun();
   const navigation = useNavigation<Route>();
   const land = useLanding();
@@ -147,6 +150,19 @@ const AccountPage = ({
     lastMerged.reload();
   };
   const close = (): void => setDialog(null);
+  /** One that cannot go is said so before it is asked about. */
+  const askRemoval = async (): Promise<void> => {
+    try {
+      const { reason } = await call<{ reason: string | null }>(
+        "party.account.kept",
+        { account: id }
+      );
+      if (reason === null) setDialog("remove");
+      else toast.info(reason);
+    } catch (error) {
+      toast.error(sayError(error));
+    }
+  };
   const edit = (title: string, fields: readonly string[]): ReactElement => (
     <RecordDialog
       record="account"
@@ -200,7 +216,7 @@ const AccountPage = ({
                   setDialog("unmerge")
                 ),
               ]),
-          writes("remove", "Sil", () => setDialog("remove"), {
+          writes("remove", "Sil", askRemoval, {
             isDanger: true,
           }),
         ]}
@@ -279,7 +295,12 @@ const AccountPage = ({
           {
             id: "quotes",
             label: term("quote.plural"),
-            content: <RecordQuotes filters={{ account: [id] }} />,
+            content: (
+              <RecordQuotes
+                filters={{ account: [id] }}
+                onNew={() => setDialog("quote")}
+              />
+            ),
           },
           {
             id: "files",
@@ -297,6 +318,7 @@ const AccountPage = ({
           onClose={close}
         />
       )}
+      {dialog === "quote" && <NewQuoteDialog customer={id} onClose={close} />}
       {dialog === "activity" && (
         <ActivityDialog
           about={{ account: id, owner: account.owner }}
@@ -333,7 +355,7 @@ const AccountPage = ({
       {dialog === "remove" && (
         <AskFirst
           title={`${account.name} silinsin mi?`}
-          description={`Fırsatı ya da teklifi olan ${lower("account")} silinmez.`}
+          description="Kartı ve kişileri listelerden kalkar."
           confirmLabel="Sil"
           onClose={close}
           onConfirm={async () => {

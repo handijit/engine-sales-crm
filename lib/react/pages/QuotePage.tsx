@@ -9,6 +9,7 @@ import {
   RecordPage,
   useLeaveGuard,
   useNavigation,
+  WriteButton,
 } from "@handijitcom/app-kit/react";
 import type { RecordAction } from "@handijitcom/app-kit/react";
 import {
@@ -24,6 +25,8 @@ import {
   FormGrid,
   toast,
   TotalsList,
+  UISize,
+  UIVariant,
 } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useRef, useState } from "react";
@@ -174,10 +177,11 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
       reason,
     });
     toast.success(
-      `Teklif ${sent.number ?? ""} gönderildi olarak yazıldı; PDF'ini kaydedip müşteriye iletin.`
+      `Teklif ${sent.number ?? ""} kesinleşti; PDF'ini kaydedip müşteriye iletin.`
     );
     guard.release();
     reload();
+    await print({ output: "quote", record: quote.id });
   };
   const errorOf = (field: string): { readonly error?: string } => {
     const error = fieldError(failure, field);
@@ -408,10 +412,7 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
         ]}
         actions={[
           ...(isWaiting
-            ? [
-                writes("revise", "Yeni sürüm", revise),
-                writes("refuse", "Reddedildi", () => setDialog("refuse")),
-              ]
+            ? [writes("refuse", "Reddedildi", () => setDialog("refuse"))]
             : []),
           ...revisions.actions,
         ]}
@@ -421,10 +422,24 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
             label: "Teklif",
             content: (
               <div className="crm-stack">
-                {state === "expired" && (
-                  <Alert tone="warning" variant="inline">
-                    Geçerlilik günü doldu. Müşteri yine de kabul ederse
-                    yazabilir, fiyat değiştiyse yeni sürüm çıkarabilirsiniz.
+                {isWaiting && (
+                  <Alert
+                    tone={state === "expired" ? "warning" : "info"}
+                    variant="inline"
+                    action={
+                      <WriteButton
+                        type="button"
+                        variant={UIVariant.SECONDARY}
+                        size={UISize.SMALL}
+                        onClick={revise}
+                      >
+                        Düzelt (yeni sürüm)
+                      </WriteButton>
+                    }
+                  >
+                    {state === "expired"
+                      ? "Geçerlilik günü doldu. Müşteri yine de kabul ederse yazabilir, fiyat değiştiyse yeni sürüm çıkarabilirsiniz."
+                      : "Gönderilen teklif olduğu gibi kalır; değişiklik yeni sürümünde yapılır."}
                   </Alert>
                 )}
                 <Facts>

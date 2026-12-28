@@ -16,6 +16,18 @@
   min-width: 0;
 }
 
+/* A choice with the button that writes a new one under it. */
+.crm-pick {
+  display: grid;
+  gap: var(--hd-space-1);
+  justify-items: start;
+  min-width: 0;
+}
+
+.crm-pick > :first-child {
+  width: 100%;
+}
+
 /* A list's filters and views: each as wide as what it says. */
 .crm-tools {
   display: flex;

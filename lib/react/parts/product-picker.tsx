@@ -11,7 +11,7 @@ import {
   PIECE,
   PRODUCT_TYPE,
 } from "@handijitcom/engine-sales-crm";
-import { Combobox, Field } from "@handijitcom/ui";
+import { Combobox, Field, toast } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -46,7 +46,11 @@ const ProductPicker = ({
   const rows = found.data?.rows ?? [];
   const pick = (id: string | null): void => {
     const product = rows.find((row) => row.id === id);
-    if (product !== undefined)
+    if (product !== undefined) {
+      if (lines.some(({ item }) => item?.id === product.id))
+        toast.info(
+          `${product.name} bu teklifte vardı; ayrı bir satır olarak eklendi.`
+        );
       onAdd({
         ...lineOfProduct(product),
         item: { type: PRODUCT_TYPE, id: product.id },
@@ -55,7 +59,7 @@ const ProductPicker = ({
         unitPrice: (product.sale_price ?? 0) as never,
         vatRate: product.vat.sale.rate,
       });
-    else if (id === TYPED)
+    } else if (id === TYPED)
       onAdd({
         description: asked,
         quantity: ONE as never,

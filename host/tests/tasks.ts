@@ -64,8 +64,8 @@ export const TASKS: readonly TaskSpec[] = [
           .first()
           .waitFor();
       }
+      // The paper to be handed over opens by itself.
       await click(own, /^Gönder/);
-      await click(own, "Teklifi yazdır");
       await button(box(own), /PDF/).first().waitFor();
     },
   },
@@ -82,7 +82,7 @@ export const TASKS: readonly TaskSpec[] = [
     budget: { clicks: 4 },
     run: async (page) => {
       const own = asPage(page);
-      await choose(own, "Yeni sürüm");
+      await click(own, "Düzelt (yeni sürüm)");
       await button(own, /^Gönder/).waitFor();
       await choose(own, "Önceki sürümle farkı");
       await own.getByRole("heading", { name: /arasındaki fark/ }).waitFor();
@@ -101,7 +101,7 @@ export const TASKS: readonly TaskSpec[] = [
       await click(own, /^Gönder/);
       await box(own).getByRole("textbox").fill("Yıl sonu stok indirimi");
       await click(box(own), "Gönder");
-      await own.getByText(/gönderildi olarak yazıldı/).waitFor();
+      await own.getByText(/kesinleşti/).waitFor();
     },
   },
   {

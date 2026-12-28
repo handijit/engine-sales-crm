@@ -19,8 +19,8 @@ const HELP: readonly HelpArticle<Route>[] = [
           kuralı sıradaki kişiye verir.
         </li>
         <li>
-          Aday süresinde aranmazsa &quot;İlk temas gecikti&quot; sekmesine düşer
-          ve sorumlusuna görev yazılır.
+          Aday süresinde aranmazsa &quot;Geciken&quot; sekmesine düşer ve
+          sorumlusuna görev yazılır.
         </li>
       </ol>
     ),
@@ -83,17 +83,18 @@ const HELP: readonly HelpArticle<Route>[] = [
           KDV altta ayrıca toplanır.
         </li>
         <li>
-          &quot;Gönder&quot; numarasını verir ve teklifi kilitler. İskonto
-          sınırı aşılıyorsa gerekçe sorulur.
+          &quot;Gönder&quot; teklifi kesinleştirir: numarasını verir, kilitler
+          ve yazdırma penceresini açar. İskonto sınırı aşılıyorsa gerekçe
+          sorulur.
         </li>
         <li>
-          Yazdır penceresinden PDF olarak kaydedip kendiniz iletin.
+          O pencereden PDF olarak kaydedip kendiniz iletin.
           &quot;WhatsApp&apos;ı aç&quot; hazır metni yazar, gönderme düğmesine
           siz basarsınız.
         </li>
         <li>
-          Gönderilen teklif değişmez; değişiklik için &quot;Yeni sürüm&quot;
-          çıkarın.
+          Gönderilen teklif değişmez; değişiklik için &quot;Düzelt (yeni
+          sürüm)&quot; deyin.
         </li>
       </ol>
     ),

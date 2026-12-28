@@ -1,5 +1,5 @@
 import { addDays } from "@handijitcom/date";
-import { ProgramRefusalError, todayIso } from "@handijitcom/app-kit";
+import { formatDay, ProgramRefusalError, todayIso } from "@handijitcom/app-kit";
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import { NewRecordPage, useNavigation } from "@handijitcom/app-kit/react";
 import { ACCOUNT_KINDS, DECISION_DAYS } from "@handijitcom/engine-sales-crm";
@@ -55,7 +55,12 @@ const Convert = ({
   const land = useLanding();
   const [isDirty, setDirty] = useState(false);
   const [refused, setRefused] = useState<readonly string[]>([]);
-  const [account, setAccount] = useState(NEW_ACCOUNT);
+  // The one with the same number is most likely them.
+  const [account, setAccount] = useState(
+    () =>
+      twins.find(({ phone }) => phone !== null && phone === lead.phone)?.id ??
+      NEW_ACCOUNT
+  );
   const [draft, setDraft] = useState({
     kind: (lead.company_name === null
       ? "person"
@@ -64,7 +69,9 @@ const Convert = ({
     phone: lead.phone === null ? "" : formatPhone(lead.phone),
     email: lead.email ?? "",
     hasOpportunity: true,
-    title: (lead.interest ?? "").split("\n")[0]?.slice(0, 200) ?? "",
+    title:
+      (lead.interest ?? "").split("\n")[0]?.trim().slice(0, 200) ||
+      `${formatDay(todayIso())} görüşmesi`,
     amount: null as number | null,
     decision: addDays(todayIso(), DECISION_DAYS),
     owner: lead.owner,
@@ -79,7 +86,6 @@ const Convert = ({
     if (isNew && draft.name.trim() === "") return "Müşterinin adını yazın.";
     if (!hasOpportunity) return null;
     if (draft.title.trim() === "") return "Fırsatın adını yazın.";
-    if (draft.owner === null) return "Sorumluyu seçin.";
     return draft.decision === "" ? "Karar tarihini yazın." : null;
   };
   const save = async (): Promise<void> => {
@@ -233,7 +239,7 @@ const Convert = ({
             />
             <RecordField
               label="Sorumlu"
-              isRequired
+              isClearable
               record="staff.employee"
               filters={WORKING}
               value={draft.owner}

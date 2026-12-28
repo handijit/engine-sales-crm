@@ -166,7 +166,9 @@ const opportunityRecord = (world: CrmWorld): RecordService => {
               },
             }
           : {}),
-        ...(has("owner") ? { ownerUserId: values["owner"] as string } : {}),
+        ...(has("owner")
+          ? { ownerUserId: values["owner"] as string | null }
+          : {}),
         ...(has("note")
           ? { note: (values["note"] as string | null) ?? "" }
           : {}),

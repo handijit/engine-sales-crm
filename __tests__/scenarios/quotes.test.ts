@@ -120,12 +120,11 @@ it("is not started for another customer's job, nor half", () => {
   expect(team.refusal(start, { account: deniz, opportunity: deal })).toBe(
     "INVALID"
   );
-  // The only one who works here is whose job it is; with two the user says it.
+  // The only one who works here is whose job it is; with two it may stay nobody's.
   expect(team.call(`${QUOTE}.startOf`, { account: deniz })).toMatchObject({
     owner: ayse,
   });
   const berk = team.person("Berk");
-  expect(team.refusal(start, { account: deniz })).toBe("INVALID");
   // A quote that cannot be opened leaves no opportunity behind.
   const [series] = team.list("sales.opportunity");
   const { raw } = team.engine.db;
