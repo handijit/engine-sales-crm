@@ -21,6 +21,7 @@ All notable changes to this package are documented here. The format follows
 - The lists tell the work without the record being opened: the customer and what was offered first, then the amount, the
   discount and the state, then days, telephones and who is responsible. New fields: `work`, `account_phone`, `discount`,
   `discount_rate` of a quote, `account_phone` of an opportunity, `open_amount`, `last_quote` and `person` of a customer.
+- A quote's and an opportunity's row begins with the customer and opens the row's own record from there.
 - A quote and the customer card leave out a box nothing is written in, and its "İskonto" column when no line has one.
 - The quote and the order summary say where to pay: the IBANs written in the company's settings.
 - A saved PDF is named after the customer, the paper and its number or days.

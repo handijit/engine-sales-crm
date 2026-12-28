@@ -59,10 +59,9 @@ const QuotesPage = ({
               label: "Müşteri",
               isAlwaysVisible: true,
               readOnly: "page",
+              // The row begins with whose it is, and opens as any row does; the customer is a link on its page.
               render: (row) => (
-                <Go to={{ view: "account", id: row.account }}>
-                  {row.account_name}
-                </Go>
+                <Go to={{ view: "quote", id: row.id }}>{row.account_name}</Go>
               ),
             },
             ...others,

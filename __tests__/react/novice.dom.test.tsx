@@ -161,3 +161,19 @@ it("says a product is in the quote already, opens the paper of a sent one and sh
     ).not.toHaveLength(0);
   });
 });
+
+it.each([
+  ["Fırsatlar", "opportunity"],
+  ["Teklifler", "quote-draft"],
+])(
+  "opens the row's own record in %s from the customer it begins with",
+  async (page, record) => {
+    const team = createTeam();
+    const deal = team.opportunity(team.customer("Kaya"), team.person("Ayşe"));
+    team.quote(deal, [{ quantity: 10_000, unitPrice: 10_000 }]);
+    await openProgram(page, { team });
+    const row = (await screen.findByText("Kaya")).closest("tr") as HTMLElement;
+    fireEvent.click(row.querySelector("[data-ui-record-link]") as HTMLElement);
+    await screen.findByTestId(record);
+  }
+);
