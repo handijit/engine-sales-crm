@@ -70,9 +70,9 @@ const CatalogPage = ({
         tab={tab}
         onTab={(next) => navigation.replace({ view: "catalog", tab: next })}
         tabs={[
+          { id: "all", label: "Tümü", filters: {} },
           { id: "stock", label: "Ürünler", filters: { kind: ["stock"] } },
           { id: "service", label: "Hizmetler", filters: { kind: ["service"] } },
-          { id: "all", label: "Tümü", filters: {} },
         ]}
         panels={[{ id: "groups", label: "Ürün grupları", panel: <Groups /> }]}
         add={{ label, onClick: () => setAdding(true) }}
