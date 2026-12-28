@@ -14,14 +14,14 @@ const OUTPUT_NAMES: Readonly<
 
 /**
  * What each paper does with the company's document choices (Ayarlar, ORTAK section 15); unsaid, the
- * logo, the phone and the note are the company's to choose and the rest is always printed. Neither
- * paper is an invoice, and the totals keep the VAT when its column goes.
+ * logo, the phone and the note are the company's to choose and the rest is always printed. The VAT
+ * stands in the totals only: nothing to choose.
  */
 const DOCUMENT_RULES: Readonly<
   Partial<Record<OutputCode, DocumentChoiceRules>>
 > = Object.freeze({
-  quote: { signs: "on", vat: "on" },
-  "order-summary": { vat: "on" },
+  quote: { signs: "on" },
+  "order-summary": {},
 });
 
 export type { OutputCode };

@@ -1,4 +1,7 @@
-import { COMMERCIAL_DOCUMENT_TEXTS } from "@handijitcom/domain-commercial-document";
+import {
+  breakdownRows,
+  COMMERCIAL_DOCUMENT_TEXTS,
+} from "@handijitcom/domain-commercial-document";
 import type { CommercialDocument } from "@handijitcom/domain-commercial-document";
 import {
   ACCOUNT,
@@ -100,14 +103,14 @@ const registerOutputs = (world: CrmWorld): void => {
         unitPrice: line.unitPrice,
         discount: line.discountRates[0] ?? 0,
         discountAmount: line.lineDiscount,
-        vatRate: line.vatRate,
         amount: line.baseAmount,
       })),
       totals: {
         lines: quote.totals.lineTotal,
         discount: quote.totals.discountTotal,
         subtotal: quote.totals.subtotal,
-        vat: quote.totals.vatTotal,
+        // The VAT is told here only, a row for each rate.
+        taxes: breakdownRows(quote).filter(({ kind }) => kind === "tax"),
         grand: quote.totals.grandTotal,
       },
     };

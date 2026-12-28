@@ -25,6 +25,8 @@ All notable changes to this package are documented here. The format follows
 - `react-dom` is a peer dependency: the form of a new customer or worker opens over the one that asks for it.
 - A quote's line has its "Sil" at the end of the row, and a quantity below zero or a discount above 100 is refused in
   its cell. "1,500" is one thousand five hundred. VAT is written once, in the totals under a quote.
+- A quote and an order summary are printed without a VAT column: the totals have a row for each rate ("KDV %20"). Papers
+  sent before stay as they were. "Belge seçenekleri" no longer asks for the VAT.
 - Requires @handijitcom/domain-commercial-document ^2.29.0, @handijitcom/domain-party ^1.26.0,
   @handijitcom/domain-employee ^1.9.0, @handijitcom/app-kit ^8.30.0 and @handijitcom/ui ^4.29.0.
 

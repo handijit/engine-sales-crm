@@ -32,11 +32,12 @@ const createPapers = () => {
       team.call<{ html: string }>("outputs.render", { output, record }).html,
   };
 };
+// The VAT was once a choice: one kept from then takes nothing off a paper.
 const ALL_OFF = { phone: false, signs: false, vat: false, note: "Teşekkürler" };
 
 it("offers what its papers have, and no photo", () => {
   const { offered } = createPapers().call<Answer>("core.document.choices");
-  expect(offered).toEqual(["logo", "phone", "signs", "vat", "note"]);
+  expect(offered).toEqual(["logo", "phone", "signs", "note"]);
 });
 
 it("prints a draft as the company chose, and asks for no signature without its box", () => {
@@ -53,9 +54,8 @@ it("prints a draft as the company chose, and asks for no signature without its b
   expect(after).toContain("yazılı olarak bildiriniz");
   expect(after).toContain("Teşekkürler");
   expect(after).toMatch(/class="[^"]*hd-without-signs/u);
-  expect(after).toMatch(/class="[^"]*hd-without-vat/u);
-  // The totals keep the VAT whatever the line table shows.
-  expect(after).toContain("<tr><td>KDV</td>");
+  for (const html of [before, after])
+    expect(html.match(/<tr><td>KDV %20<\/td>/gu)).toHaveLength(1);
 });
 
 it("leaves a quote sent and an order summary written before the choice as they were", () => {
@@ -80,13 +80,15 @@ it("leaves a quote sent and an order summary written before the choice as they w
 
 it("takes a choice back with Geri al, and refuses a note that is too long", () => {
   const team = createPapers();
-  expect(team.choose({ vat: false }).choices).toMatchObject({ vat: false });
+  expect(team.choose({ signs: false }).choices).toMatchObject({
+    signs: false,
+  });
   const { step } = team.call<{ step: number }>("core.undo.peek");
   expect(team.call("core.undo", { step })).toEqual({
     label: "Belge seçenekleri değişti",
   });
   expect(team.call<Answer>("core.document.choices").choices).toMatchObject({
-    vat: true,
+    signs: true,
   });
   expect(
     team.refusal("core.document.choices.save", { note: "a".repeat(401) })

@@ -89,11 +89,13 @@ it("goes without VAT from the line to the paper and to what the opportunity won"
       ([, text = ""]) => text
     );
   expect(html).toContain("Tutar (KDV hariç)");
+  // The VAT stands under the lines only.
+  expect(/<thead>.*?<\/thead>/su.exec(html)?.[0]).not.toContain(">KDV<");
   expect(cells(/<tr><td>1<\/td>.*?<\/tr>/u).at(-1)).toBe("301.760,00 TL");
   expect(cells(/<tr><td>Toplam \(KDV hariç\).*?<\/tr>/u).at(-1)).toBe(
     "301.760,00 TL"
   );
-  expect(cells(/<tr><td>KDV<\/td>.*?<\/tr>/u).at(-1)).toBe("60.352,00 TL");
+  expect(cells(/<tr><td>KDV %20<\/td>.*?<\/tr>/u).at(-1)).toBe("60.352,00 TL");
   expect(cells(/<tr><td>Genel toplam.*?<\/tr>/u).at(-1)).toBe("362.112,00 TL");
   team.call("quotes.quote.decide", { id, accepted: true });
   expect(team.get("sales.opportunity", team.deal)).toMatchObject({
@@ -249,7 +251,7 @@ it("shows every discount, so that a line and the paper add up for who reads them
   expect(rows).toHaveLength(4);
   let gross = 0;
   let net = 0;
-  for (const [, , quantity, price, discount = "", , amount] of rows) {
+  for (const [, , quantity, price, discount = "", amount] of rows) {
     const whole = Math.round(number(quantity) * number(price) * 100) / 100;
     const off = discount.includes("<br>")
       ? number(discount.split("<br>")[1])
@@ -270,7 +272,7 @@ it("shows every discount, so that a line and the paper add up for who reads them
   expect(total("Mal / hizmet toplamı")).toBeCloseTo(gross, 2);
   expect(total("Mal / hizmet toplamı") - total("İskonto")).toBeCloseTo(net, 2);
   expect(total("Toplam (KDV hariç)")).toBeCloseTo(net, 2);
-  expect(total("Toplam (KDV hariç)") + total("KDV")).toBeCloseTo(
+  expect(total("Toplam (KDV hariç)") + total("KDV %20")).toBeCloseTo(
     total("Genel toplam"),
     2
   );
