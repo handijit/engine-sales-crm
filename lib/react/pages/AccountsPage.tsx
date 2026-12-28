@@ -13,6 +13,7 @@ import type { ReactElement } from "react";
 import { useState } from "react";
 
 import type { AccountRow, PersonRow } from "../answers";
+import { useKnownFields } from "../dialogs/known";
 import { RecordDialog } from "../dialogs/record";
 import { dayText, moneyText, useNamed } from "../kit";
 import { Go } from "../parts/links";
@@ -108,6 +109,11 @@ const AccountsPage = ({
   const navigation = useNavigation<Route>();
   const land = useLanding();
   const [isAdding, setAdding] = useState(false);
+  // Somebody who is a customer already is opened, not written a second time.
+  const known = useKnownFields((id) => {
+    setAdding(false);
+    land({ view: "account", id });
+  });
   const tags = new Map(useNamed("party.tag").map(({ id, name }) => [id, name]));
   const add = {
     label: `Yeni ${lower("account")}`,
@@ -208,6 +214,7 @@ const AccountsPage = ({
         <RecordDialog
           record="account"
           title={add.label}
+          renderField={known}
           fields={NEW_FIELDS}
           onClose={() => setAdding(false)}
           onSaved={({ id }) => {

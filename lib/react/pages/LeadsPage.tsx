@@ -9,6 +9,7 @@ import type { ReactElement } from "react";
 import { useState } from "react";
 
 import type { LeadRow } from "../answers";
+import { useKnownFields } from "../dialogs/known";
 import { RecordDialog } from "../dialogs/record";
 import { Badge } from "../kit";
 import { useLanding } from "../landing";
@@ -70,9 +71,11 @@ const NewLeadDialog = ({
   readonly onClose: () => void;
 }): ReactElement => {
   const land = useLanding();
+  const known = useKnownFields();
   return (
     <RecordDialog
       record="lead"
+      renderField={known}
       title="Yeni aday"
       fields={LEAD_FIELDS}
       onClose={onClose}

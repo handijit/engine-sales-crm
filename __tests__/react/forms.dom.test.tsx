@@ -34,6 +34,50 @@ it("offers nobody who left as the person responsible, and keeps the name of one 
   expect(screen.queryByRole("option", { name: /Mert Kaya/ })).toBeNull();
 });
 
+it("fills a new lead from the customer found while typing, never over what was typed", async () => {
+  const team = createTeam();
+  team.customer("Arısan Gıda", {
+    phone: "05321112233",
+    email: "satis@arisan.test",
+    owner: team.person("Elif Aksoy"),
+  });
+  await openProgram("Adaylar", { team });
+  fireEvent.click(
+    (
+      await screen.findAllByRole("button", { name: "Yeni aday" })
+    )[0] as HTMLElement
+  );
+  const form = within(await screen.findByRole("dialog"));
+  const box = (name: RegExp) => form.getByLabelText<HTMLInputElement>(name);
+  fireEvent.change(box(/^E-posta/), { target: { value: "ali@arisan.test" } });
+  fireEvent.focus(box(/^Firma/));
+  fireEvent.change(box(/^Firma/), { target: { value: "arı" } });
+  fireEvent.click(await screen.findByRole("option", { name: /Arısan Gıda/ }));
+  await waitFor(() => {
+    expect(box(/^Firma/).value).toBe("Arısan Gıda");
+  });
+  expect(box(/^Telefon/).value).toBe("0532 111 22 33");
+  expect(box(/^E-posta/).value).toBe("ali@arisan.test");
+});
+
+it("opens the customer there already is in place of a second one of the name", async () => {
+  const team = createTeam();
+  team.customer("Arısan Gıda");
+  await openProgram("Müşteriler", { team });
+  fireEvent.click(
+    (
+      await screen.findAllByRole("button", { name: "Yeni müşteri" })
+    )[0] as HTMLElement
+  );
+  const form = within(await screen.findByRole("dialog"));
+  const name = form.getByLabelText<HTMLInputElement>(/^Ad/);
+  fireEvent.focus(name);
+  fireEvent.change(name, { target: { value: "arı" } });
+  fireEvent.click(await screen.findByRole("option", { name: /Arısan Gıda/ }));
+  await screen.findByRole("heading", { name: "Arısan Gıda" });
+  expect(team.list("party.account")).toHaveLength(1);
+});
+
 /** Picks a record in a searched field. */
 const pick = async (label: RegExp, name: RegExp): Promise<void> => {
   fireEvent.click(await screen.findByRole("combobox", { name: label }));
