@@ -12,6 +12,7 @@ import {
   CONTACT_ROLES,
   crmError,
   DOCUMENT_RULES,
+  EMPLOYEE,
   labelOf,
   ORDER_SUMMARY,
   OUTPUT_NAMES,
@@ -42,7 +43,7 @@ const headed = (code: OutputCode, subtitle?: string) => ({
 
 /** The engine's printed outputs (engine document section 6.3). */
 const registerOutputs = (world: CrmWorld): void => {
-  const { call, data, outputs, record, services } = world;
+  const { call, clock, data, outputs, record, services } = world;
 
   const need = (recordId: string, kept: string): RecordServiceRow => {
     const row = record(kept).get(recordId);
@@ -120,11 +121,29 @@ const registerOutputs = (world: CrmWorld): void => {
       .filter(Boolean)
       .join(" · ");
 
+  /** Whose paper it is, as it was printed: a kept paper's file keeps its name too. */
+  const customerOf = (printed: Readonly<Record<string, unknown>>): string =>
+    (printed["customer"] as { readonly name: string }).name;
+
   outputs.register({
     code: "quote",
     layouts: { A4: QUOTE_PRINT },
     choices: DOCUMENT_RULES.quote,
     title: (quoteId) => nameOf("quote", quoteOf(quoteId)),
+    fileName: (quoteId, _params, printed) => {
+      const { number, revisionNo } = quoteOf(quoteId);
+      return {
+        of: customerOf(printed),
+        document: OUTPUT_NAMES.quote,
+        // The first one has the number alone; a later one is not saved over it.
+        detail: [
+          number ?? "taslak",
+          revisionNo && `sürüm ${String(revisionNo + 1)}`,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      };
+    },
     // A sent quote is what the customer has: every later printout is the first one.
     frozen: (quoteId) => quoteOf(quoteId).finalizedAt !== null,
     data: (quoteId, company) => ({
@@ -137,6 +156,11 @@ const registerOutputs = (world: CrmWorld): void => {
     layouts: { A4: ORDER_SUMMARY },
     choices: DOCUMENT_RULES["order-summary"],
     title: (quoteId) => nameOf("order-summary", quoteOf(quoteId)),
+    fileName: (_quoteId, _params, printed) => ({
+      of: customerOf(printed),
+      document: OUTPUT_NAMES["order-summary"],
+      detail: (printed["order"] as { readonly number: string }).number,
+    }),
     frozen: () => true,
     data: (quoteId, company) => {
       const quote = quoteOf(quoteId);
@@ -160,6 +184,11 @@ const registerOutputs = (world: CrmWorld): void => {
     layouts: { A4: ACCOUNT_CARD },
     title: (accountId) =>
       `${OUTPUT_NAMES["account-card"]} · ${String(need(accountId, ACCOUNT.id)["name"])}`,
+    fileName: (_accountId, _params, printed) => ({
+      of: customerOf(printed),
+      document: OUTPUT_NAMES["account-card"],
+      detail: clock.today(),
+    }),
     data: (accountId, company) => {
       const row = need(accountId, ACCOUNT.id);
       return {
@@ -229,6 +258,17 @@ const registerOutputs = (world: CrmWorld): void => {
     title: (from, params) => {
       const { to = from } = agendaChoices.parse(params);
       return `${OUTPUT_NAMES.agenda} · ${daysText(from, to)}`;
+    },
+    fileName: (from, params) => {
+      const { owner, to = from } = agendaChoices.parse(params);
+      return {
+        of:
+          owner === undefined || owner === null
+            ? null
+            : (need(owner, EMPLOYEE.id)["name"] as string),
+        document: OUTPUT_NAMES.agenda,
+        detail: from === to ? from : `${from} ${to}`,
+      };
     },
     data: (from, company, params) => {
       const { owner, to = from } = agendaChoices.parse(params);

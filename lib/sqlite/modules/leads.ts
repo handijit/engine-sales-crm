@@ -129,7 +129,7 @@ const nextOwner = ({ data }: CrmWorld, sourceId: string): string | null => {
 
 const leadRecord = (
   world: CrmWorld
-): Required<Omit<RecordService, "undoInsert">> => {
+): Required<Omit<RecordService, "asks" | "undoInsert">> => {
   const { clock, data, settings } = world;
   const numbers = createSequences(data);
   const dueFrom = (receivedAt: string): string =>

@@ -4,7 +4,15 @@ import { expect, it } from "vitest";
 import { createTeam } from "../support/sales";
 import type { Row } from "../support/sales";
 
-type Printed = { readonly html: string; readonly title: string };
+type Printed = {
+  readonly html: string;
+  readonly title: string;
+  readonly fileName: {
+    readonly of: string | null;
+    readonly document: string;
+    readonly detail: string;
+  };
+};
 
 const createPrinted = () => {
   const team = createTeam();
@@ -68,6 +76,79 @@ it("prints a quote, and a sent one always as it was sent", () => {
   expect(team.print("quote", id).html).toBe(sent);
   team.call("quotes.quote.decide", { id, accepted: true });
   expect(team.print("order-summary", id).html).toMatch(/SIP2026/u);
+});
+
+it("names a paper's file after whose it is, which paper it is and its number or days", () => {
+  const team = createPrinted();
+  const file = (output: string, record: string, params?: object) => {
+    const { detail, document, of } = team.print(
+      output,
+      record,
+      params
+    ).fileName;
+    return [of, document, detail];
+  };
+  const id = team.quote(team.deal, [{ unitPrice: 1_000_000 }]);
+  expect(file("quote", id)).toEqual(["Kaya Makina", "Teklif", "taslak"]);
+  team.call("quotes.quote.send", { id });
+  team.change("party.account", team.kaya, { name: "Kaya A.Ş." });
+  const { number } = team.get("quotes.quote", id);
+  // A sent one keeps its first name, as its paper does.
+  expect(file("quote", id)).toEqual(["Kaya Makina", "Teklif", number]);
+  const next = team.call<Row>("quotes.quote.newRevision", { id }).id;
+  expect(file("quote", next)[2]).toBe("taslak sürüm 2");
+  team.call("quotes.quote.send", { id: next });
+  // Not saved over the one before.
+  expect(file("quote", next)[2]).toMatch(/^TKL2026\d+ sürüm 2$/u);
+  team.call("quotes.quote.decide", { id: next, accepted: true });
+  expect(file("order-summary", next)[2]).toMatch(/^SIP2026/u);
+  expect(file("account-card", team.kaya)).toEqual([
+    "Kaya A.Ş.",
+    "Müşteri özeti",
+    "2026-12-22",
+  ]);
+  expect(file("agenda", "2026-12-22")).toEqual([null, "Ajanda", "2026-12-22"]);
+  expect(
+    file("agenda", "2026-12-22", { to: "2026-12-28", owner: team.ayse })
+  ).toEqual(["Ayşe Demir", "Ajanda", "2026-12-22 2026-12-28"]);
+});
+
+it("tells the customer where to pay, on the quote and the order only, once the company has an account", () => {
+  const team = createPrinted();
+  const papers = (id: string): string[] =>
+    (["quote", "order-summary"] as const).map(
+      (output) => team.print(output, id).html
+    );
+  const accepted = (): string => {
+    const id = team.quote(
+      team.opportunity(team.kaya, team.ayse, { name: "İş" }),
+      [{ unitPrice: 1_000_000 }]
+    );
+    team.call("quotes.quote.send", { id });
+    team.call("quotes.quote.decide", { id, accepted: true });
+    return id;
+  };
+  const before = accepted();
+  for (const html of papers(before)) expect(html).not.toContain("ÖDEME İÇİN");
+  team.call("core.settings.save", {
+    key: "company.bank_accounts",
+    value: [
+      { bank: "Ziraat", iban: "TR330006100519786457841326", isShown: true },
+    ],
+  });
+  for (const html of papers(accepted())) {
+    expect(html).toContain("ÖDEME İÇİN");
+    expect(html.replace(/<[^>]+>|\s/gu, "")).toContain(
+      "TR330006100519786457841326"
+    );
+  }
+  // What was printed before stays as it was, and an inner paper asks for no money.
+  for (const html of [
+    ...papers(before),
+    team.print("account-card", team.kaya).html,
+    team.print("agenda", "2026-12-22").html,
+  ])
+    expect(html).not.toContain("ÖDEME İÇİN");
 });
 
 it("goes without VAT from the line to the paper and to what the opportunity won", () => {

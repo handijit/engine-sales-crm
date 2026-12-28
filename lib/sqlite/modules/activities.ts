@@ -82,7 +82,7 @@ const lateOf = (now: string): string =>
 
 const activityRecord = (
   world: CrmWorld
-): Required<Omit<RecordService, "undoInsert">> => {
+): Required<Omit<RecordService, "asks" | "undoInsert">> => {
   const { data, local } = world;
   return tableRecord(data, {
     table: CRM_TABLE.activity,
@@ -301,7 +301,7 @@ const dropAhead = (
 
 const visitPlanRecord = (
   world: CrmWorld
-): Required<Omit<RecordService, "undoInsert">> => {
+): Required<Omit<RecordService, "asks" | "undoInsert">> => {
   const { clock, data } = world;
   return tableRecord(data, {
     table: CRM_TABLE.visit_plan,

@@ -23,18 +23,12 @@ const section = (title: string): string =>
 const orNone = (field: string, format = ""): string =>
   `{{${field}${format} | default:"–"}}`;
 
-const PARTY = `<div class="hd-boxes">
-${box("NO", "{{document.number}}", " hd-field--key")}
-${box("SÜRÜM", "{{document.revision}}")}
-${box("TARİH", "{{document.date | day}}")}
-${box("GEÇERLİLİK", "{{document.validUntil | day}}")}
-${box("MÜŞTERİ", "{{customer.name}}", " hd-field--2")}
+const CUSTOMER = `${box("MÜŞTERİ", "{{customer.name}}", " hd-field--2")}
 ${box("YETKİLİ", orNone("customer.person"), " hd-field--2")}
 ${box("TELEFON", orNone("customer.phone", " | phone"))}
 ${box("VERGİ NO", orNone("customer.taxNumber"))}
 ${box("ADRES", orNone("customer.address"), " hd-field--2")}
-${box("KONU", "{{document.subject}}", " hd-field--4")}
-</div>`;
+${box("KONU", "{{document.subject}}", " hd-field--4")}`;
 
 const LINES = `<table class="hd-table">
 <thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th class="num">Tutar (KDV hariç)</th></tr></thead>
@@ -58,7 +52,13 @@ const TERMS = `{{#if document.deliveryTerms}}<li>Teslim: {{document.deliveryTerm
 /** Teklif: until its day the offer binds the business (TBK art. 3), so the paper says the day. */
 const QUOTE_PRINT = template(
   "quote",
-  `${PARTY}
+  `<div class="hd-boxes">
+${box("NO", "{{document.number}}", " hd-field--key")}
+${box("SÜRÜM", "{{document.revision}}")}
+${box("TARİH", "{{document.date | day}}")}
+${box("GEÇERLİLİK", "{{document.validUntil | day}}")}
+${CUSTOMER}
+</div>
 ${section("KALEMLER")}
 ${LINES}
 ${section("KOŞULLAR")}
@@ -74,22 +74,28 @@ ${TERMS}
 <div><span class="hd-sign__title">TEKLİFİ VEREN</span>{{owner}}</div>
 <div><span class="hd-sign__title">KABUL EDEN (AD, UNVAN, İMZA)</span></div>
 <div><span class="hd-sign__title">TARİH</span></div>
-</div>`,
+</div>
+{{> payment}}`,
   { kind: "offer" }
 );
 
 /** Sipariş özeti: what the customer accepted; the program writes no invoice. */
 const ORDER_SUMMARY = template(
   "order-summary",
-  `${PARTY}
+  `<div class="hd-boxes">
+${box("SİPARİŞ NO", "{{order.number}}", " hd-field--key")}
+${box("SİPARİŞ TARİHİ", "{{order.date | day}}")}
+${box("TEKLİF NO", "{{document.number}}", " hd-field--2")}
+${CUSTOMER}
+</div>
 ${section("KABUL EDİLEN KALEMLER")}
 ${LINES}
 <ul>
-<li>{{order.date | day}} günü kabul edilen teklifin özetidir. Sipariş no: {{order.number}}.</li>
 ${TERMS}
 <li>Bu belge fatura değildir.</li>
 </ul>
-{{#if document.note}}<p class="hd-text">{{document.note}}</p>{{/if}}`,
+{{#if document.note}}<p class="hd-text">{{document.note}}</p>{{/if}}
+{{> payment}}`,
   { kind: "offer" }
 );
 

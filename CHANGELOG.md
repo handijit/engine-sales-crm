@@ -14,6 +14,8 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- The quote and the order summary say where to pay: the IBANs written in the company's settings.
+- A saved PDF is named after the customer, the paper and its number or days.
 - Nobody has to be named as responsible, except for a visit plan. The only one who works here is chosen in every new
   record.
 - An activity saved with its result is done; one opened again stays open until another result is written.
@@ -27,6 +29,7 @@ All notable changes to this package are documented here. The format follows
   its cell. "1,500" is one thousand five hundred. VAT is written once, in the totals under a quote.
 - A quote and an order summary are printed without a VAT column: the totals have a row for each rate ("KDV %20"). Papers
   sent before stay as they were. "Belge seçenekleri" no longer asks for the VAT.
+- An order summary is headed by the order's own number and day, and says the quote's number beside them.
 - Requires @handijitcom/domain-commercial-document ^2.29.0, @handijitcom/domain-party ^1.26.0,
   @handijitcom/domain-employee ^1.9.0, @handijitcom/app-kit ^8.30.0 and @handijitcom/ui ^4.29.0.
 

@@ -10,7 +10,10 @@ import {
 } from "@handijitcom/doc-template/sqlite";
 import type { CrmProgramDefinition } from "@handijitcom/engine-sales-crm";
 import { crmError, SETTING_DEFAULTS } from "@handijitcom/engine-sales-crm";
-import { serviceRecordOps } from "@handijitcom/engine-kit";
+import {
+  BANK_ACCOUNTS_SETTING,
+  serviceRecordOps,
+} from "@handijitcom/engine-kit";
 import type {
   EngineErrorCode,
   FieldMap,
@@ -108,6 +111,7 @@ const createWorld = (
     defaults: {
       ...SETTING_DEFAULTS,
       [VAT_RATE_SETTING]: program.vatRate,
+      [BANK_ACCOUNTS_SETTING]: [],
       ...program.settings,
     },
   });
@@ -133,7 +137,7 @@ const createWorld = (
     outputs: createOutputs({
       data,
       store: createDocTemplateStore(data),
-      company: () => companyLetterhead(data),
+      company: () => companyLetterhead(data, settings),
       stylesheet,
     }),
     services: createServices(context, clock, companyRate, () => {
