@@ -138,6 +138,11 @@ const CASES: Readonly<Record<string, Case>> = {
     run: ({ quote, write }) => write(quote, [{ unitPrice: 200_000 }]),
     read: ({ get, quote }) => get(QUOTE, quote)["subtotal"],
   },
+  "quotes.quote.discount": {
+    run: ({ call, quote }) =>
+      call(`${QUOTE}.discount`, { id: quote, discount: { rate: 1000 } }),
+    read: ({ get, quote }) => get(QUOTE, quote)["subtotal"],
+  },
   "quotes.quote.newRevision": {
     before: send,
     run: ({ call, quote }) => call(`${QUOTE}.newRevision`, { id: quote }),

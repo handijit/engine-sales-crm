@@ -18,29 +18,33 @@ const template = (
 
 const box = (label: string, value: string, look = ""): string =>
   `<div class="hd-field${look}"><div class="hd-field__label">${label}</div><div class="hd-field__value">${value}</div></div>`;
+/** A box that is left out when nothing is written for it. */
+const filled = (label: string, field: string, format = "", look = ""): string =>
+  `{{#if ${field}}}${box(label, `{{${field}${format}}}`, look)}{{/if}}`;
 const section = (title: string): string =>
   `<div class="hd-section">${title}</div>`;
 const orNone = (field: string, format = ""): string =>
   `{{${field}${format} | default:"–"}}`;
 
 const CUSTOMER = `${box("MÜŞTERİ", "{{customer.name}}", " hd-field--2")}
-${box("YETKİLİ", orNone("customer.person"), " hd-field--2")}
-${box("TELEFON", orNone("customer.phone", " | phone"))}
-${box("VERGİ NO", orNone("customer.taxNumber"))}
-${box("ADRES", orNone("customer.address"), " hd-field--2")}
+${filled("YETKİLİ", "customer.person", "", " hd-field--2")}
+${filled("TELEFON", "customer.phone", " | phone")}
+${filled("VERGİ NO", "customer.taxNumber")}
+${filled("ADRES", "customer.address", "", " hd-field--2")}
 ${box("KONU", "{{document.subject}}", " hd-field--4")}`;
 
 const LINES = `<table class="hd-table">
-<thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th class="num">Tutar (KDV hariç)</th></tr></thead>
+<thead><tr><th>#</th><th>Açıklama</th><th class="num">Miktar</th><th class="num">Birim fiyat</th>{{#if totals.discount}}<th class="num">İskonto</th>{{/if}}<th class="num">Tutar (KDV hariç)</th></tr></thead>
 <tbody>
 {{#each lines as line}}
-<tr><td>{{line.position}}</td><td>{{line.description}}</td><td class="num">{{line.quantity | scaled:4}} {{line.unit}}</td><td class="num">{{line.unitPrice | price}}</td><td class="num">{{#if line.discount}}{{line.discount | pct}}<br>{{line.discountAmount | money}}{{else}}–{{/if}}</td><td class="num">{{line.amount | money}}</td></tr>
+<tr><td>{{line.position}}</td><td>{{line.description}}</td><td class="num">{{line.quantity | scaled:4}} {{line.unit}}</td><td class="num">{{line.unitPrice | price}}</td>{{#if totals.discount}}<td class="num">{{#if line.discount}}{{line.discount | pct}}<br>{{line.discountAmount | money}}{{else}}–{{/if}}</td>{{/if}}<td class="num">{{line.amount | money}}</td></tr>
 {{/each}}
 </tbody>
 </table>
 <table class="hd-totals">
-{{#if totals.discount}}<tr><td>Mal / hizmet toplamı</td><td class="num">{{totals.lines | money}}</td></tr>
-<tr><td>İskonto</td><td class="num">{{totals.discount | money}}</td></tr>{{/if}}
+{{#if totals.beforeDiscount}}<tr><td>Ara toplam</td><td class="num">{{totals.lines | money}}</td></tr>
+{{#if totals.discount}}<tr><td>{{totals.discountName}}</td><td class="num">{{totals.discount | money}}</td></tr>{{/if}}
+{{#if totals.whole}}<tr><td>{{totals.wholeName}}</td><td class="num">{{totals.whole | money}}</td></tr>{{/if}}{{/if}}
 <tr><td>Toplam (KDV hariç)</td><td class="num">{{totals.subtotal | money}}</td></tr>
 {{#each totals.taxes as tax}}<tr><td>{{tax.label}}</td><td class="num">{{tax.amount | money}}</td></tr>
 {{/each}}<tr><td>Genel toplam</td><td class="num">{{totals.grand | money}}</td></tr>
@@ -124,11 +128,11 @@ const ACCOUNT_CARD = template(
   "account-card",
   `<div class="hd-boxes">
 ${box("MÜŞTERİ", "{{customer.name}}", " hd-field--key hd-field--2")}
-${box("SORUMLU", orNone("customer.owner"), " hd-field--2")}
-${box("TELEFON", orNone("customer.phone", " | phone"))}
-${box("E-POSTA", orNone("customer.email"), " hd-field--2")}
-${box("VERGİ NO", orNone("customer.taxNumber"))}
-${box("ADRES", orNone("customer.address"), " hd-field--4")}
+${filled("SORUMLU", "customer.owner", "", " hd-field--2")}
+${filled("TELEFON", "customer.phone", " | phone")}
+${filled("E-POSTA", "customer.email", "", " hd-field--2")}
+${filled("VERGİ NO", "customer.taxNumber")}
+${filled("ADRES", "customer.address", "", " hd-field--4")}
 </div>
 ${section("YETKİLİLER")}
 ${table(

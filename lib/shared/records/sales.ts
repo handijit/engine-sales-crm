@@ -106,6 +106,7 @@ const OPPORTUNITY = defineRecord({
       label: "Yeniden açılma günü",
       readOnly: true,
     },
+    account_phone: { kind: "text", label: "Telefon", readOnly: true },
     last_activity: { kind: "date", label: "Son aktivite", readOnly: true },
     is_overdue: {
       kind: "boolean",
@@ -116,13 +117,17 @@ const OPPORTUNITY = defineRecord({
   title: "name",
   list: {
     columns: [
-      { field: "name" },
       { field: "account", sortable: false },
-      { field: "stage", sortable: false },
+      { field: "name" },
       { field: "amount" },
+      { field: "stage", sortable: false },
       { field: "decision_date" },
-      { field: "owner", sortable: false, priority: 1 },
-      { field: "last_activity", sortable: false, priority: 2 },
+      { field: "owner", sortable: false },
+      { field: "account_phone", sortable: false },
+      { field: "last_activity", sortable: false },
+      { field: "probability", sortable: false },
+      { field: "product_group", sortable: false },
+      { field: "source", sortable: false },
     ],
     defaultSort: { field: "decision_date", direction: "asc" },
     filters: [
@@ -160,6 +165,7 @@ const OPPORTUNITY = defineRecord({
     columns: [
       "name",
       "account",
+      "account_phone",
       "stage",
       "probability",
       "amount",

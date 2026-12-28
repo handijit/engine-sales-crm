@@ -34,6 +34,14 @@ const ACCOUNT_FIELDS: FieldMap = {
     readOnly: true,
   },
   last_contact: { kind: "date", label: "Son temas", readOnly: true },
+  open_amount: {
+    kind: "number",
+    label: "Açık fırsat tutarı",
+    scale: "kurus",
+    readOnly: true,
+  },
+  last_quote: { kind: "text", label: "Son teklif", readOnly: true },
+  person: { kind: "text", label: "Yetkili", readOnly: true },
 };
 
 /** Müşteri (`party.account`): domain-party's card and account; the record's id is the account's. */
@@ -48,11 +56,16 @@ const ACCOUNT = defineRecord({
   list: {
     columns: [
       { field: "name" },
-      { field: "owner", sortable: false },
-      { field: "phone", sortable: false, priority: 1 },
+      { field: "last_quote", sortable: false },
+      { field: "open_amount", sortable: false },
       { field: "open_opportunities", sortable: false },
-      { field: "last_contact", sortable: false, priority: 2 },
-      { field: "tags", sortable: false, priority: 3 },
+      { field: "last_contact", sortable: false },
+      { field: "phone", sortable: false },
+      { field: "person", sortable: false },
+      { field: "owner", sortable: false },
+      { field: "city", sortable: false },
+      { field: "sector", sortable: false },
+      { field: "tags", sortable: false },
     ],
     defaultSort: { field: "name", direction: "asc" },
     filters: [
@@ -95,6 +108,8 @@ const ACCOUNT = defineRecord({
       "source",
       "tags",
       "open_opportunities",
+      "open_amount",
+      "last_quote",
       "last_contact",
     ],
   },

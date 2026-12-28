@@ -10,11 +10,14 @@ import {
 import type { ContactRecordService } from "@handijitcom/domain-party/sqlite";
 import type { RecordService } from "@handijitcom/engine-kit";
 import {
+  columnReader,
   inClause,
   operation,
   operationTable,
   rangeClause,
   tableView,
+  withColumns,
+  workText,
 } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
@@ -37,6 +40,20 @@ const OPEN_OPPORTUNITIES = `(SELECT count(*) FROM casefile_file f
   JOIN opportunity_opportunity o ON o.file_id = f.id AND o.deleted_at IS NULL
   WHERE f.party_type = 'party.account' AND f.party_id = a.id AND f.deleted_at IS NULL
     AND f.state IN ('open', 'on_hold'))`;
+
+/** What the list says of each customer of a page beside the card: money open, last quote, person. */
+const MORE_SQL = `SELECT a.id AS id,
+    (SELECT NULLIF(sum(o.expected_amount), 0) FROM casefile_file f
+      JOIN opportunity_opportunity o ON o.file_id = f.id AND o.deleted_at IS NULL
+      WHERE f.party_type = 'party.account' AND f.party_id = a.id AND f.deleted_at IS NULL
+        AND f.state IN ('open', 'on_hold')) AS open_amount,
+    (SELECT json_group_array(x.description ORDER BY x.position) FROM commercialdocument_line x
+      WHERE x.deleted_at IS NULL AND x.document_id = (SELECT q.id FROM commercialdocument_document q
+        WHERE q.account_id = a.id AND q.type = 'quote' AND q.deleted_at IS NULL
+        ORDER BY q.date DESC, q.id DESC LIMIT 1)) AS last_quote,
+    (SELECT p.name FROM party_contact_person p WHERE p.contact_id = a.contact_id
+      AND p.deleted_at IS NULL AND p.ends_on IS NULL ORDER BY p.created_at, p.id LIMIT 1) AS person
+  FROM party_account a WHERE a.id IN (SELECT value FROM json_each(?1))`;
 
 /** The customer's card: domain-party's, with who is responsible and what they are in. */
 const accountRecord = ({
@@ -151,7 +168,12 @@ const personRecord = (
 const partyModule = (world: CrmWorld): OperationTable => {
   const { bridge, data, operations, services } = world;
   const { party } = services;
-  const accounts = accountRecord(world);
+  const accounts = withColumns(accountRecord(world), {
+    columns: ["open_amount", "last_quote", "person"],
+    read: columnReader(data, MORE_SQL, ({ last_quote }) => ({
+      last_quote: workText(last_quote as string) || null,
+    })),
+  });
   const need = (accountId: string) => {
     const row = accounts.get(accountId);
     if (row === null)

@@ -350,8 +350,8 @@ it("shows every discount, so that a line and the paper add up for who reads them
         ).exec(html)?.[0] ?? ""
       )[1]
     );
-  expect(total("Mal / hizmet toplamı")).toBeCloseTo(gross, 2);
-  expect(total("Mal / hizmet toplamı") - total("İskonto")).toBeCloseTo(net, 2);
+  expect(total("Ara toplam")).toBeCloseTo(gross, 2);
+  expect(total("Ara toplam") - total("İskonto")).toBeCloseTo(net, 2);
   expect(total("Toplam (KDV hariç)")).toBeCloseTo(net, 2);
   expect(total("Toplam (KDV hariç)") + total("KDV %20")).toBeCloseTo(
     total("Genel toplam"),
@@ -359,7 +359,7 @@ it("shows every discount, so that a line and the paper add up for who reads them
   );
 });
 
-it("takes a discount as a line's rate alone, never as an amount or under the lines", () => {
+it("takes a line's discount as a rate alone, never as an amount", () => {
   const team = createPrinted();
   const id = team.quote(team.deal, [{ unitPrice: 1_000_000 }]);
   const opened = team.write(

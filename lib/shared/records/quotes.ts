@@ -40,6 +40,20 @@ const QUOTE = defineRecord({
     owner: { ...OWNER, readOnly: true },
     date: { kind: "date", label: "Tarih", readOnly: true },
     valid_until: { kind: "date", label: "Geçerlilik", readOnly: true },
+    account_phone: { kind: "text", label: "Telefon", readOnly: true },
+    work: { kind: "text", label: "Teklif edilen", readOnly: true },
+    discount: {
+      kind: "number",
+      label: "İskonto",
+      scale: "kurus",
+      readOnly: true,
+    },
+    discount_rate: {
+      kind: "number",
+      label: "İskonto (%)",
+      scale: "pct2",
+      readOnly: true,
+    },
     subtotal: {
       kind: "number",
       label: "Toplam (KDV hariç)",
@@ -62,13 +76,17 @@ const QUOTE = defineRecord({
   title: "number",
   list: {
     columns: [
-      { field: "number", sortable: false },
       { field: "account", sortable: false },
-      { field: "opportunity", sortable: false, priority: 2 },
-      { field: "date" },
-      { field: "valid_until", priority: 1 },
+      { field: "work", sortable: false },
       { field: "grand_total", sortable: false },
+      { field: "discount", sortable: false },
       { field: "state", sortable: false },
+      { field: "number", sortable: false },
+      { field: "opportunity", sortable: false },
+      { field: "date" },
+      { field: "valid_until" },
+      { field: "account_phone", sortable: false },
+      { field: "owner", sortable: false },
     ],
     defaultSort: { field: "date", direction: "desc" },
     filters: [
@@ -89,10 +107,14 @@ const QUOTE = defineRecord({
       "number",
       "revision",
       "account",
+      "account_phone",
       "opportunity",
+      "work",
       "owner",
       "date",
       "valid_until",
+      "discount",
+      "discount_rate",
       "subtotal",
       "grand_total",
       "state",
@@ -147,9 +169,21 @@ type QuoteLine = {
   /** `Pct2`. */
   readonly discount: number;
   readonly vatRate: number;
-  /** After the discount, in kuruş. */
+  /** After its own discount, in kuruş; the discount of the whole quote stands in the totals. */
   readonly amount: number;
 };
 
+const WHOLE = 10_000;
+/** What a line's own discount and the whole quote's come to together, in `Pct2`. */
+const discountTogether = (line: number, whole: number): number =>
+  line + Math.round(((WHOLE - line) * whole) / WHOLE);
+
 export type { QuoteLine, QuoteState };
-export { NUMBER_SERIES, NUMBERED_DOCUMENTS, PRODUCT_TYPE, QUOTE, QUOTE_STATES };
+export {
+  discountTogether,
+  NUMBER_SERIES,
+  NUMBERED_DOCUMENTS,
+  PRODUCT_TYPE,
+  QUOTE,
+  QUOTE_STATES,
+};

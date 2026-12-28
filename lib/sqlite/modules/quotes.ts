@@ -1,8 +1,11 @@
+import { formatMoney } from "@handijitcom/app-kit";
+import type { Kurus } from "@handijitcom/decimal";
 import type { ProductId, ProductVat } from "@handijitcom/domain-product";
 import { createStore } from "@handijitcom/data/sqlite";
 import { addDays, instantToZonedTime } from "@handijitcom/date";
 import type {
   CommercialDocument,
+  DocumentDiscount,
   DocumentLine,
   LineInput,
 } from "@handijitcom/domain-commercial-document";
@@ -14,14 +17,18 @@ import type { Opportunity } from "@handijitcom/domain-opportunity";
 import { refusalOf } from "@handijitcom/engine-kit";
 import type { RecordService } from "@handijitcom/engine-kit";
 import {
+  columnReader,
   operation,
   operationTable,
   tableView,
+  withColumns,
+  workText,
 } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   crmError,
   DECISION_DAYS,
+  discountTogether,
   NUMBER_SERIES,
   NUMBERED_DOCUMENTS,
   PIECE,
@@ -41,6 +48,8 @@ import type { CrmWorld } from "../world";
 /** domain-commercial-document's types: the quote, and the order summary an accepted one becomes. */
 const QUOTE_DOCUMENT = "quote";
 const ORDER_DOCUMENT = "sales_order";
+
+const WHOLE = 10_000;
 
 /** The source of an opportunity opened behind its quote; one the user opens is "manual". */
 const OPENED_WITH_QUOTE = "quote";
@@ -66,7 +75,7 @@ const lineOf = (line: DocumentLine): QuoteLine => ({
   unitPrice: line.unitPrice,
   discount: line.discountRates[0] ?? 0,
   vatRate: line.vatRate,
-  amount: line.baseAmount,
+  amount: line.grossAmount - line.lineDiscount,
 });
 
 const lineInput = z.object({
@@ -85,6 +94,31 @@ const lineInput = z.object({
   /** Empty: the card's, its group's or the company's rate, as it is when the line is written. */
   vatRate: z.number().int().min(0).max(10_000).nullish(),
 });
+
+/** The discount of the whole quote: an amount, or a rate the lines are counted by anew. */
+const discountInput = z
+  .union([
+    z.strictObject({ amount: z.number().int().positive() }),
+    z.strictObject({ rate: z.number().int().min(1).max(WHOLE) }),
+  ])
+  .nullable();
+
+/** What the discount of the whole quote is of it, in `Pct2`. */
+const wholeRate = ({
+  documentDiscountInput: given,
+  totals: { documentDiscount, subtotal },
+}: CommercialDocument): number => {
+  if (given === null) return 0;
+  if ("rate" in given) return given.rate;
+  const before = subtotal + documentDiscount;
+  return before === 0 ? 0 : Math.round((documentDiscount * WHOLE) / before);
+};
+
+/** What each quote of a page offers, in the order it is written. */
+const WORK_SQL = `SELECT x.document_id AS id,
+    json_group_array(x.description ORDER BY x.position) AS work FROM commercialdocument_line x
+  WHERE x.document_id IN (SELECT value FROM json_each(?1)) AND x.deleted_at IS NULL
+  GROUP BY x.document_id`;
 
 /** The quotes sent whose last day is over while their opportunity still waits: one task each. */
 const remindExpired = ({
@@ -241,6 +275,18 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       );
     return quote;
   };
+  /** An amount off is never more than the lines come to; the write is taken back when it is. */
+  const withinTotal = (quote: CommercialDocument): CommercialDocument => {
+    const { documentDiscountInput: given, totals } = quote;
+    const whole = totals.subtotal + totals.documentDiscount;
+    if (given !== null && "amount" in given && given.amount > whole)
+      throw crmError(
+        "INVALID",
+        `İskonto teklifin tutarını (${formatMoney(whole as Kurus)}) aşamaz.`,
+        "discount"
+      );
+    return quote;
+  };
   /** A sent quote still waiting for its answer; one whose days are over may still get it. */
   const waitingOf = (quoteId: string): CommercialDocument => {
     const quote = need(quoteId);
@@ -364,7 +410,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
   };
 
   const today = clock.today;
-  const view = tableView(data, {
+  const quotes = tableView(data, {
     table: COMMERCIAL_DOCUMENT_TABLES.document,
     joins: `LEFT JOIN opportunity_opportunity o ON o.id = t.origin_id
       LEFT JOIN casefile_file f ON f.id = o.file_id
@@ -374,7 +420,8 @@ const quotesModule = (world: CrmWorld): OperationTable => {
     select:
       () => `t.number AS number, t.revision_no + 1 AS revision, t.origin_id AS opportunity,
       f.title AS opportunity_name, t.account_id AS account, c.name AS account_name,
-      f.owner_user_id AS owner, s.name AS owner_name, t.date AS date,
+      NULLIF(c.phone_e164, '') AS account_phone, NULLIF(t.document_discount, 0) AS discount,
+      t.discount_rate AS discount_rate, f.owner_user_id AS owner, s.name AS owner_name, t.date AS date,
       t.valid_until AS valid_until, t.subtotal AS subtotal, t.grand_total AS grand_total,
       ${QUOTE_STATE_SQL} AS state`,
     where: `t.type = '${QUOTE_DOCUMENT}' AND t.origin_type = '${RELATED_TYPES.opportunity}'`,
@@ -394,6 +441,12 @@ const quotesModule = (world: CrmWorld): OperationTable => {
     name: "t.created_at DESC",
     search:
       "(coalesce(t.search, '') || ' ' || coalesce(c.search, '') || ' ' || coalesce(f.search, ''))",
+  });
+  const view = withColumns(quotes, {
+    columns: ["work"],
+    read: columnReader(data, WORK_SQL, ({ work }) => ({
+      work: workText(work as string) || null,
+    })),
   });
 
   const record: RecordService = {
@@ -456,7 +509,13 @@ const quotesModule = (world: CrmWorld): OperationTable => {
     }
   };
   const highest = (quote: CommercialDocument): number =>
-    Math.max(0, ...quote.lines.map((line) => line.discountRates[0] ?? 0));
+    quote.lines.length === 0
+      ? 0
+      : Math.max(
+          ...quote.lines.map((line) =>
+            discountTogether(line.discountRates[0] ?? 0, wholeRate(quote))
+          )
+        );
 
   const pageOf = (quote: CommercialDocument) => {
     const chain = chainOf(quote);
@@ -504,9 +563,11 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       person:
         services.opportunities.contacts.list(card.id)[0]?.contact.name ?? null,
       lines: quote.lines.map(lineOf),
+      wholeDiscount: quote.documentDiscountInput,
       totals: {
         lines: quote.totals.lineTotal,
-        discount: quote.totals.discountTotal,
+        discount: quote.totals.discountTotal - quote.totals.documentDiscount,
+        wholeDiscount: quote.totals.documentDiscount,
         subtotal: quote.totals.subtotal,
         vat: quote.totals.vatTotal,
         vatRates: quote.taxes
@@ -516,6 +577,8 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       },
       discount: {
         limit: Number(settings.read("quotes.discountLimit")),
+        /** What the discount of the whole quote is of it, in `Pct2`. */
+        whole: wholeRate(quote),
         highest: highest(quote),
         reason: (why?.["reason"] as string | undefined) ?? null,
       },
@@ -612,9 +675,11 @@ const quotesModule = (world: CrmWorld): OperationTable => {
           deliveryTerms: z.string().trim().max(300).default(""),
           note: z.string().trim().max(2000).default(""),
           lines: z.array(lineInput).max(500),
+          /** Not said: it stays as it is. */
+          discount: discountInput.optional(),
         }),
         undo: "Teklif değişti",
-        run: ({ id: quoteId, version, lines, ...head }) => {
+        run: ({ id: quoteId, version, discount, lines, ...head }) => {
           const quote = draftOf(quoteId);
           if (head.validUntil < quote.date)
             throw crmError(
@@ -628,6 +693,9 @@ const quotesModule = (world: CrmWorld): OperationTable => {
             paymentMethod: head.paymentTerms || null,
             deliveryTerms: head.deliveryTerms || null,
             note: head.note || null,
+            ...(discount === undefined
+              ? {}
+              : { documentDiscount: discount as DocumentDiscount | null }),
             lines: lines.map((line): LineInput => {
               const card = line.product
                 ? services.products.products.get(line.product as never)
@@ -647,7 +715,20 @@ const quotesModule = (world: CrmWorld): OperationTable => {
               };
             }),
           });
-          return pageOf(saved);
+          return pageOf(withinTotal(saved));
+        },
+      }),
+      /** "İskonto uygula" of a list: the discount of the whole draft alone. */
+      "quotes.quote.discount": operation({
+        input: z.object({ id, discount: discountInput }),
+        undo: "Teklifin iskontosu",
+        run: ({ discount, id: quoteId }) => {
+          withinTotal(
+            documents.updateDraft(quoteId, draftOf(quoteId).version, {
+              documentDiscount: discount as DocumentDiscount | null,
+            })
+          );
+          return view.get(quoteId);
         },
       }),
       "quotes.quote.newRevision": operation({

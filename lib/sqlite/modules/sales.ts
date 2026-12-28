@@ -56,7 +56,8 @@ const opportunityView = ({
     table: OPPORTUNITY_TABLES.opportunity,
     joins: OPPORTUNITY_JOINS,
     select:
-      () => `f.title AS name, f.party_id AS account, c.name AS account_name, g.id AS stage,
+      () => `f.title AS name, f.party_id AS account, c.name AS account_name,
+      NULLIF(c.phone_e164, '') AS account_phone, g.id AS stage,
       g.name AS stage_name, g.probability AS probability, t.expected_amount AS amount,
       t.decision_date AS decision_date, f.owner_user_id AS owner, s.name AS owner_name,
       d.product_group_id AS product_group, u.name AS product_group_name, w.name AS source,

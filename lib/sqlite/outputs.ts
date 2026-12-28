@@ -28,6 +28,13 @@ import type { CrmWorld } from "./world";
 const UNIT_NAMES: Readonly<Record<string, string>> =
   COMMERCIAL_DOCUMENT_TEXTS.print.units;
 
+const wholeName = (
+  given: CommercialDocument["documentDiscountInput"]
+): string =>
+  given !== null && "rate" in given
+    ? `İskonto (%${(given.rate / 100).toLocaleString("tr-TR")})`
+    : "İskonto";
+
 const agendaChoices = z.object({ to: day.optional(), owner: id.nullish() });
 
 const dayText = (iso: string): string => iso.split("-").reverse().join(".");
@@ -104,11 +111,18 @@ const registerOutputs = (world: CrmWorld): void => {
         unitPrice: line.unitPrice,
         discount: line.discountRates[0] ?? 0,
         discountAmount: line.lineDiscount,
-        amount: line.baseAmount,
+        amount: line.grossAmount - line.lineDiscount,
       })),
       totals: {
         lines: quote.totals.lineTotal,
-        discount: quote.totals.discountTotal,
+        discount: quote.totals.discountTotal - quote.totals.documentDiscount,
+        // Two rows of one name would not say which is which.
+        discountName:
+          quote.totals.documentDiscount > 0 ? "Satır iskontoları" : "İskonto",
+        whole: quote.totals.documentDiscount,
+        // "İskonto (%10)" when it was given as a rate.
+        wholeName: wholeName(quote.documentDiscountInput),
+        beforeDiscount: quote.totals.discountTotal > 0,
         subtotal: quote.totals.subtotal,
         // The VAT is told here only, a row for each rate.
         taxes: breakdownRows(quote).filter(({ kind }) => kind === "tax"),

@@ -12,8 +12,16 @@ All notable changes to this package are documented here. The format follows
 - "Yeni teklif" on a customer's "Teklifler" tab.
 - A lead whose number is a customer's says so on its page; that customer is chosen when it is converted.
 
+- A discount of the whole quote, an amount or a rate (`quotes.quote.write` `discount`, `quotes.quote.discount`): it stands
+  under the lines on the page, the quote and the order summary, "İskonto (%10)" when it is a rate. A line's own discount
+  and the quote's count together for the limit that asks for a reason; a sent quote changes by a new version.
+
 ### Changed
 
+- The lists tell the work without the record being opened: the customer and what was offered first, then the amount, the
+  discount and the state, then days, telephones and who is responsible. New fields: `work`, `account_phone`, `discount`,
+  `discount_rate` of a quote, `account_phone` of an opportunity, `open_amount`, `last_quote` and `person` of a customer.
+- A quote and the customer card leave out a box nothing is written in, and its "İskonto" column when no line has one.
 - The quote and the order summary say where to pay: the IBANs written in the company's settings.
 - A saved PDF is named after the customer, the paper and its number or days.
 - Nobody has to be named as responsible, except for a visit plan. The only one who works here is chosen in every new
@@ -30,8 +38,9 @@ All notable changes to this package are documented here. The format follows
 - A quote and an order summary are printed without a VAT column: the totals have a row for each rate ("KDV %20"). Papers
   sent before stay as they were. "Belge seçenekleri" no longer asks for the VAT.
 - An order summary is headed by the order's own number and day, and says the quote's number beside them.
-- Requires @handijitcom/domain-commercial-document ^2.29.0, @handijitcom/domain-party ^1.26.0,
-  @handijitcom/domain-employee ^1.9.0, @handijitcom/app-kit ^8.30.0 and @handijitcom/ui ^4.29.0.
+- Requires @handijitcom/domain-commercial-document ^2.30.0, @handijitcom/domain-party ^1.26.0,
+  @handijitcom/domain-employee ^1.10.0, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.31.1 and
+  @handijitcom/ui ^4.31.0.
 
 ## [1.1.4] - 2026-12-27
 
