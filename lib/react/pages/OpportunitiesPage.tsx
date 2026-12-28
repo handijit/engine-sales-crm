@@ -28,14 +28,13 @@ import type { Named } from "../kit";
 import { Go } from "../parts/links";
 import { RecordList } from "../parts/record-list";
 import { isClosed, useStageCell } from "../parts/record-opportunities";
-import type { OpportunitiesTab, Route } from "../routes";
+import type { OpportunitiesTab, OpportunitiesView, Route } from "../routes";
 import { opportunityState } from "../states";
 
 const VIEWS = [
   { value: "list", label: "Liste" },
   { value: "board", label: "Pano" },
-] as const;
-type View = (typeof VIEWS)[number]["value"];
+] as const satisfies readonly { value: OpportunitiesView; label: string }[];
 
 /** The funnel as a board: an opportunity is carried from stage to stage. */
 const FunnelBoard = ({
@@ -236,12 +235,13 @@ const won = underList("Kazanılan toplam", "won_amount");
 /** Fırsatlar: what may be sold, as a list or as the funnel's board. */
 const OpportunitiesPage = ({
   tab = "open",
+  as: view = "list",
 }: {
   readonly tab?: OpportunitiesTab;
+  readonly as?: OpportunitiesView;
 }): ReactElement => {
   const { term } = useEngine();
   const navigation = useNavigation<Route>();
-  const [view, setView] = useState<View>("list");
   const [isAdding, setAdding] = useState(false);
   const today = todayIso();
   const lists = barLists(today);
@@ -254,10 +254,9 @@ const OpportunitiesPage = ({
         record="sales.opportunity"
         testId="opportunities"
         tab={tab}
-        onTab={(next) => {
-          setView("list");
-          navigation.replace({ view: "opportunities", tab: next });
-        }}
+        onTab={(next) =>
+          navigation.replace({ view: "opportunities", tab: next })
+        }
         tabs={[
           {
             id: "open",
@@ -320,11 +319,13 @@ const OpportunitiesPage = ({
         ]}
         isOwned
         actions={
-          <SegmentedControl<View>
+          <SegmentedControl<OpportunitiesView>
             label="Görünüm"
             options={[...VIEWS]}
             value={view}
-            onChange={setView}
+            onChange={(as) =>
+              navigation.replace({ view: "opportunities", tab, as })
+            }
           />
         }
         instead={
@@ -333,10 +334,9 @@ const OpportunitiesPage = ({
             : (owner) => (
                 <FunnelBoard
                   owner={owner}
-                  onList={(next) => {
-                    setView("list");
-                    navigation.replace({ view: "opportunities", tab: next });
-                  }}
+                  onList={(next) =>
+                    navigation.replace({ view: "opportunities", tab: next })
+                  }
                 />
               )
         }

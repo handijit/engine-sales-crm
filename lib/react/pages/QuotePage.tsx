@@ -6,9 +6,11 @@ import {
   useLoad,
 } from "@handijitcom/app-kit/program-react";
 import {
+  DiscountField,
   RecordPage,
   useLeaveGuard,
   useNavigation,
+  useUnreadableCheck,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import type { RecordAction } from "@handijitcom/app-kit/react";
@@ -36,7 +38,7 @@ import type { QuoteView } from "../answers";
 import { AskFirst } from "../dialogs/action";
 import { MessageTo } from "../dialogs/message";
 import { DecideDialog, DiffDialog } from "../dialogs/quote";
-import { DayField, LongTextField, TextField } from "../fields";
+import { DayField, Entry, LongTextField, TextField } from "../fields";
 import {
   Badge,
   dayText,
@@ -147,12 +149,22 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   const editor = useRef<CommercialDocumentEditorHandle>(null);
   const guard = useLeaveGuard(isDirty);
   const { limit } = quote.discount;
+  /** What the discount of the whole is of the quote as it was last kept. */
+  const [kept, setKept] = useState(quote.discount.whole);
+  const whole =
+    draft.discount === null
+      ? 0
+      : "rate" in draft.discount
+        ? draft.discount.rate
+        : kept;
   const highest = Math.max(
     0,
     ...draft.lines.map(({ discountRates }) =>
-      discountTogether(discountRates?.[0] ?? 0, quote.discount.whole)
+      discountTogether(discountRates?.[0] ?? 0, whole)
     )
   );
+  const unreadable = useUnreadableCheck();
+  const form = useRef<HTMLDivElement>(null);
   const change = (patch: Partial<QuoteDraft>): void => {
     setDraft((now) => ({ ...now, ...patch }));
     setDirty(true);
@@ -163,11 +175,13 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
     if (!isDirty) return draft.version;
     const saved = await writeDraft(call, quote.id, draft);
     setDraft(draftOf(saved));
+    setKept(saved.discount.whole);
     setDirty(false);
     return saved.version;
   };
   const once = async (work: () => Promise<void>): Promise<void> => {
-    if (isBusy.current) return;
+    // A discount that cannot be read stands for none: it is put right first, its field says why.
+    if (isBusy.current || unreadable(form.current) !== null) return;
     isBusy.current = true;
     setWorking(true);
     setFailure(null);
@@ -199,7 +213,9 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
     const error = fieldError(failure, field);
     return error === undefined ? {} : { error };
   };
-  const hasOwnField = fieldError(failure, "validUntil") !== undefined;
+  const hasOwnField = ["discount", "validUntil"].some(
+    (field) => fieldError(failure, field) !== undefined
+  );
   return (
     <>
       <RecordPage
@@ -234,7 +250,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
             id: "lines",
             label: "Teklif",
             content: (
-              <div className="crm-stack">
+              <div className="crm-stack" ref={form}>
                 {highest > limit && (
                   <Alert tone="warning" variant="inline">
                     {`${rateText(highest)} iskonto ${rateText(limit)} sınırını aşıyor; gönderirken gerekçesi sorulur.`}
@@ -250,7 +266,7 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                     accountId: quote.customer.id,
                     party: { name: quote.customer.name },
                     pricesIncludeVat: false,
-                    documentDiscount: quote.wholeDiscount,
+                    documentDiscount: draft.discount,
                     lines: draft.lines,
                   }}
                   onChange={({ lines }) => change({ lines })}
@@ -273,9 +289,24 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                         value={draft.paymentTerms}
                         onChange={(paymentTerms) => change({ paymentTerms })}
                       />
+                      <Entry
+                        label="İskonto"
+                        span={3}
+                        hint="Teklifin tamamına: 250 ya da %10"
+                        {...errorOf("discount")}
+                      >
+                        {(control) => (
+                          <DiscountField
+                            {...control}
+                            value={draft.discount}
+                            onChange={(discount) => change({ discount })}
+                            testId="quote-discount"
+                          />
+                        )}
+                      </Entry>
                       <TextField
                         label="Teslim şartı"
-                        span={6}
+                        span={3}
                         value={draft.deliveryTerms}
                         onChange={(deliveryTerms) => change({ deliveryTerms })}
                       />

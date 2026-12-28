@@ -1,5 +1,10 @@
 import { useEngine } from "@handijitcom/app-kit/program-react";
-import { useNavigation, WriteButton } from "@handijitcom/app-kit/react";
+import {
+  discountCell,
+  useNavigation,
+  WriteButton,
+} from "@handijitcom/app-kit/react";
+import type { Kurus, Pct2 } from "@handijitcom/decimal";
 import { DataTable, dateCell, selectCell, UIVariant } from "@handijitcom/ui";
 import type { DataTableCellEdit, DataTableColumn } from "@handijitcom/ui";
 import type { ReactElement } from "react";
@@ -31,7 +36,7 @@ const discountCellText = ({
     ? "–"
     : `${rate === null ? "" : `${rateText(rate)} · `}${moneyText(discount)}`;
 
-/** A quote's columns; only a draft's last day is written in its cell, the rest on its page. */
+/** A quote's columns; only a draft's last day and discount are written in their cells, the rest on its page. */
 const quoteColumns = (
   call: Call,
   onChanged: () => void
@@ -52,8 +57,21 @@ const quoteColumns = (
     key: "discount",
     label: "İskonto",
     isMoney: true,
-    readOnly: "page",
     render: (row) => discountCellText(row),
+    edit: discountCell<QuoteRow>({
+      canEdit: ({ state }) => state === "draft",
+      value: ({ discount, discount_rate: rate }) =>
+        rate !== null
+          ? { rate: rate as Pct2 }
+          : discount === null
+            ? null
+            : { amount: discount as Kurus },
+      onSave: ({ id }, discount) =>
+        saveCell(async () => {
+          await call("quotes.quote.discount", { id, discount });
+          onChanged();
+        }),
+    }),
   },
   {
     key: "state",

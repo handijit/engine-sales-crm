@@ -27,13 +27,12 @@ import { activityColumns, ActivityDrawer, isDone } from "../parts/activities";
 import type { Listed } from "../parts/activities";
 import { Go } from "../parts/links";
 import { RecordList } from "../parts/record-list";
-import type { AgendaTab, Route } from "../routes";
+import type { AgendaTab, AgendaView, Route } from "../routes";
 
 const VIEWS = [
   { value: "list", label: "Liste" },
   { value: "calendar", label: "Takvim" },
-] as const;
-type View = (typeof VIEWS)[number]["value"];
+] as const satisfies readonly { value: AgendaView; label: string }[];
 
 /** How long an activity stands on the calendar; only its start is kept. */
 const HALF_HOUR = 30;
@@ -211,12 +210,13 @@ const VisitPlans = (): ReactElement => (
 /** Ajanda: today's work, the week's, what is late; as a list or a calendar. */
 const AgendaPage = ({
   tab = "today",
+  as: view = "list",
 }: {
   readonly tab?: AgendaTab;
+  readonly as?: AgendaView;
 }): ReactElement => {
   const { print, term } = useEngine();
   const navigation = useNavigation<Route>();
-  const [view, setView] = useState<View>("list");
   const [round, setRound] = useState(0);
   const [opened, setOpened] = useState<string | null>(null);
   const [completing, setCompleting] = useState<Listed | null>(null);
@@ -235,10 +235,7 @@ const AgendaPage = ({
         record="activities.activity"
         testId="agenda"
         tab={tab}
-        onTab={(next) => {
-          setView("list");
-          navigation.replace({ view: "agenda", tab: next });
-        }}
+        onTab={(next) => navigation.replace({ view: "agenda", tab: next })}
         tabs={[
           {
             id: "today",
@@ -275,11 +272,11 @@ const AgendaPage = ({
         ]}
         isOwned
         actions={
-          <SegmentedControl<View>
+          <SegmentedControl<AgendaView>
             label="Görünüm"
             options={[...VIEWS]}
             value={view}
-            onChange={setView}
+            onChange={(as) => navigation.replace({ view: "agenda", tab, as })}
           />
         }
         moreActions={[

@@ -1,6 +1,9 @@
 import type { SettingsSectionId } from "@handijitcom/app-kit/react";
 
 type AgendaTab = "today" | "calls" | "week" | "late" | "all" | "plans";
+/** How a list is drawn; the route keeps it as it keeps the tab. */
+type AgendaView = "calendar" | "list";
+type OpportunitiesView = "board" | "list";
 type LeadsTab =
   | "new"
   | "late"
@@ -36,7 +39,12 @@ type StaffTab = "active" | "left" | "all" | "goals";
 /** Every screen of the program: one route per screen, a record's page carries its id. */
 type Route =
   | { readonly view: "today" }
-  | { readonly view: "agenda"; readonly tab?: AgendaTab }
+  | {
+      readonly view: "agenda";
+      readonly tab?: AgendaTab;
+      /** Drawn as a calendar; a list otherwise. */
+      readonly as?: AgendaView;
+    }
   | { readonly view: "leads"; readonly tab?: LeadsTab }
   | { readonly view: "lead"; readonly id: string }
   | { readonly view: "lead-convert"; readonly id: string }
@@ -46,7 +54,12 @@ type Route =
       readonly id: string;
       readonly tab?: AccountPageTab;
     }
-  | { readonly view: "opportunities"; readonly tab?: OpportunitiesTab }
+  | {
+      readonly view: "opportunities";
+      readonly tab?: OpportunitiesTab;
+      /** Drawn as the funnel's board; a list otherwise. */
+      readonly as?: OpportunitiesView;
+    }
   | {
       readonly view: "opportunity";
       readonly id: string;
@@ -69,10 +82,12 @@ export type {
   AccountPageTab,
   AccountsTab,
   AgendaTab,
+  AgendaView,
   CatalogTab,
   FollowupsTab,
   LeadsTab,
   OpportunitiesTab,
+  OpportunitiesView,
   OpportunityPageTab,
   QuotesTab,
   Route,

@@ -8,7 +8,11 @@ import type { QuoteView } from "../answers";
 type QuoteDraft = Pick<
   QuoteView,
   "deliveryTerms" | "note" | "paymentTerms" | "validUntil" | "version"
-> & { readonly lines: readonly LineInput[] };
+> & {
+  /** The discount of the whole quote; null: none. */
+  readonly discount: QuoteView["wholeDiscount"];
+  readonly lines: readonly LineInput[];
+};
 
 const draftOf = (quote: QuoteView): QuoteDraft => ({
   version: quote.version,
@@ -16,6 +20,7 @@ const draftOf = (quote: QuoteView): QuoteDraft => ({
   paymentTerms: quote.paymentTerms,
   deliveryTerms: quote.deliveryTerms,
   note: quote.note,
+  discount: quote.wholeDiscount,
   lines: quote.lines.map((line) => ({
     id: line.id,
     item:

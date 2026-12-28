@@ -180,6 +180,44 @@ it("writes a draft's last day in the list and keeps its lines; a sent one's is r
   });
 });
 
+it("takes a discount of the whole quote in the list and on its page", async () => {
+  const team = createTeam();
+  const draft = team.quote(
+    team.opportunity(team.customer("Arısan Gıda"), team.person("Elif Aksoy")),
+    [{ unitPrice: 1_000_000 }]
+  );
+  const given = (): unknown =>
+    team.call<{ wholeDiscount: unknown }>("quotes.quote.open", { id: draft })
+      .wholeDiscount;
+  await openProgram("Teklifler", { team });
+  await openTab(/^Tümü/);
+  await fill(/^İskonto/, "İskonto", "%10");
+  await waitFor(() => {
+    expect(given()).toEqual({ rate: 1000 });
+  });
+  await click("Taslak");
+  const field = await screen.findByRole<HTMLInputElement>("textbox", {
+    name: "İskonto",
+  });
+  expect(field.value).toBe("%10");
+  const print = async (): Promise<void> => {
+    await click("Diğer işlemler");
+    fireEvent.click(await screen.findByText("Taslağı yazdır"));
+    await settle();
+  };
+  // What cannot be read is never written as "no discount".
+  fireEvent.change(field, { target: { value: "on" } });
+  fireEvent.blur(field);
+  await print();
+  expect(given()).toEqual({ rate: 1000 });
+  fireEvent.change(field, { target: { value: "50" } });
+  fireEvent.blur(field);
+  await print();
+  await waitFor(() => {
+    expect(given()).toEqual({ amount: 5_000 });
+  });
+});
+
 it("chooses a quote's VAT under its lines, one rate for those without a card", async () => {
   const team = createTeam();
   const draft = team.quote(
