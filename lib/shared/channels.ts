@@ -44,6 +44,8 @@ const CRM_OPERATIONS: Readonly<Record<string, ChannelAccess>> = Object.freeze({
   "party.duplicates.unmerge": "write",
   "outputs.keep": "write",
   "quotes.quote.decide": "write",
+  "quotes.quote.decide.reverse": "write",
+  "dashboard.bar": "read",
   "quotes.quote.diff": "read",
   "quotes.quote.newRevision": "write",
   "quotes.quote.open": "read",

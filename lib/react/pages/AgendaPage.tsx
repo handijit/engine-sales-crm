@@ -12,6 +12,7 @@ import {
 } from "@handijitcom/app-kit/react";
 import {
   ACTIVITY_KINDS,
+  barLists,
   labelOf,
   VISIT_FREQUENCIES,
 } from "@handijitcom/engine-sales-crm";
@@ -225,6 +226,7 @@ const AgendaPage = ({
   const changed = (): void => setRound((count) => count + 1);
   const today = todayIso();
   const week = calendarDays("week", today, today).map(({ date }) => date);
+  const lists = barLists(today);
   const planned = ["planned", "done", "missed"];
   return (
     <>
@@ -244,6 +246,11 @@ const AgendaPage = ({
             filters: { due: { from: today, to: today }, status: planned },
           },
           {
+            id: "calls",
+            label: "Bugün aranacak",
+            filters: lists.calls.filters,
+          },
+          {
             id: "week",
             label: "Bu hafta",
             filters: {
@@ -251,7 +258,7 @@ const AgendaPage = ({
               status: planned,
             },
           },
-          { id: "late", label: "Gecikmiş", filters: { late: true } },
+          { id: "late", label: "Gecikmiş", filters: lists.late.filters },
           {
             id: "all",
             label: "Tümü",

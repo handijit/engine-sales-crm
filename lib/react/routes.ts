@@ -1,6 +1,6 @@
 import type { SettingsSectionId } from "@handijitcom/app-kit/react";
 
-type AgendaTab = "today" | "week" | "late" | "all" | "plans";
+type AgendaTab = "today" | "calls" | "week" | "late" | "all" | "plans";
 type LeadsTab =
   | "new"
   | "late"
@@ -18,6 +18,7 @@ type OpportunitiesTab =
   | "open"
   | "month"
   | "deferred"
+  | "won-month"
   | "won"
   | "lost"
   | "all"

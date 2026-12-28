@@ -1,10 +1,12 @@
 import { periodSpan } from "@handijitcom/domain-goal";
 import {
+  barLists,
   periodName,
   REPORT_GROUPS,
   REPORTS,
   TODAY_SQL,
 } from "@handijitcom/engine-sales-crm";
+import type { BarFigure } from "@handijitcom/engine-sales-crm";
 import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import { reportOutput } from "@handijitcom/report/print";
@@ -46,7 +48,8 @@ type Progress = {
 
 /** `dashboard`: Bugün, and Raporlar, each report as a page, a printout and an Excel file. */
 const dashboardModule = (world: CrmWorld): OperationTable => {
-  const { call, clock, data, db, local, operations, outputs, program } = world;
+  const { call, clock, data, db, local, operations, outputs, program, record } =
+    world;
   registerReportFunctions(db.raw);
   const reports = createReportOperations({
     db: db.raw,
@@ -59,6 +62,31 @@ const dashboardModule = (world: CrmWorld): OperationTable => {
   outputs.register(reportOutput(reports));
   return operationTable(operations, "dashboard", {
     ...reports.operations,
+    /** What the bottom bar says: as many as the list it opens has, or the total under it. */
+    "dashboard.bar": operation({
+      input: z.object({}).default({}),
+      run: () =>
+        Object.fromEntries(
+          Object.entries(barLists(clock.today())).map(
+            ([id, { filters, record: of, ...by }]) => {
+              const query = {
+                search: "",
+                filters,
+                sort: of.list.defaultSort,
+                offset: 0,
+                limit: 1,
+              };
+              const list = record(of.id);
+              return [
+                id,
+                "sum" in by
+                  ? list.totals?.(query).sums[by.sum]
+                  : list.list(query).total,
+              ];
+            }
+          )
+        ) as Readonly<Record<BarFigure, number>>,
+    }),
     /** Bugün: what waits, and how this quarter stands. */
     "dashboard.today": operation({
       input: z.object({ owner: id.nullish() }).optional(),

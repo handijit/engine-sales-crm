@@ -14,6 +14,7 @@ import {
   DOCUMENT_RULES,
   EMPLOYEE,
   labelOf,
+  ORDER_FROM_SQL,
   ORDER_SUMMARY,
   OUTPUT_NAMES,
   QUOTE_PRINT,
@@ -165,6 +166,26 @@ const registerOutputs = (world: CrmWorld): void => {
       ...offerOf("quote", quoteOf(quoteId)),
     }),
   });
+  /** The order the customer's yes made, once it has its number. */
+  const orderOf = (
+    quoteId: string
+  ):
+    | { readonly id: string; readonly number: string; readonly date: string }
+    | undefined =>
+    data.db
+      .prepare(
+        `SELECT d.id AS id, d.number AS number, d.date AS date FROM ${ORDER_FROM_SQL}
+          AND d.finalized_at IS NOT NULL`
+      )
+      .get(quoteId) as { id: string; number: string; date: string } | undefined;
+  const hasCancelledOrder = (quoteId: string): boolean =>
+    data.db
+      .prepare(
+        `SELECT 1 FROM commercialdocument_link k
+          JOIN commercialdocument_event e ON e.document_id = k.target_id AND e.kind = 'cancelled'
+          WHERE k.source_id = ? AND k.kind = 'conversion'`
+      )
+      .get(quoteId) !== undefined;
   outputs.register({
     code: "order-summary",
     layouts: { A4: ORDER_SUMMARY },
@@ -175,16 +196,19 @@ const registerOutputs = (world: CrmWorld): void => {
       document: OUTPUT_NAMES["order-summary"],
       detail: (printed["order"] as { readonly number: string }).number,
     }),
-    frozen: () => true,
+    // Kept with its order. One whose yes was taken back has none; a later yes has a paper of its own,
+    // and the first keeps the mark every file has it under.
+    frozen: (quoteId) => {
+      const order = orderOf(quoteId);
+      return order === undefined
+        ? false
+        : hasCancelledOrder(quoteId)
+          ? order.id
+          : true;
+    },
     data: (quoteId, company) => {
       const quote = quoteOf(quoteId);
-      const order = data.db
-        .prepare(
-          `SELECT d.number AS number, d.date AS date FROM commercialdocument_link k
-           JOIN commercialdocument_document d ON d.id = k.target_id
-           WHERE k.source_id = ? AND k.kind = 'conversion' AND d.finalized_at IS NOT NULL`
-        )
-        .get(quoteId);
+      const order = orderOf(quoteId);
       if (order === undefined)
         throw crmError(
           "WRONG_STATUS",

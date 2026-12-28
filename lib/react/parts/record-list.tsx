@@ -22,6 +22,8 @@ type ListTab<Id extends string> = {
   readonly filters: Readonly<Record<string, unknown>>;
   /** The order until a heading is pressed; what is over stands with the newest first. */
   readonly sort?: Sort;
+  /** What stands under the tab of the record's `list.totals`, over every page. */
+  readonly totals?: (sums: Readonly<Record<string, number>>) => string;
 };
 type PanelTab<Id extends string> = {
   readonly id: Id;
@@ -130,7 +132,19 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
     current === undefined ? {} : queryOf(current.filters),
     [round]
   );
+  const totals = current?.totals;
+  const sums = useLoad(
+    () =>
+      totals === undefined
+        ? Promise.resolve(null)
+        : call<{ readonly sums: Readonly<Record<string, number>> }>(
+            `${record}:totals`,
+            queryOf((current as ListTab<Id>).filters)
+          ),
+    [tab, settled, owner, round]
+  );
   const changed = (): void => {
+    sums.reload();
     load.reload();
     // A new owner or a new day may take the row to another tab.
     counts.reload();
@@ -190,7 +204,12 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
         onChange: setSearch,
         placeholder: searchPlaceholder,
       }}
-      footer={{ count: <ListCount list={load} /> }}
+      footer={{
+        count: <ListCount list={load} />,
+        ...(totals === undefined || sums.data === null
+          ? {}
+          : { hint: totals(sums.data.sums) }),
+      }}
       isLoading={page === null && load.error === null}
       error={load.error}
       onRetry={load.reload}

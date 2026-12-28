@@ -12,6 +12,11 @@ All notable changes to this package are documented here. The format follows
 - "Yeni teklif" on a customer's "Teklifler" tab.
 - A lead whose number is a customer's says so on its page; that customer is chosen when it is converted.
 
+- "Kabulü geri al" and "Reddi geri al" on a quote (`quotes.quote.decide.reverse`): the order is cancelled and keeps its
+  number, the quote waits for its answer again and the opportunity it won is open again. "Yeniden aç" of such an
+  opportunity does the same. A later yes has an order and a summary of its own.
+- `dashboard.bar`: open opportunities, this month's sales, who is called today and what is late, each as the list it
+  opens says (`barLists`). "Bu ay kazanılan" and "Bugün aranacak" are tabs; the lists of opportunities say their total.
 - A discount of the whole quote, an amount or a rate (`quotes.quote.write` `discount`, `quotes.quote.discount`): it stands
   under the lines on the page, the quote and the order summary, "İskonto (%10)" when it is a rate. A line's own discount
   and the quote's count together for the limit that asks for a reason; a sent quote changes by a new version.

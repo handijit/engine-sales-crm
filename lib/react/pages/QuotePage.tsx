@@ -365,14 +365,14 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
 /** A quote the customer has: what it says, and what they answered. */
 const SentPage = ({ quote, reload }: PageProps): ReactElement => {
   const { print } = useEngine();
-  const { run } = useRun();
+  const { ask, run } = useRun();
   const navigation = useNavigation<Route>();
   const land = useLanding();
   const back = useBack();
   const revisions = useRevisions(quote);
-  const [dialog, setDialog] = useState<"accept" | "message" | "refuse" | null>(
-    null
-  );
+  const [dialog, setDialog] = useState<
+    "accept" | "message" | "refuse" | "reverse" | null
+  >(null);
   const { state } = quote;
   const isWaiting = state === "sent" || state === "expired";
   const pdf = {
@@ -380,6 +380,8 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
     label: "Teklifi yazdır",
     onSelect: () => print({ output: "quote", record: quote.id }),
   };
+  const isDecided = state === "accepted" || state === "rejected";
+  const takeBack = state === "accepted" ? "Kabulü geri al" : "Reddi geri al";
   const orderSummary = (): Promise<void> =>
     print({ output: "order-summary", record: quote.id });
   const revise = async (): Promise<void> => {
@@ -426,7 +428,9 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
         actions={[
           ...(isWaiting
             ? [writes("refuse", "Reddedildi", () => setDialog("refuse"))]
-            : []),
+            : isDecided
+              ? [writes("reverse", takeBack, () => setDialog("reverse"))]
+              : []),
           ...revisions.actions,
         ]}
         tabs={[
@@ -636,6 +640,27 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
           isAccepted={dialog === "accept"}
           onClose={() => setDialog(null)}
           onDone={reload}
+        />
+      )}
+      {dialog === "reverse" && (
+        <AskFirst
+          title={`${takeBack}?`}
+          description={
+            quote.order === null
+              ? "Teklif yeniden müşterinin yanıtını bekler."
+              : `Teklif yeniden müşterinin yanıtını bekler, ${quote.order.number} numaralı sipariş iptal olur, fırsat yeniden açılır.`
+          }
+          confirmLabel={takeBack}
+          onClose={() => setDialog(null)}
+          onConfirm={async () => {
+            await ask(
+              "quotes.quote.decide.reverse",
+              { id: quote.id },
+              { done: "Geri alındı; teklif yanıt bekliyor." }
+            );
+            setDialog(null);
+            reload();
+          }}
         />
       )}
       {dialog === "message" && (

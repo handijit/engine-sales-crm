@@ -34,6 +34,7 @@ import {
   PIECE,
   PRODUCT_TYPE,
   QUOTE,
+  ORDER_FROM_SQL,
   QUOTE_STATE_SQL,
   RELATED_TYPES,
 } from "@handijitcom/engine-sales-crm";
@@ -165,11 +166,7 @@ const issueOrder = (
 ): void => {
   const { documents } = services;
   const begun = data.db
-    .prepare(
-      `SELECT d.id AS id, d.version AS version FROM commercialdocument_link k
-       JOIN commercialdocument_document d ON d.id = k.target_id AND d.deleted_at IS NULL
-       WHERE k.source_id = ? AND k.kind = 'conversion'`
-    )
+    .prepare(`SELECT d.id AS id, d.version AS version FROM ${ORDER_FROM_SQL}`)
     .get(quoteId) as { id: string; version: number } | undefined;
   const order = begun ?? documents.convert([quoteId], ORDER_DOCUMENT, { date });
   documents.finalize(order.id, order.version);
@@ -300,6 +297,14 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       );
     return quote;
   };
+  const orderOf = (
+    quoteId: string
+  ): { readonly id: string; readonly number: string } | undefined =>
+    data.db
+      .prepare(
+        `SELECT d.id AS id, d.number AS number FROM ${ORDER_FROM_SQL} LIMIT 1`
+      )
+      .get(quoteId) as { id: string; number: string } | undefined;
   const opportunityOf = (quote: CommercialDocument): Opportunity =>
     opportunities.get((quote.origin as { id: string }).id) as Opportunity;
   const openOpportunity = (card: Opportunity): Opportunity => {
@@ -534,13 +539,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
       where: "document_id = ?",
       params: [quote.id],
     });
-    const order = data.db
-      .prepare(
-        `SELECT d.id AS id, d.number AS number FROM commercialdocument_link k
-         JOIN commercialdocument_document d ON d.id = k.target_id AND d.deleted_at IS NULL
-         WHERE k.source_id = ? AND k.kind = 'conversion' LIMIT 1`
-      )
-      .get(quote.id) as { id: string; number: string } | undefined;
+    const order = orderOf(quote.id);
     return {
       id: quote.id,
       version: quote.version,
@@ -856,6 +855,38 @@ const quotesModule = (world: CrmWorld): OperationTable => {
             amount: quote.totals.subtotal,
             order: quoteId,
           });
+          return pageOf(need(quoteId));
+        },
+      }),
+      /**
+       * Takes the customer's answer back: the order is cancelled and keeps its number, the quote
+       * waits again, and the opportunity it won is open again. A month that is over stays as it
+       * was: what was won is taken off today.
+       */
+      "quotes.quote.decide.reverse": operation({
+        input: z.object({ id }),
+        write: true,
+        run: ({ id: quoteId }) => {
+          const quote = need(quoteId);
+          const state = stateOf(quote, today());
+          if (state !== "accepted" && state !== "rejected")
+            throw crmError(
+              "WRONG_STATUS",
+              "Bu teklife henüz yanıt yazılmadı; geri alınacak bir şey yok."
+            );
+          const card = opportunityOf(quote);
+          requireNoOther(card.id, quoteId);
+          if (state === "accepted") {
+            const order = orderOf(quoteId);
+            if (order !== undefined)
+              documents.cancel(order.id, {
+                reason: "Teklifin kabulü geri alındı",
+                date: today(),
+              });
+          }
+          documents.setOutcome(quoteId, "considering");
+          if (state === "accepted" && card.state === "done")
+            call("sales.opportunity.reopen", { id: card.id });
           return pageOf(need(quoteId));
         },
       }),

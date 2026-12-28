@@ -6,16 +6,25 @@
 /** The company's day, asked once for a whole query and not at every row. */
 const TODAY_SQL = "(SELECT crm_today())";
 
-const quoteEvent = (kinds: string): string =>
-  `EXISTS (SELECT 1 FROM commercialdocument_event e WHERE e.document_id = t.id
-     AND e.kind IN (${kinds}))`;
+const hasEvent = (document: string, kind: string): string =>
+  `EXISTS (SELECT 1 FROM commercialdocument_event e WHERE e.document_id = ${document}.id
+     AND e.kind = '${kind}')`;
+/** The customer's last word on the quote `t`; 'considering' is one that was taken back. */
+const DECISION_SQL = `(SELECT e.kind FROM commercialdocument_event e WHERE e.document_id = t.id
+     AND e.kind IN ('accepted', 'rejected', 'lost', 'considering')
+     ORDER BY e.created_at DESC, e.id DESC LIMIT 1)`;
+/** The order of the quote `?1` that stands: `d`, reached over the link `k`. */
+const ORDER_FROM_SQL = `commercialdocument_link k
+  JOIN commercialdocument_document d ON d.id = k.target_id AND d.deleted_at IS NULL
+    AND NOT ${hasEvent("d", "cancelled")}
+  WHERE k.source_id = ?1 AND k.kind = 'conversion'`;
 
 /** A quote's state (`QuoteState`); `t` is its document. */
 const QUOTE_STATE_SQL = `CASE
   WHEN t.finalized_at IS NULL THEN 'draft'
-  WHEN ${quoteEvent("'superseded'")} THEN 'superseded'
-  WHEN ${quoteEvent("'accepted'")} THEN 'accepted'
-  WHEN ${quoteEvent("'rejected','lost'")} THEN 'rejected'
+  WHEN ${hasEvent("t", "superseded")} THEN 'superseded'
+  WHEN ${DECISION_SQL} = 'accepted' THEN 'accepted'
+  WHEN ${DECISION_SQL} IN ('rejected', 'lost') THEN 'rejected'
   WHEN t.valid_until < ${TODAY_SQL} THEN 'expired'
   ELSE 'sent' END`;
 
@@ -52,6 +61,7 @@ const labelSql = (
     .join(" ")} END`;
 
 export {
+  ORDER_FROM_SQL,
   CLOSING_MOVES_SQL,
   GOAL_ACHIEVED_SQL,
   labelSql,

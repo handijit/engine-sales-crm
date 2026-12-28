@@ -4,6 +4,7 @@ export * from "./shared/rules/periods";
 export * from "./shared/rules/rhythm";
 export * from "./shared/rules/vcard";
 export * from "./shared/rules/visits";
+export * from "./shared/bar";
 export * from "./shared/errors";
 export * from "./shared/print/templates";
 export * from "./shared/sql";

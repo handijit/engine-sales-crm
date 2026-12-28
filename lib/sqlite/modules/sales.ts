@@ -18,6 +18,7 @@ import {
   crmError,
   LOST_REASON,
   OPPORTUNITY,
+  QUOTE_STATE_SQL,
   RELATED_TYPES,
   STAGE,
   weighted,
@@ -68,6 +69,7 @@ const opportunityView = ({
       CASE WHEN f.state = 'on_hold' THEN t.reopen_date END AS reopen_date,
       report_day(t.last_contact_at) AS last_activity, ${overdue(clock.today())} AS is_overdue`,
     booleans: ["is_overdue"],
+    totals: { amount: "t.expected_amount", won_amount: "t.won_amount" },
     read: ({ id: opportunityId }) => {
       const people = data.db
         .prepare(
@@ -87,6 +89,7 @@ const opportunityView = ({
       owner: "f.owner_user_id",
       account: "f.party_id",
       decision: (value) => rangeClause("t.decision_date", value as never),
+      closed: (value) => rangeClause("f.actual_date", value as never),
       overdue: (value) =>
         value === true
           ? { sql: overdue(clock.today()), params: [] }
@@ -652,6 +655,18 @@ const salesModule = (world: CrmWorld): OperationTable => {
           const card = need(opportunityId);
           if (card.state === "open")
             throw crmError("WRONG_STATUS", "Bu fırsat zaten açık.");
+          // Won by a quote: the customer's yes is what is taken back, and it opens this one again.
+          const accepted = data.db
+            .prepare(
+              `SELECT t.id AS id FROM commercialdocument_document t
+               WHERE t.origin_type = '${RELATED_TYPES.opportunity}' AND t.origin_id = ?
+                 AND t.deleted_at IS NULL AND ${QUOTE_STATE_SQL} = 'accepted' LIMIT 1`
+            )
+            .get(opportunityId) as { id: string } | undefined;
+          if (card.state === "done" && accepted !== undefined) {
+            world.call("quotes.quote.decide.reverse", { id: accepted.id });
+            return {};
+          }
           opportunities.move(opportunityId, firstOf("open"), {
             version: card.version,
             reason: "Yeniden açıldı",

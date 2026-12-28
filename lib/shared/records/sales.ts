@@ -147,7 +147,14 @@ const OPPORTUNITY = defineRecord({
         field: "is_overdue",
         kind: "boolean",
       },
+      {
+        id: "closed",
+        label: "Kapanış",
+        field: "closed_on",
+        kind: "date-range",
+      },
     ],
+    totals: ["amount", "won_amount"],
   },
   import: {
     headers: {

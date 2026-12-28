@@ -10,7 +10,7 @@ import {
   useReadOnly,
 } from "@handijitcom/app-kit/react";
 import { endOfMonth, startOfMonth } from "@handijitcom/date";
-import { labelOf, STAGE_STATES } from "@handijitcom/engine-sales-crm";
+import { barLists, labelOf, STAGE_STATES } from "@handijitcom/engine-sales-crm";
 import {
   Button,
   formatPhone,
@@ -226,6 +226,13 @@ const Competitors = (): ReactElement => (
   />
 );
 
+const underList =
+  (words: string, field: string) =>
+  (sums: Readonly<Record<string, number>>): string =>
+    `${words} ${moneyText(sums[field] as number)}`;
+const expected = underList("Beklenen toplam", "amount");
+const won = underList("Kazanılan toplam", "won_amount");
+
 /** Fırsatlar: what may be sold, as a list or as the funnel's board. */
 const OpportunitiesPage = ({
   tab = "open",
@@ -237,7 +244,8 @@ const OpportunitiesPage = ({
   const [view, setView] = useState<View>("list");
   const [isAdding, setAdding] = useState(false);
   const today = todayIso();
-  const isEnded = tab === "won" || tab === "lost";
+  const lists = barLists(today);
+  const isEnded = tab === "won" || tab === "won-month" || tab === "lost";
   const stageCell = useStageCell();
   return (
     <>
@@ -251,7 +259,12 @@ const OpportunitiesPage = ({
           navigation.replace({ view: "opportunities", tab: next });
         }}
         tabs={[
-          { id: "open", label: "Açık", filters: { state: ["open"] } },
+          {
+            id: "open",
+            label: "Açık",
+            filters: lists.open.filters,
+            totals: expected,
+          },
           {
             id: "month",
             label: "Bu ay karar",
@@ -266,10 +279,18 @@ const OpportunitiesPage = ({
             filters: { state: ["on_hold"] },
           },
           {
+            id: "won-month",
+            label: "Bu ay kazanılan",
+            filters: lists.sales.filters,
+            sort: { field: "decision_date", direction: "desc" },
+            totals: won,
+          },
+          {
             id: "won",
             label: "Kazanılan",
             filters: { state: ["done"] },
             sort: { field: "decision_date", direction: "desc" },
+            totals: won,
           },
           {
             id: "lost",
