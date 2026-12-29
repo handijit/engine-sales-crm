@@ -147,11 +147,11 @@ it("cuts no list by a limit of a screen's own", () => {
         ...readFileSync(resolve(LIB, file), "utf8").matchAll(/limit: (\w+)/g),
       ].map(([, limit]) => ({ file, limit }))
     )
-    // One row is read for its count alone, two to see whether there is only one; a picker's list is
-    // searched as it is typed in.
+    // One row is read for its count alone, two to see whether there is only one; a picker's list and
+    // the customers a new name may be are searched as it is typed in.
     .filter(
       ({ file, limit }) =>
-        limit !== "1" && limit !== "2" && !/fields|picker/.test(file)
+        limit !== "1" && limit !== "2" && !/fields|picker|known/.test(file)
     );
   expect(limits).toEqual([]);
 });

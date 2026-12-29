@@ -390,8 +390,9 @@ const quotesModule = (world: CrmWorld): OperationTable => {
              AND ((v.related_type = '${RELATED_TYPES.opportunity}' AND v.related_id = o.id)
                OR (v.related_type = '${RELATED_TYPES.quote}' AND v.related_id = ?2)))
            AND NOT EXISTS (SELECT 1 FROM attachment_document x WHERE x.deleted_at IS NULL
-             AND ((x.entity_type = '${RELATED_TYPES.opportunity}' AND x.entity_id = o.id)
-               OR (x.entity_type = '${RELATED_TYPES.quote}' AND x.entity_id = ?2)))
+             AND x.entity_type = '${RELATED_TYPES.opportunity}' AND x.entity_id = o.id)
+           AND NOT EXISTS (SELECT 1 FROM attachment_document x WHERE x.deleted_at IS NULL
+             AND x.entity_type = '${RELATED_TYPES.quote}' AND x.entity_id = ?2)
            AND NOT EXISTS (SELECT 1 FROM opportunity_contact_role r
              WHERE r.opportunity_id = o.id AND r.deleted_at IS NULL)`
       )

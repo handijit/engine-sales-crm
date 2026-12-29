@@ -318,7 +318,14 @@ it.runIf(process.env["VOLUME"] === "1")(
       "party.account",
       "activities.activity",
       "sales.opportunity",
+      "sales.stage",
+      "quotes.quote",
+      "leads.lead",
+      "leads.source",
+      "goals.goal",
       "followups.followup",
+      "followups.contract-term",
+      "catalog.product",
     ])
       timed(`list ${channel}`, 500, () => team.list(channel));
     timed("list with a search", 500, () =>

@@ -44,8 +44,9 @@ const lateOf = (now: string): string =>
 const sourceRecord = ({ data }: CrmWorld): RecordService =>
   tableRecord(data, {
     table: CRM_TABLE.lead_source,
-    select: `t.name AS name, t.active AS active, (SELECT count(*) FROM crm_lead l
-      WHERE l.source_id = t.id AND l.deleted_at IS NULL) AS lead_count`,
+    joins: `LEFT JOIN (SELECT source_id, count(*) AS leads FROM crm_lead
+      WHERE deleted_at IS NULL GROUP BY source_id) l ON l.source_id = t.id`,
+    select: `t.name AS name, t.active AS active, coalesce(l.leads, 0) AS lead_count`,
     booleans: ["active"],
     filters: { active: "t.active" },
     keys: { name: "name_key" },

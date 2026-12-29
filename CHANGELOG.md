@@ -23,6 +23,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- The lists of goals, stages and lead sources read each closing, opportunity and lead at most once, not for every row.
 - "Takip" shows its row buttons whole in a small window: the end of the contract is said once, in "Neden".
 - Every screen stays open in its own tab, as it was left: its search, its filters and what is typed. Under every screen
   stands a bar of figures (open deals, this month's sales, today's calls, late tasks), each opening the list it is of.

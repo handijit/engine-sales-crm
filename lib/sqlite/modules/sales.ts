@@ -281,10 +281,12 @@ const stageRecord = (world: CrmWorld): RecordService => {
   const { data, services } = world;
   const record = tableRecord(data, {
     table: CRM_TABLE.stage,
+    joins: `LEFT JOIN (SELECT f.stage AS stage, count(*) AS held FROM opportunity_opportunity o
+      JOIN casefile_file f ON f.id = o.file_id
+      WHERE o.deleted_at IS NULL GROUP BY f.stage) h ON h.stage = t.stage_key`,
     select: `t.name AS name, t.probability AS probability, t.sort_order AS sort_order,
       t.needs_quote AS needs_quote, t.state AS state, t.stage_key AS stage_key,
-      (SELECT count(*) FROM opportunity_opportunity o JOIN casefile_file f ON f.id = o.file_id
-        WHERE f.stage = t.stage_key AND o.deleted_at IS NULL) AS open_count`,
+      coalesce(h.held, 0) AS open_count`,
     booleans: ["needs_quote"],
     keys: { name: "name_key" },
     sorts: {

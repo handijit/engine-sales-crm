@@ -37,11 +37,18 @@ const CLOSING_MOVES_SQL = `(SELECT k.*, k.closed_on AS day, 1 AS sign FROM crm_c
   UNION ALL SELECT k.*, k.reopened_on AS day, -1 AS sign FROM crm_closing k
     WHERE k.deleted_at IS NULL AND k.reopened_on > k.closed_on)`;
 
-/** What a target's person, or the whole team, won in its days; `t` is the target. */
-const GOAL_ACHIEVED_SQL = `(SELECT coalesce(sum(m.sign * m.amount), 0) FROM ${CLOSING_MOVES_SQL} m
-  WHERE m.state = 'done' AND m.day BETWEEN t.starts_on AND t.ends_on
-    AND (t.subject_type = 'data.company' OR m.owner_id = t.subject_id)
-    AND (t.product_group IS NULL OR m.product_group_id = t.product_group))`;
+/** What a target's person, or the whole team, moved in its days by one side of `CLOSING_MOVES_SQL`. */
+const goalSumSql = (day: string, stands: string): string =>
+  `coalesce((SELECT sum(k.amount) FROM crm_closing k
+    WHERE k.deleted_at IS NULL AND k.${day} BETWEEN t.starts_on AND t.ends_on AND ${stands}
+      AND k.state = 'done' AND (t.subject_type = 'data.company' OR k.owner_id = t.subject_id)
+      AND (t.product_group IS NULL OR k.product_group_id = t.product_group)), 0)`;
+/**
+ * What a target's person, or the whole team, won in its days (`CLOSING_MOVES_SQL`); `t` is the
+ * target. Each side is asked by its own day: every target reads its own days, not every closing.
+ */
+const GOAL_ACHIEVED_SQL = `(${goalSumSql("closed_on", "k.reopened_on IS NOT k.closed_on")}
+  - ${goalSumSql("reopened_on", "k.reopened_on > k.closed_on")})`;
 
 /** A talk with the customer that took place. */
 const TALKED_SQL =
