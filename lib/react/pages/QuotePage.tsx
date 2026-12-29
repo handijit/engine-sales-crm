@@ -367,7 +367,10 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
             await ask(
               "quotes.quote:remove",
               { id: quote.id, version: draft.version },
-              { done: "Taslak silindi.", onUndone: reload }
+              {
+                done: "Taslak silindi.",
+                undoneTo: { view: "quote", id: quote.id },
+              }
             );
             guard.release();
             land(

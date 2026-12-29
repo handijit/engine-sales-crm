@@ -96,3 +96,31 @@ it("closes the window of a new lead, and goes back to the list from one deleted"
     within(strip()).queryByRole("button", { name: /Ali Vural/ })
   ).toBeNull();
 });
+
+it("opens a deleted draft again from the notice, whatever screen is on view", async () => {
+  const team = createTeam();
+  team.quote(
+    team.opportunity(team.customer("Arısan Gıda"), team.person("Elif Aksoy")),
+    [{ description: "Raf", unitPrice: 100_00 }]
+  );
+  await openProgram("Teklifler", { team });
+  const row = await within(pane()).findAllByText(/Arısan Gıda|Raf/);
+  fireEvent.click(row[0]!);
+  await click("Diğer işlemler");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /sil$/i }));
+  fireEvent.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: "Taslağı sil",
+    })
+  );
+  await screen.findByText("Taslak silindi.");
+  fireEvent.click(screen.getByRole("link", { name: "Raporlar" }));
+  await screen.findByRole("heading", { name: "Raporlar" });
+  fireEvent.click(await screen.findByRole("button", { name: "Geri al" }));
+  await waitFor(() => {
+    expect(
+      within(pane()).queryByRole("button", { name: "Diğer işlemler" })
+    ).not.toBeNull();
+  });
+  expect(team.list("quotes.quote")).toHaveLength(1);
+});

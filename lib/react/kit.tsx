@@ -6,7 +6,7 @@ import {
   useLoad,
   useTakenBack,
 } from "@handijitcom/app-kit/program-react";
-import { useOnScreen } from "@handijitcom/app-kit/react";
+import { useOnScreen, useShellNavigate } from "@handijitcom/app-kit/react";
 import { instantToZonedTime } from "@handijitcom/date";
 import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import { StatusBadge, toast } from "@handijitcom/ui";
@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { Route } from "./routes";
 
 /** A record list's page as `<record>:list` answers it. */
 type Page<Row> = { readonly rows: readonly Row[]; readonly total: number };
@@ -93,6 +94,8 @@ type RunOptions = {
   readonly done?: string;
   /** Offers "Geri al" beside the message; what is read again after it. */
   readonly onUndone?: () => void;
+  /** What is written stands for a record that went: "Geri al" opens its page again. */
+  readonly undoneTo?: Route;
 };
 
 /**
@@ -119,12 +122,17 @@ const useRun = (): {
   const running = useRef(false);
   const lastStep = async (): Promise<number | null> =>
     (await call<{ step: number } | null>("core.undo.peek"))?.step ?? null;
-  const undo = async (step: number, onUndone: () => void): Promise<void> => {
+  const openFromNotice = useShellNavigate<Route>();
+  const undo = async (
+    step: number,
+    { onUndone, undoneTo }: RunOptions
+  ): Promise<void> => {
     try {
       const { label } = await call<{ label: string }>("core.undo", { step });
       toast.success(`Geri alındı: ${label}.`);
       // From another screen, or once the dialog is closed, whatever is open now is read again.
-      if (isOnScreen()) onUndone();
+      if (undoneTo !== undefined) openFromNotice(undoneTo);
+      else if (isOnScreen()) onUndone?.();
       else takenBack();
     } catch (error) {
       toast.error(sayError(error));
@@ -133,22 +141,23 @@ const useRun = (): {
   const ask = async <T,>(
     channel: string,
     input?: unknown,
-    { done, onUndone }: RunOptions = {}
+    options: RunOptions = {}
   ): Promise<T> => {
-    const before = onUndone === undefined ? null : await lastStep();
+    const { done, onUndone, undoneTo } = options;
+    const canUndo = onUndone !== undefined || undoneTo !== undefined;
+    const before = canUndo ? await lastStep() : null;
     const answer = await call<T>(channel, input);
     // The write is done: a step that cannot be read only leaves "Geri al" out.
-    const step =
-      onUndone === undefined ? null : await lastStep().catch(() => null);
+    const step = canUndo ? await lastStep().catch(() => null) : null;
     if (done !== undefined)
       toast.success(
         done,
-        onUndone === undefined || step === null || step === before
+        step === null || step === before
           ? {}
           : {
               action: {
                 label: "Geri al",
-                onClick: () => void undo(step, onUndone),
+                onClick: () => void undo(step, options),
               },
             }
       );
