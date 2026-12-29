@@ -23,6 +23,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- "Takip" shows its row buttons whole in a small window: the end of the contract is said once, in "Neden".
 - Every screen stays open in its own tab, as it was left: its search, its filters and what is typed. Under every screen
   stands a bar of figures (open deals, this month's sales, today's calls, late tasks), each opening the list it is of.
 - A deleted lead's, customer's or deal's tab goes back to its list.

@@ -299,29 +299,18 @@ const FollowupsPage = ({
             isSortable: true,
             render: (row) => dayText(row.due_on),
           },
-          {
-            key: "phone",
-            label: "Telefon",
-            render: (row) =>
-              row.phone === null ? "–" : formatPhone(row.phone),
-          },
-          {
-            key: "owner",
-            label: "Sorumlu",
-            render: (row) => row.owner_name ?? "Yok",
-          },
-          {
-            key: "contract_ends_on",
-            label: "Sözleşme bitişi",
-            render: (row) => dayText(row.contract_ends_on),
-          },
+          // Before what may be scrolled to: a row's buttons are never cut by the edge.
           {
             key: "actions",
             srLabel: "İşlemler",
             align: "end",
             render: (row) => {
               if (row.status !== "open") return null;
-              const act = (kind: Dialog["kind"], label: string) => (
+              const act = (
+                kind: Dialog["kind"],
+                label: string,
+                text = label
+              ) => (
                 <WriteButton
                   type="button"
                   variant={
@@ -335,17 +324,29 @@ const FollowupsPage = ({
                     setDialog({ kind, row });
                   }}
                 >
-                  {label}
+                  {text}
                 </WriteButton>
               );
               return (
                 <div className="crm-row-acts">
                   {act("called", "Arandı")}
-                  {row.reason === "renewal" && act("message", "WhatsApp'ı aç")}
+                  {row.reason === "renewal" &&
+                    act("message", "WhatsApp'ı aç", "WhatsApp")}
                   {act("dismiss", "Vazgeç")}
                 </div>
               );
             },
+          },
+          {
+            key: "phone",
+            label: "Telefon",
+            render: (row) =>
+              row.phone === null ? "–" : formatPhone(row.phone),
+          },
+          {
+            key: "owner",
+            label: "Sorumlu",
+            render: (row) => row.owner_name ?? "Yok",
           },
         ]}
       />
