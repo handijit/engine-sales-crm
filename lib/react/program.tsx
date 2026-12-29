@@ -19,6 +19,7 @@ import type { CrmProgramDefinition } from "@handijitcom/engine-sales-crm";
 import { useMemo } from "react";
 import type { FC, ReactNode } from "react";
 
+import { BAR } from "./bar";
 import { HELP } from "./help";
 import { DeskContext } from "./kit";
 import type { Desk } from "./kit";
@@ -40,6 +41,7 @@ import { ReportDetailScreen, ReportsScreen } from "./pages/ReportsScreen";
 import { SettingsScreen } from "./pages/SettingsScreen";
 import { StaffListPage, StaffPage } from "./pages/StaffPages";
 import { TodayPage } from "./pages/TodayPage";
+import { isWriteRoute } from "./routes";
 import type { Route } from "./routes";
 import { TOURS } from "./tours";
 
@@ -169,6 +171,9 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
       initial={{ view: "today" }}
       items={items}
       settings={SETTINGS_ITEM}
+      tabs
+      bar={BAR}
+      isWriteRoute={isWriteRoute}
       search={
         <ProgramSearch<Route>
           routeOf={routeOf}

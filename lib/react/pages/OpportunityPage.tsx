@@ -368,7 +368,7 @@ const OpportunityPage = ({
               { id, version: opportunity.version },
               { done: "Fırsat silindi." }
             );
-            land({ view: "opportunities" });
+            land({ view: "opportunities" }, "replace");
           }}
         />
       )}

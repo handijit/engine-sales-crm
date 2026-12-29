@@ -5,7 +5,7 @@ import {
   useLoad,
   useMoreList,
 } from "@handijitcom/app-kit/program-react";
-import { ListPage } from "@handijitcom/app-kit/react";
+import { ListPage, useTabState } from "@handijitcom/app-kit/react";
 import { DataTable } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
@@ -97,7 +97,7 @@ const RecordList = <Row extends { readonly id: string }, Id extends string>({
   title,
 }: RecordListProps<Row, Id>): ReactElement => {
   const { call } = useEngine();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useTabState("search", "");
   const settled = useSettled(search.trim());
   const [owner, setOwner] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort | null>(null);

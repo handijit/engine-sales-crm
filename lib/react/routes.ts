@@ -78,6 +78,14 @@ type Route =
   | { readonly view: "import-cards" }
   | { readonly view: "settings"; readonly section?: SettingsSectionId };
 
+const WRITE_VIEWS: ReadonlySet<Route["view"]> = new Set([
+  "import",
+  "import-cards",
+  "lead-convert",
+]);
+/** The pages that are a form from the start: a read-only program opens none of them. */
+const isWriteRoute = ({ view }: Route): boolean => WRITE_VIEWS.has(view);
+
 export type {
   AccountPageTab,
   AccountsTab,
@@ -93,3 +101,4 @@ export type {
   Route,
   StaffTab,
 };
+export { isWriteRoute };

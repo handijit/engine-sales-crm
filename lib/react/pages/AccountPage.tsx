@@ -364,7 +364,7 @@ const AccountPage = ({
               { id, version: account.version },
               { done: "Müşteri silindi." }
             );
-            land({ view: "accounts" });
+            land({ view: "accounts" }, "replace");
           }}
         />
       )}

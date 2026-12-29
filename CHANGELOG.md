@@ -23,6 +23,10 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- Every screen stays open in its own tab, as it was left: its search, its filters and what is typed. Under every screen
+  stands a bar of figures (open deals, this month's sales, today's calls, late tasks), each opening the list it is of.
+- A deleted lead's, customer's or deal's tab goes back to its list.
+- Needs app-kit 8.34 and React 19.2.
 - Ürün ve hizmetler opens with its first tab, Tümü.
 - The lists tell the work without the record being opened: the customer and what was offered first, then the amount, the
   discount and the state, then days, telephones and who is responsible. New fields: `work`, `account_phone`, `discount`,

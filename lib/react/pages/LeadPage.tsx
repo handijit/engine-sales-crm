@@ -328,7 +328,7 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
               { id, version: lead.version },
               { done: "Aday silindi." }
             );
-            land({ view: "leads" });
+            land({ view: "leads" }, "replace");
           }}
         />
       )}

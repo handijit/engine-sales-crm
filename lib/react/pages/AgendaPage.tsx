@@ -9,6 +9,7 @@ import {
   CalendarBoard,
   useNavigation,
   useReadOnly,
+  useTabState,
 } from "@handijitcom/app-kit/react";
 import {
   ACTIVITY_KINDS,
@@ -89,8 +90,8 @@ const AgendaCalendar = ({
   const { run } = useRun();
   const isReadOnly = useReadOnly() !== null;
   const today = todayIso();
-  const [day, setDay] = useState(today);
-  const [view, setView] = useState<CalendarRangeView>("week");
+  const [day, setDay] = useTabState("day", today);
+  const [view, setView] = useTabState<CalendarRangeView>("view", "week");
   const days = calendarDays(view, day, today).map(({ date }) => date);
   const load = useLoad(
     () =>
