@@ -191,10 +191,11 @@ const Choices = ({
   readonly options: readonly (Option & { readonly hint: string })[];
 }): ReactElement => (
   <Entry label={label} error={error}>
-    {({ id, ...aria }) => (
+    {({ id, required, ...aria }) => (
       <div
         {...aria}
         id={id}
+        aria-required={required}
         className="crm-choices"
         role="radiogroup"
         aria-label={label}

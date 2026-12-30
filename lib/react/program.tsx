@@ -81,6 +81,13 @@ const routeOf = ({ id: found, kind }: SearchHit): Route | null => {
   }
 };
 
+/** What a route asks of its page: all of it but the page's own name. */
+const askedOf = <Asked extends Route>(route: Asked): Omit<Asked, "view"> => {
+  const asked: Omit<Asked, "view"> & { view?: unknown } = { ...route };
+  delete asked.view;
+  return asked;
+};
+
 /** A whole program on the engine: app-kit's frame with the program's menu and screens. */
 const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
   const glyph = program.glyph as ProgramFrameProps<Route>["glyph"];
@@ -116,33 +123,33 @@ const CrmProgram: FC<CrmProgramProps> = ({ program, bridge }) => {
       case "today":
         return <TodayPage />;
       case "agenda":
-        return <AgendaPage {...route} />;
+        return <AgendaPage {...askedOf(route)} />;
       case "leads":
-        return <LeadsPage {...route} />;
+        return <LeadsPage {...askedOf(route)} />;
       case "lead":
         return <LeadPage key={route.id} id={route.id} />;
       case "lead-convert":
         return <LeadConvertPage key={route.id} id={route.id} />;
       case "accounts":
-        return <AccountsPage {...route} />;
+        return <AccountsPage {...askedOf(route)} />;
       case "account":
-        return <AccountPage key={route.id} {...route} />;
+        return <AccountPage key={route.id} {...askedOf(route)} />;
       case "opportunities":
-        return <OpportunitiesPage {...route} />;
+        return <OpportunitiesPage {...askedOf(route)} />;
       case "opportunity":
-        return <OpportunityPage key={route.id} {...route} />;
+        return <OpportunityPage key={route.id} {...askedOf(route)} />;
       case "quotes":
-        return <QuotesPage {...route} />;
+        return <QuotesPage {...askedOf(route)} />;
       case "quote":
         return <QuotePage key={route.id} id={route.id} />;
       case "followups":
-        return <FollowupsPage {...route} />;
+        return <FollowupsPage {...askedOf(route)} />;
       case "catalog":
-        return <CatalogPage {...route} />;
+        return <CatalogPage {...askedOf(route)} />;
       case "product":
         return <ProductPage key={route.id} id={route.id} />;
       case "staff-list":
-        return <StaffListPage {...route} />;
+        return <StaffListPage {...askedOf(route)} />;
       case "staff":
         return <StaffPage key={route.id} id={route.id} />;
       case "reports":
