@@ -56,6 +56,10 @@ All notable changes to this package are documented here. The format follows
   @handijitcom/domain-employee ^1.10.0, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.31.1 and
   @handijitcom/ui ^4.31.0.
 
+### Fixed
+
+- An activity looked at over a list no longer waits there after its customer, lead, opportunity or quote was opened from it.
+
 ## [1.1.4] - 2026-12-27
 
 ### Changed

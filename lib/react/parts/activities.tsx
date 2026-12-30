@@ -159,7 +159,15 @@ const ActivityDrawer = ({
     route: Route
   ): ReactElement | null =>
     label === null || label === undefined ? null : (
-      <RecordLink onOpen={() => navigation.navigate(route)}>{label}</RecordLink>
+      <RecordLink
+        onOpen={() => {
+          // The list under it stays in its tab: come back to, it does not have the drawer over it.
+          onClose();
+          navigation.navigate(route);
+        }}
+      >
+        {label}
+      </RecordLink>
     );
   return (
     <>
