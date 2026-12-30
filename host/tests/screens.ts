@@ -72,7 +72,11 @@ const SCREENS: Screen[] = [
     name: "Ajanda: takvim",
     open: async (page) => {
       await at("Ajanda", "Bu hafta")(page);
-      await asPage(page).getByText("Takvim", { exact: true }).first().click();
+      await asPage(page)
+        .getByText("Takvim", { exact: true })
+        .filter({ visible: true })
+        .first()
+        .click();
     },
   },
   {
@@ -140,7 +144,7 @@ const SCREENS: Screen[] = [
   },
   {
     name: "Müşteriler",
-    open: { menu: "Müşteriler" },
+    open: at("Müşteriler", "Tümü"),
     tabs: ["Tümü", "Yetkililer", "Etiketler"],
     dialogs: [dialog("Yeni müşteri")],
   },
@@ -194,7 +198,11 @@ const SCREENS: Screen[] = [
     name: "Fırsatlar: pano",
     open: async (page) => {
       await at("Fırsatlar", "Açık")(page);
-      await asPage(page).getByText("Pano", { exact: true }).first().click();
+      await asPage(page)
+        .getByText("Pano", { exact: true })
+        .filter({ visible: true })
+        .first()
+        .click();
     },
   },
   ...[

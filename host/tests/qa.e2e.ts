@@ -17,6 +17,7 @@ import type { QaDefinition, QaPage } from "@handijitcom/qa";
 import { test } from "@playwright/test";
 
 import { PROGRAM } from "../program";
+import { pressedOf } from "./buttons";
 import { answerDialogs, menu, settings, tab } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 import { asPage, click, screens } from "./screens";
@@ -27,12 +28,19 @@ const ROOT = join(import.meta.dirname, "../..");
 const REPORTS = join(import.meta.dirname, "../qa-report");
 const ENGINE = engineOf(ROOT);
 
+/** Where a figure of the bar lands: on its list, whatever it reads that day. */
+const FIGURES: readonly (readonly [RegExp, string])[] = [
+  [/^Açık fırsat [\d•−-]/u, "Fırsatlar"],
+  [/^Bu ayki satış [\d•−-]/u, "Fırsatlar"],
+  [/^Bugün aranacak [\d•−-]/u, "Ajanda"],
+  [/^Geciken görev [\d•−-]/u, "Ajanda"],
+];
 /**
  * Where a button leads that is not named after its page: a home page's box is a count, its list a
  * filter of a menu's page; an opportunity's quote opens under Teklifler, and a lead turned into a
  * customer at its opportunity.
  */
-const TARGETS = {
+const NAMED = {
   Dönüştür: "Fırsatlar",
   "Teklif hazırla": "Teklifler",
   "Teklifi aç": "Teklifler",
@@ -49,6 +57,11 @@ const TARGETS = {
     )
   ),
 };
+const TARGETS = new Proxy<Record<string, string>>(NAMED, {
+  get: (named, label) =>
+    named[String(label)] ??
+    FIGURES.find(([begins]) => begins.test(String(label)))?.[1],
+});
 
 const HOME: QaDefinition["routes"] = [
   { name: "Bugün", open: { menu: "Bugün" } },
@@ -119,7 +132,11 @@ test("QA guided tours", () =>
     routes: HOME,
     tours: {
       open: (page: QaPage) =>
-        asPage(page).getByText("Yardım", { exact: true }).first().click(),
+        asPage(page)
+          .getByText("Yardım", { exact: true })
+          .filter({ visible: true })
+          .first()
+          .click(),
     },
     checks: ["tours"],
   }));
@@ -187,14 +204,13 @@ test("QA gates of the read-only program", () =>
 
 // Every button of every screen, a few screens at a time: pressing them changes the data, so each
 // group starts on a sample of its own.
-const GROUP = 5;
 const ALL = screens({ hasDialogs: true });
-for (let from = 0; from < ALL.length; from += GROUP) {
-  const group = ALL.slice(from, from + GROUP);
+for (const [at, { buttons, routes: group }] of pressedOf(ALL).entries()) {
   test(`QA buttons: ${group.map(({ name }) => name).join(", ")}`, () =>
-    run(`buttons-${String(from / GROUP)}`, {
+    run(`buttons-${String(at)}`, {
       ...ONCE,
       routes: group,
+      buttons,
       checks: ["buttons"],
     }));
 }

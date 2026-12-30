@@ -99,7 +99,7 @@ test("the program is read-only while its license is not valid", async () => {
     });
   await open("Ajanda", "Gecikmiş");
   await greyed("Sonucu yaz");
-  await openLink(page.locator("tbody tr").first());
+  await openLink(page.locator("tbody tr").filter({ visible: true }).first());
   await greyed("Değiştir");
   await greyed("İptal et");
   await closeDrawer(page);

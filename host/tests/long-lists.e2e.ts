@@ -66,7 +66,11 @@ test("every row of a long list comes onto the screen", async () => {
 
   await test.step("the board leads to the list", async () => {
     await menu(page, "Fırsatlar");
-    await page.getByText("Pano", { exact: true }).first().click();
+    await page
+      .getByText("Pano", { exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
     await expect(
       page.getByText(/\d{3} fırsat; karar tarihi en yakın 50 tanesi/)
     ).toBeVisible();

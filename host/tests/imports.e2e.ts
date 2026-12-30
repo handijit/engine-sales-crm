@@ -169,7 +169,7 @@ test("an act taken back from another screen is read again there", async () => {
   const { app, page } = await start();
   await menu(page, "Adaylar");
   await tab(page, "Yeni");
-  await openLink(page.locator("tbody tr").first());
+  await openLink(page.locator("tbody tr").filter({ visible: true }).first());
   await choose(page, "Ele");
   await dialog(page).getByRole("textbox").first().fill("Bütçesi yok");
   await button(dialog(page), /^Ele/).click();

@@ -154,7 +154,11 @@ export const TASKS: readonly TaskSpec[] = [
     budget: { clicks: 3 },
     run: async (page) => {
       const own = asPage(page);
-      await own.getByText("Ekibin hedefi").first().waitFor();
+      await own
+        .getByText("Ekibin hedefi")
+        .filter({ visible: true })
+        .first()
+        .waitFor();
       await menu(own, "Personel");
       await tab(own, "Hedefler");
       await own.getByRole("columnheader", { name: "Gerçekleşen" }).waitFor();
