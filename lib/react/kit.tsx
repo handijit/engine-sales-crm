@@ -6,12 +6,17 @@ import {
   useLoad,
   useTakenBack,
 } from "@handijitcom/app-kit/program-react";
-import { useOnScreen, useShellNavigate } from "@handijitcom/app-kit/react";
+import {
+  Fact,
+  Facts,
+  useOnScreen,
+  useShellNavigate,
+} from "@handijitcom/app-kit/react";
 import { instantToZonedTime } from "@handijitcom/date";
 import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import { StatusBadge, toast } from "@handijitcom/ui";
 import type { StatusTone } from "@handijitcom/ui";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import {
   createContext,
   useContext,
@@ -60,33 +65,6 @@ type Call = ReturnType<typeof useEngine>["call"];
 type State = { readonly label: string; readonly tone: StatusTone };
 const Badge = ({ label, tone }: State): ReactElement => (
   <StatusBadge tone={tone}>{label}</StatusBadge>
-);
-
-/** The facts of a card, side by side as far as they fit. */
-const Facts = ({
-  children,
-}: {
-  readonly children: ReactNode;
-}): ReactElement => <dl className="crm-facts">{children}</dl>;
-
-/** A fact: its name over its value, "–" when there is none; a wide one has its own line. */
-const Fact = ({
-  children,
-  isWide = false,
-  label,
-}: {
-  readonly label: string;
-  readonly children: ReactNode;
-  readonly isWide?: boolean;
-}): ReactElement => (
-  <div
-    className={
-      isWide ? "crm-facts__fact crm-facts__fact--wide" : "crm-facts__fact"
-    }
-  >
-    <dt>{label}</dt>
-    <dd>{children === null || children === "" ? "–" : children}</dd>
-  </div>
 );
 
 type RunOptions = {

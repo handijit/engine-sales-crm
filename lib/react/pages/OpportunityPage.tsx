@@ -246,7 +246,7 @@ const OpportunityPage = ({
             id: "summary",
             label: "Özet",
             content: (
-              <Facts>
+              <Facts isOptional>
                 <Fact label={term("account")}>
                   <Go to={{ view: "account", id: opportunity.account }}>
                     {opportunity.account_name}
@@ -257,20 +257,26 @@ const OpportunityPage = ({
                 </Fact>
                 <Fact label="Sorumlu">{opportunity.owner_name}</Fact>
                 <Fact label="Beklenen tutar (KDV hariç)">
-                  {moneyText(opportunity.amount)}
+                  {opportunity.amount === null
+                    ? null
+                    : moneyText(opportunity.amount)}
                 </Fact>
                 <Fact label="Olasılık">
                   {formatPct(opportunity.probability as never)}
                 </Fact>
                 <Fact label="Karar tarihi">
-                  {dayText(opportunity.decision_date)}
+                  {opportunity.decision_date === null
+                    ? null
+                    : dayText(opportunity.decision_date)}
                 </Fact>
                 <Fact label={term("productGroup")}>
                   {opportunity.product_group_name}
                 </Fact>
                 <Fact label="Nereden geldi">{opportunity.source}</Fact>
                 <Fact label="Son aktivite">
-                  {dayText(opportunity.last_activity)}
+                  {opportunity.last_activity === null
+                    ? null
+                    : dayText(opportunity.last_activity)}
                 </Fact>
                 {state === "on_hold" && (
                   <Fact label="Yeniden açılma günü">

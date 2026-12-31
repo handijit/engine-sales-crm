@@ -23,6 +23,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- A record's summary leaves out what was never written instead of a row of "–"; the facts are app-kit's own list.
 - The lists of goals, stages and lead sources read each closing, opportunity and lead at most once, not for every row.
 - "Takip" shows its row buttons whole in a small window: the end of the contract is said once, in "Neden".
 - Every screen stays open in its own tab, as it was left: its search, its filters and what is typed. Under every screen
@@ -52,9 +53,10 @@ All notable changes to this package are documented here. The format follows
 - A quote and an order summary are printed without a VAT column: the totals have a row for each rate ("KDV %20"). Papers
   sent before stay as they were. "Belge seçenekleri" no longer asks for the VAT.
 - An order summary is headed by the order's own number and day, and says the quote's number beside them.
-- Requires @handijitcom/domain-commercial-document ^2.30.0, @handijitcom/domain-party ^1.26.0,
-  @handijitcom/domain-employee ^1.10.0, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.31.1 and
-  @handijitcom/ui ^4.31.0.
+- Requires @handijitcom/electron ^2.10.0, @handijitcom/report ^1.10.0.
+- Requires @handijitcom/domain-commercial-document ^2.32.0, @handijitcom/domain-party ^1.28.2,
+  @handijitcom/domain-employee ^1.11.0, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.39.0 and
+  @handijitcom/ui ^4.35.1.
 
 ### Fixed
 

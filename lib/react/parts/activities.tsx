@@ -226,13 +226,19 @@ const ActivityDrawer = ({
         {load.error !== null && <Alert tone="danger">{load.error}</Alert>}
         {activity === null ? null : (
           <div className="crm-stack">
-            <Facts>
+            <Facts isOptional>
               <Fact label="Tür">{labelOf(ACTIVITY_KINDS, activity.kind)}</Fact>
               <Fact label="Durum">
                 <Badge {...activityState(activity)} />
               </Fact>
-              <Fact label="Tarih ve saat">{momentText(activity.due_at)}</Fact>
-              <Fact label="Yapıldı">{momentText(activity.done_at)}</Fact>
+              <Fact label="Tarih ve saat">
+                {activity.due_at === null ? null : momentText(activity.due_at)}
+              </Fact>
+              <Fact label="Yapıldı">
+                {activity.done_at === null
+                  ? null
+                  : momentText(activity.done_at)}
+              </Fact>
               <Fact label={term("account")}>
                 {activity.account === null
                   ? null

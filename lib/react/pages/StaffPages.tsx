@@ -306,14 +306,18 @@ const StaffPage = ({ id }: { readonly id: string }): ReactElement => {
             label: "Özet",
             content:
               data === null ? null : (
-                <Facts>
+                <Facts isOptional>
                   <Fact label="Telefon">
                     {data.person.phone === null
                       ? null
                       : formatPhone(data.person.phone)}
                   </Fact>
                   <Fact label="E-posta">{data.person.email}</Fact>
-                  <Fact label="İşe giriş">{dayText(data.person.hired_on)}</Fact>
+                  <Fact label="İşe giriş">
+                    {data.person.hired_on === null
+                      ? null
+                      : dayText(data.person.hired_on)}
+                  </Fact>
                   {!data.person.active && (
                     <Fact label="Çıkış">{dayText(data.person.left_on)}</Fact>
                   )}

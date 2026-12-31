@@ -231,7 +231,7 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
                     . Aynı kişiyse “Müşteriye dönüştür” derken onu seçin.
                   </Alert>
                 )}
-                <Facts>
+                <Facts isOptional>
                   <Fact label="Firma">{lead.company_name}</Fact>
                   <Fact label="Kişi">{lead.person_name}</Fact>
                   <Fact label="Telefon">

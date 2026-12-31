@@ -233,7 +233,7 @@ const AccountPage = ({
             id: "summary",
             label: "Özet",
             content: (
-              <Facts>
+              <Facts isOptional>
                 <Fact label="Tür">{labelOf(ACCOUNT_KINDS, account.kind)}</Fact>
                 <Fact label="Telefon">
                   {account.phone === null ? null : formatPhone(account.phone)}
@@ -242,7 +242,11 @@ const AccountPage = ({
                 <Fact label="Sorumlu">{account.owner_name}</Fact>
                 <Fact label="Sektör">{account.sector}</Fact>
                 <Fact label="Nereden geldi">{account.source}</Fact>
-                <Fact label="Son temas">{dayText(account.last_contact)}</Fact>
+                <Fact label="Son temas">
+                  {account.last_contact === null
+                    ? null
+                    : dayText(account.last_contact)}
+                </Fact>
                 <Fact label="Açık fırsat">
                   {String(account.open_opportunities)}
                 </Fact>

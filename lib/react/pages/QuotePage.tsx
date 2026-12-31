@@ -493,9 +493,13 @@ const SentPage = ({ quote, reload }: PageProps): ReactElement => {
                       : "Gönderilen teklif olduğu gibi kalır; değişiklik yeni sürümünde yapılır."}
                   </Alert>
                 )}
-                <Facts>
+                <Facts isOptional>
                   <Fact label="Tarih">{dayText(quote.date)}</Fact>
-                  <Fact label="Geçerlilik">{dayText(quote.validUntil)}</Fact>
+                  <Fact label="Geçerlilik">
+                    {quote.validUntil === null
+                      ? null
+                      : dayText(quote.validUntil)}
+                  </Fact>
                   <Fact label="Ödeme şartı">{quote.paymentTerms}</Fact>
                   <Fact label="Teslim şartı">{quote.deliveryTerms}</Fact>
                   {quote.order !== null && (
