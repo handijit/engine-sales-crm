@@ -23,6 +23,8 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- A quote turned down, a lead dropped and a discount over the limit do without their reason: the record says "Neden
+  yazılmadı". The limit is still said before the quote goes.
 - A record's summary leaves out what was never written instead of a row of "–"; the facts are app-kit's own list.
 - The lists of goals, stages and lead sources read each closing, opportunity and lead at most once, not for every row.
 - "Takip" shows its row buttons whole in a small window: the end of the contract is said once, in "Neden".

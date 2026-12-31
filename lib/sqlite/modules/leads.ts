@@ -19,7 +19,7 @@ import {
 } from "@handijitcom/engine-sales-crm";
 import { z } from "zod";
 
-import { id, reason, text } from "../input";
+import { id, text, whyIfTold } from "../input";
 import { freeName } from "../names";
 import { CRM_TABLE } from "../schema";
 import { MORNING, writeScanned } from "../tasks";
@@ -332,7 +332,7 @@ const leadsModule = (world: CrmWorld): OperationTable => {
         },
       }),
       "leads.lead.disqualify": operation({
-        input: z.object({ lead: id, reason }),
+        input: z.object({ lead: id, reason: whyIfTold }),
         undo: "Aday elendi",
         run: ({ lead, reason: why }) => {
           const row = openLead(lead);

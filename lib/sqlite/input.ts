@@ -8,7 +8,12 @@ const moment = z
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Tarih ve saat yazın.");
 /** An operation that asks for nothing. */
 const nothing = z.object({}).optional();
-const reason = z.string().trim().min(3, "Nedenini yazın.").max(300);
+/** Why something was done: it may be left out, and the record then says so. */
+const whyIfTold = z
+  .string()
+  .trim()
+  .max(300)
+  .transform((told) => told || "Neden yazılmadı");
 const text = z.string().trim().max(2000);
 
-export { day, id, moment, nothing, reason, text };
+export { day, id, moment, nothing, text, whyIfTold };

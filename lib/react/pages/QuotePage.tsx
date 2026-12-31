@@ -347,8 +347,9 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
       {dialog === "reason" && (
         <ReasonDialog
           title="İskonto sınırı aşılıyor"
-          description={`Bu teklifte ${rateText(highest)} iskonto var, sınır ${rateText(limit)}. Yine de göndermek için gerekçesini yazın.`}
+          description={`Bu teklifte ${rateText(highest)} iskonto var, sınır ${rateText(limit)}. Yine de gönderebilirsiniz.`}
           submitLabel="Gönder"
+          isOptional
           onClose={() => setDialog(null)}
           onSubmit={(reason) => send(reason)}
         />

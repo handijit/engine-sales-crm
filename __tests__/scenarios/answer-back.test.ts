@@ -85,6 +85,11 @@ it("takes a no back too, and the quote can be answered again", () => {
     rejectReason: "Pahalı",
   });
   expect(team.back()).toMatchObject({ state: "sent", rejectReason: null });
+  // Nobody has to say why.
+  expect(
+    team.call(`${QUOTE}.decide`, { id: team.id, accepted: false })
+  ).toMatchObject({ state: "rejected", rejectReason: "Neden yazılmadı" });
+  team.back();
   expect(team.decide(true).state).toBe("accepted");
 });
 

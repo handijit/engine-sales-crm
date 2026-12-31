@@ -164,7 +164,7 @@ it("S01: a lead from the web becomes a won opportunity", () => {
   expect(team.get("sales.opportunity", other)["won_amount"]).toBe(10_000_000);
 });
 
-it("S02: a discount over the limit is sent with its reason only", () => {
+it("S02: a discount over the limit is asked about once, and goes with a reason or without", () => {
   const team = createTeam();
   const ayse = team.person("Ayşe");
   const deal = team.opportunity(team.customer("Kaya"), ayse);
@@ -186,6 +186,13 @@ it("S02: a discount over the limit is sent with its reason only", () => {
   expect(report(team, "quotes")).toMatchObject([
     { discount: 2000, reason: "Üç yıllık anlaşma" },
   ]);
+  const untold = team.quote(team.opportunity(team.customer("Can"), ayse), [
+    { unitPrice: 100_000, discount: 2000 },
+  ]);
+  expect(
+    team.call<Page>("quotes.quote.send", { id: untold, reason: "" }).discount
+      .reason
+  ).toBe("Neden yazılmadı");
   const within = team.quote(team.opportunity(team.customer("Ak"), ayse), [
     { unitPrice: 100_000, discount: 1500 },
   ]);

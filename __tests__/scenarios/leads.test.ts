@@ -14,7 +14,7 @@ const createLeads = () => {
   return { ...team, web, lead };
 };
 
-it("asks for a name, and lets nobody go without a reason", () => {
+it("asks for a name, and lets somebody go with a reason or without", () => {
   const team = createLeads();
   expect(team.refusal(`${LEAD}:save`, { source: team.web })).toBe("INVALID");
   const id = team.lead({ company_name: null, person_name: "Can" });
@@ -34,7 +34,8 @@ it("asks for a name, and lets nobody go without a reason", () => {
     kind: "call",
     outcome: "Aradı",
   });
-  team.call(`${LEAD}.disqualify`, { lead: id, reason: "Vazgeçti" });
+  team.call(`${LEAD}.disqualify`, { lead: id, reason: "" });
+  expect(team.get(LEAD, id)["disqualify_reason"]).toBe("Neden yazılmadı");
   team.call(`${LEAD}.reopen`, { lead: id });
   expect(team.get(LEAD, id)["status"]).toBe("contacted");
   team.remove(LEAD, id);

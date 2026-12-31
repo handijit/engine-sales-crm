@@ -41,7 +41,7 @@ import {
 import type { QuoteLine, QuoteState } from "@handijitcom/engine-sales-crm";
 import { z } from "zod";
 
-import { day, id, reason } from "../input";
+import { day, id, whyIfTold } from "../input";
 import { CRM_TABLE, SENT_FROM_SQL, SENT_SQL } from "../schema";
 import { MORNING, writeScanned } from "../tasks";
 import type { CrmWorld } from "../world";
@@ -767,7 +767,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
         input: z.object({
           id,
           version: z.number().int().nullish(),
-          reason: reason.nullish(),
+          reason: whyIfTold.nullish(),
         }),
         write: true,
         run: ({ id: quoteId, reason: why, version }) => {
@@ -785,6 +785,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
           const limit = Number(settings.read("quotes.discountLimit"));
           const most = highest(quote);
           if (most > limit) {
+            // Asked once, so the limit is seen; what is answered may be empty.
             if (!why)
               throw crmError(
                 "INVALID",
@@ -827,16 +828,11 @@ const quotesModule = (world: CrmWorld): OperationTable => {
         },
       }),
       "quotes.quote.decide": operation({
-        input: z
-          .object({
-            id,
-            accepted: z.boolean(),
-            reason: z.string().trim().max(300).default(""),
-          })
-          .refine(({ accepted, reason: why }) => accepted || why.length >= 3, {
-            message: "Ret nedenini yazın.",
-            path: ["reason"],
-          }),
+        input: z.object({
+          id,
+          accepted: z.boolean(),
+          reason: whyIfTold.prefault(""),
+        }),
         write: true,
         run: ({ accepted, id: quoteId, reason: why }) => {
           const quote = waitingOf(quoteId);

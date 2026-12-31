@@ -302,8 +302,9 @@ const LeadPage = ({ id }: { readonly id: string }): ReactElement => {
       {dialog === "disqualify" && (
         <ReasonDialog
           title="Aday elensin mi?"
-          description="Aday listeden kalkmaz; Elenen sekmesinde nedeniyle durur."
+          description="Aday silinmez; Elenen sekmesinde durur."
           submitLabel="Ele"
+          isOptional
           onClose={() => setDialog(null)}
           onSubmit={async (reason) => {
             await ask(

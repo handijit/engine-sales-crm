@@ -228,6 +228,7 @@ const DecideDialog = ({
       title="Teklif reddedildi mi?"
       description="Fırsat açık kalır; yeni teklif verebilir ya da kaybedildi diyebilirsiniz."
       submitLabel="Reddedildi"
+      isOptional
       onClose={onClose}
       onSubmit={decide}
     />
