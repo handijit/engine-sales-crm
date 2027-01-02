@@ -32,7 +32,7 @@ All notable changes to this package are documented here. The format follows
   stands a bar of figures (open deals, this month's sales, today's calls, late tasks), each opening the list it is of.
 - A deleted lead's, customer's or deal's tab goes back to its list.
 - A button of a notice ("Geri al", "Kaydı aç") opens its page also when the tab it came from is closed.
-- Needs app-kit 8.39.2, ui 4.36.2, domain-commercial-document 2.32 and React 19.2.
+- Needs React 19.2.
 - Ürün ve hizmetler opens with its first tab, Tümü.
 - The lists tell the work without the record being opened: the customer and what was offered first, then the amount, the
   discount and the state, then days, telephones and who is responsible. New fields: `work`, `account_phone`, `discount`,
@@ -57,14 +57,14 @@ All notable changes to this package are documented here. The format follows
 - An order summary is headed by the order's own number and day, and says the quote's number beside them.
 - Requires @handijitcom/electron ^2.10.0, @handijitcom/report ^1.10.0.
 - Requires @handijitcom/domain-commercial-document ^2.32.1, @handijitcom/domain-party ^1.28.2,
-  @handijitcom/domain-employee ^1.11.0, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.39.0 and
-  @handijitcom/ui ^4.35.1.
+  @handijitcom/domain-employee ^1.11.0, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.40.0 and
+  @handijitcom/ui ^4.36.3.
 
 ### Fixed
 
 - The quotes on an opportunity's page no longer have a column that links to that same page.
 - "Belgeye en az bir satır girin." of a quote sent without a line takes the user to where one is added.
-- A date typed while a suggested one arrives keeps its digits (ui 4.36.2).
+- A date typed while a suggested one arrives keeps its digits (ui 4.36.3).
 - An activity looked at over a list no longer waits there after its customer, lead, opportunity or quote was opened from it.
 
 ## [1.1.4] - 2026-12-27
