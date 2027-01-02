@@ -33,6 +33,10 @@ const bring = async (
   await button(page, "Geri al").first().waitFor();
 };
 
+/** The rows of the list on view: the lists left in other tabs keep theirs. */
+const lines = (page: Page): Locator =>
+  page.locator("tbody tr").filter({ visible: true });
+
 test("every row of a long list comes onto the screen", async () => {
   test.setTimeout(240_000);
   const { app, page } = await launchHost();
@@ -62,7 +66,10 @@ test("every row of a long list comes onto the screen", async () => {
     (at) => `Arısan Gıda;Bakım ${String(at)};01.01.2030;31.12.2030`
   );
   await bring(page, "Sözleşmeler", "sozlesmeler.csv", COUNT);
-  const mine = page.locator("tbody").getByText(/^(Raf|Bakım) \d+$/);
+  const mine = page
+    .locator("tbody")
+    .getByText(/^(Raf|Bakım) \d+$/)
+    .filter({ visible: true });
 
   await test.step("the board leads to the list", async () => {
     await menu(page, "Fırsatlar");
@@ -75,9 +82,9 @@ test("every row of a long list comes onto the screen", async () => {
       page.getByText(/\d{3} fırsat; karar tarihi en yakın 50 tanesi/)
     ).toBeVisible();
     await button(page, /: listede gör$/).click();
-    await expect(page.locator("tbody tr")).toHaveCount(100);
+    await expect(lines(page)).toHaveCount(100);
     await more(page).click();
-    await expect(page.locator("tbody tr")).toHaveCount(200);
+    await expect(lines(page)).toHaveCount(200);
     await more(page).click();
     await expect(more(page)).toHaveCount(0);
     await expect(mine).toHaveCount(COUNT);
@@ -88,9 +95,9 @@ test("every row of a long list comes onto the screen", async () => {
     await tab(page, "Tümü");
     await openRow(page, /Arısan Gıda/);
     await tab(page, "Fırsatlar");
-    await expect(page.locator("tbody tr")).toHaveCount(100);
+    await expect(lines(page)).toHaveCount(100);
     await more(page).click();
-    await expect(page.locator("tbody tr")).toHaveCount(200);
+    await expect(lines(page)).toHaveCount(200);
     await more(page).click();
     await expect(more(page)).toHaveCount(0);
     await expect(mine).toHaveCount(COUNT);
@@ -99,9 +106,9 @@ test("every row of a long list comes onto the screen", async () => {
   await test.step("the contracts, which are searched too", async () => {
     await menu(page, "Takip");
     await tab(page, "Sözleşmeler");
-    await expect(page.locator("tbody tr")).toHaveCount(100);
+    await expect(lines(page)).toHaveCount(100);
     await more(page).click();
-    await expect(page.locator("tbody tr")).toHaveCount(200);
+    await expect(lines(page)).toHaveCount(200);
     await more(page).click();
     await expect(more(page)).toHaveCount(0);
     await expect(mine).toHaveCount(COUNT);
