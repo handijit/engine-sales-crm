@@ -4,7 +4,7 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
-## [1.2.0] - 2026-12-31
+## [1.2.0] - 2027-01-02
 
 ### Added
 
@@ -32,7 +32,7 @@ All notable changes to this package are documented here. The format follows
   stands a bar of figures (open deals, this month's sales, today's calls, late tasks), each opening the list it is of.
 - A deleted lead's, customer's or deal's tab goes back to its list.
 - A button of a notice ("Geri al", "Kaydı aç") opens its page also when the tab it came from is closed.
-- Needs app-kit 8.35, domain-commercial-document 2.32 and React 19.2.
+- Needs app-kit 8.39.2, ui 4.36.2, domain-commercial-document 2.32 and React 19.2.
 - Ürün ve hizmetler opens with its first tab, Tümü.
 - The lists tell the work without the record being opened: the customer and what was offered first, then the amount, the
   discount and the state, then days, telephones and who is responsible. New fields: `work`, `account_phone`, `discount`,
@@ -62,6 +62,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- A date typed while a suggested one arrives keeps its digits (ui 4.36.2).
 - An activity looked at over a list no longer waits there after its customer, lead, opportunity or quote was opened from it.
 
 ## [1.1.4] - 2026-12-27
