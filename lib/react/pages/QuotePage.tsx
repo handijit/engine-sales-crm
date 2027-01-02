@@ -18,7 +18,6 @@ import {
   BUILT_IN_DOCUMENT_TYPES,
   COMMERCIAL_DOCUMENT_TEXTS,
 } from "@handijitcom/domain-commercial-document";
-import type { DocumentIssue } from "@handijitcom/domain-commercial-document";
 import { CommercialDocumentEditor } from "@handijitcom/domain-commercial-document/react";
 import type { CommercialDocumentEditorHandle } from "@handijitcom/domain-commercial-document/react";
 import { discountTogether } from "@handijitcom/engine-sales-crm";
@@ -166,14 +165,9 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
   );
   const unreadable = useUnreadableCheck();
   const form = useRef<HTMLDivElement>(null);
-  const adder = useRef<HTMLDivElement>(null);
-  /** What is missing of the quote itself: a line, whose products open, or one of its days on top. */
-  const goTo = ({ field }: DocumentIssue): void => {
-    const place = field === "lines" ? adder : form;
-    const control = place.current?.querySelector<HTMLElement>("input, button");
-    control?.focus();
-    if (field === "lines") control?.click();
-  };
+  /** What is wrong of the quote itself is one of its days, on top; the editor shows a missing line. */
+  const goTo = (): void =>
+    form.current?.querySelector<HTMLElement>("input, button")?.focus();
   const change = (patch: Partial<QuoteDraft>): void => {
     setDraft((now) => ({ ...now, ...patch }));
     setDirty(true);
@@ -328,14 +322,12 @@ const DraftPage = ({ quote, reload }: PageProps): ReactElement => {
                   }
                   onHeaderIssue={goTo}
                   addForm={
-                    <div ref={adder}>
-                      <ProductPicker
-                        lines={draft.lines}
-                        onAdd={(line) =>
-                          change({ lines: [...draft.lines, line] })
-                        }
-                      />
-                    </div>
+                    <ProductPicker
+                      lines={draft.lines}
+                      onAdd={(line) =>
+                        change({ lines: [...draft.lines, line] })
+                      }
+                    />
                   }
                   onSaveDraft={() =>
                     once(async () => {

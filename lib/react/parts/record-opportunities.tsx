@@ -256,7 +256,7 @@ const RecordOpportunities = ({
   );
 };
 
-/** The quotes of a customer or an opportunity. */
+/** The quotes of a customer or an opportunity; an opportunity's own do not name it again. */
 const RecordQuotes = ({
   filters,
   onNew,
@@ -272,6 +272,9 @@ const RecordQuotes = ({
     onChanged: list.reload,
     onOpen: ({ id }) => navigation.navigate({ view: "quote", id }),
   });
+  const columns = quoteColumns(call, list.reload).filter(
+    ({ key }) => key !== "opportunity" || !("opportunity" in filters)
+  );
   return (
     <div className="crm-stack">
       {onNew !== undefined && (
@@ -298,7 +301,7 @@ const RecordQuotes = ({
         }
         getRowKey={({ id }) => id}
         onRowActivate={({ id }) => navigation.navigate({ view: "quote", id })}
-        columns={editable(quoteColumns(call, list.reload)).map((column) => ({
+        columns={editable(columns).map((column) => ({
           ...column,
           isSortable: false,
         }))}

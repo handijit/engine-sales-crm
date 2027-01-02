@@ -222,7 +222,14 @@ const SCREENS: Screen[] = [
     dialogs: [
       dialog("Aşamayı değiştir"),
       more("Fırsatı düzenle"),
-      more("Teklifsiz kazanıldı"),
+      // Won, it is neither deferred nor lost: another one is.
+      {
+        name: "Teklifsiz kazanıldı",
+        open: async (page) => {
+          await at("Fırsatlar", "Tümü", /Filtre değişimi/)(page);
+          await more("Teklifsiz kazanıldı").open(page);
+        },
+      },
       more("Ertele"),
       more("Kaybedildi"),
       more("Sil"),

@@ -180,6 +180,24 @@ it("takes who sends a quote with no line to where one is added", async () => {
   await screen.findByRole("option", { name: /Boş satır ekle/ });
 });
 
+it("does not link an opportunity's quotes to the page they stand on", async () => {
+  const team = createTeam();
+  const deal = team.opportunity(team.customer("Kaya"), team.person("Ayşe"));
+  team.quote(deal, [{ quantity: 10_000, unitPrice: 10_000 }]);
+  await openProgram("Fırsatlar", { team });
+  const row = (await screen.findByText("Kaya")).closest("tr") as HTMLElement;
+  fireEvent.click(row.querySelector("[data-ui-record-link]") as HTMLElement);
+  const page = await screen.findByTestId("opportunity");
+  fireEvent.click(within(page).getByRole("tab", { name: /^Teklifler/ }));
+  const quotes = await within(page).findByRole("table", { name: "Teklifler" });
+  expect(
+    within(quotes).queryByRole("columnheader", { name: /^Fırsat/ })
+  ).toBeNull();
+  expect(
+    within(quotes).getByRole("columnheader", { name: /^Tarih/ })
+  ).toBeTruthy();
+});
+
 it.each([
   ["Fırsatlar", "opportunity"],
   ["Teklifler", "quote-draft"],
