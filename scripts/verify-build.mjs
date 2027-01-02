@@ -26,6 +26,7 @@ const RULES = {
       PURE,
       /^@handijitcom\/[a-z][a-z-]*\/(react|program-react|records|calendar)$/,
       "react",
+      "react-dom",
       "react/jsx-runtime",
       "react-bootstrap-icons",
     ],
