@@ -81,7 +81,8 @@ const SCREENS: Screen[] = [
   },
   {
     name: "Aktivite",
-    open: at("Ajanda", "Bu hafta"),
+    // "Tümü" starts with what is still ahead, whatever the day; "Bu hafta" may stand as a calendar.
+    open: at("Ajanda", "Tümü"),
     dialogs: [
       { name: "Aktivite", open: (page) => openLink(waitingRow(asPage(page))) },
       ...["Değiştir", "Zamanını değiştir", "Sil"].map((name) => ({
