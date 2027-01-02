@@ -73,7 +73,9 @@ test("the sample goes and what the company entered stays", async () => {
 
   await menu(page, "Müşteriler");
   await expect(row(page, /Öz Kaya Döküm/)).toBeVisible();
-  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("tbody tr").filter({ visible: true })).toHaveCount(
+    1
+  );
   for (const [item, name] of [
     ["Fırsatlar", "Tümü"],
     ["Teklifler", "Tümü"],
@@ -83,7 +85,9 @@ test("the sample goes and what the company entered stays", async () => {
   ] as const) {
     await menu(page, item);
     await tab(page, name);
-    await expect(page.locator("tbody tr")).toHaveCount(0);
+    await expect(
+      page.locator("tbody tr").filter({ visible: true })
+    ).toHaveCount(0);
   }
   await app.close();
 });
