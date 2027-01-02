@@ -62,6 +62,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- "Belgeye en az bir satır girin." of a quote sent without a line takes the user to where one is added.
 - A date typed while a suggested one arrives keeps its digits (ui 4.36.2).
 - An activity looked at over a list no longer waits there after its customer, lead, opportunity or quote was opened from it.
 

@@ -162,6 +162,24 @@ it("says a product is in the quote already, opens the paper of a sent one and sh
   });
 });
 
+it("takes who sends a quote with no line to where one is added", async () => {
+  const team = createTeam();
+  team.call("quotes.quote.start", { account: team.customer("Kaya") });
+  await openProgram("Teklifler", { team });
+  await screen.findAllByText("22.12.2026 teklifi");
+  fireEvent.click(
+    document.querySelector("[data-ui-record-link]") as HTMLElement
+  );
+  await screen.findByTestId("quote-draft");
+  await click("Gönder");
+  const missing = await screen.findByRole("button", {
+    name: /Belgeye en az bir satır girin/,
+  });
+  fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+  fireEvent.click(missing);
+  await screen.findByRole("option", { name: /Boş satır ekle/ });
+});
+
 it.each([
   ["Fırsatlar", "opportunity"],
   ["Teklifler", "quote-draft"],

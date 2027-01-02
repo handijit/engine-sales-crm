@@ -252,10 +252,17 @@ const SCREENS: Screen[] = [
     open: at("Teklifler", "Gönderildi", /Kardelen Un/),
     tabs: ["Teklif", "Sürümler"],
     dialogs: [
-      dialog("Kabul edildi"),
       dialog("Mesaj", "WhatsApp'ı aç"),
-      more("Reddedildi"),
       more("Önceki sürümle farkı"),
+      // An answer ends the wait: another quote has the yes, this one its no after all else.
+      {
+        name: "Kabul edildi",
+        open: async (page) => {
+          await at("Teklifler", "Gönderildi", /Lale İplik/)(page);
+          await click(asPage(page), "Kabul edildi");
+        },
+      },
+      more("Reddedildi"),
     ],
   },
   {
