@@ -111,8 +111,8 @@ const wholeRate = ({
 }: CommercialDocument): number => {
   if (given === null) return 0;
   if ("rate" in given) return given.rate;
-  const before = subtotal + documentDiscount;
-  return before === 0 ? 0 : Math.round((documentDiscount * WHOLE) / before);
+  // An amount is never over what the lines come to (`withinTotal`), so they come to something.
+  return Math.round((documentDiscount * WHOLE) / (subtotal + documentDiscount));
 };
 
 /** What each quote of a page offers, in the order it is written. */
@@ -451,7 +451,7 @@ const quotesModule = (world: CrmWorld): OperationTable => {
   const view = withColumns(quotes, {
     columns: ["work"],
     read: columnReader(data, WORK_SQL, ({ work }) => ({
-      work: workText(work as string) || null,
+      work: workText(work as string),
     })),
   });
 

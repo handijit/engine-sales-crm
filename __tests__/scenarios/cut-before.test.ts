@@ -220,3 +220,18 @@ it("leaves an opportunity closed since as it is, and waits for a series that is 
   expect(later.print("order-summary", id)).toContain("SIP2026000000001");
   expect(later.call("sales.opportunity:get", deal)["won_amount"]).toBe(5);
 });
+
+it("takes back a yes that was cut before its order, or before the order had its number", () => {
+  const { deal, folders, id } = cutEverywhere("decide");
+  for (const folder of folders.slice(1, 4)) {
+    const program = reopen(folder);
+    expect(stateOf(program, id)["state"]).toBe("accepted");
+    expect(program.call("quotes.quote.decide.reverse", { id })).toMatchObject({
+      state: "sent",
+      order: null,
+    });
+    expect(program.call("sales.opportunity:get", deal)["state"]).toBe("open");
+    program.call("quotes.quote.decide", { id, accepted: true });
+    expect(program.print("order-summary", id)).toContain("SIP2026");
+  }
+});
